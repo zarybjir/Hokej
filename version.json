@@ -1,11 +1,9 @@
 {
-  "build": 116,
-  "version": "2.16",
+  "build": 117,
+  "version": "2.17",
   "date": "2026-11-28",
   "notes": [
-    "Nové výchozí ovládání: střela RT/RB, sprint LT, střídání a couvání LB",
-    "Kariéra začíná draftem mladíků; na farmě mladí rostou nejrychleji",
-    "Nastavení hry se posouvá a vejde se na obrazovku, start ukazuje načítání",
-    "Bez kostky při nástupu"
+    "Přirozenější pád: hráč se plynule skácí, po dopadu se lehce odrazí a zase vstane",
+    "Ležící hráč už není rovný jako prkno – rozhozené ruce, pokrčená kolena"
   ]
 }

@@ -515,16 +515,27 @@ class HModel {
     if (down && !(this.foot && p.slideT > 0) && this.kit !== 'polo') {
       // pád: tělo se překlopí kolem bodu na ledě, hůl leží vedle
       const dl = [Math.cos(p.lie), Math.sin(p.lie)], k3 = new THREE.Vector3(-dl[1], 0, -dl[0]);
-      const q = new THREE.Quaternion().setFromAxisAngle(k3, 1.5), pivot = O.clone();
-      this.root.position.sub(pivot).applyQuaternion(q).add(pivot); this.root.position.y += 0.55;
+      // plynule: 0,25 s se kácí, při dopadu se lehce odrazí, poslední 0,35 s se zvedá; končetiny se rozhodí (ne prkno)
+      this.dnT = (this.dnT || 0) + dtp;
+      const sm = (v) => { v = clamp(v, 0, 1); return v * v * (3 - 2 * v); }, fk = sm(this.dnT / 0.25) * sm(p.downT / 0.35);
+      const hit = Math.sin(clamp((this.dnT - 0.25) / 0.22, 0, 1) * Math.PI) * 0.16, w = this.phase || 0;
+      const q = new THREE.Quaternion().setFromAxisAngle(k3, 1.5 * fk), pivot = O.clone();
+      this.root.position.sub(pivot).applyQuaternion(q).add(pivot); this.root.position.y += 0.55 * fk + hit;
       this.root.quaternion.premultiply(q);
       this.root.updateMatrixWorld(true);
+      { const B = this.b, al = new THREE.Vector3(dl[0], 0, -dl[1]), s1 = Math.sin(w * 7) > 0 ? 1 : -1;
+        rotAxis(B.Spine, k3, -0.3 * fk); rotAxis(B.Head, k3, -0.35 * fk);
+        rotAxis(B.LeftUpLeg, k3, (0.55 + 0.2 * s1) * fk); rotAxis(B.LeftLeg, k3, -(0.9 + 0.3 * s1) * fk);
+        rotAxis(B.RightUpLeg, k3, (0.3 - 0.2 * s1) * fk); rotAxis(B.RightLeg, k3, -(0.5 - 0.3 * s1) * fk);
+        rotAxis(B.LeftUpLeg, al, 0.3 * fk); rotAxis(B.RightUpLeg, al, -0.3 * fk);
+        rotAxis(B.LeftArm, al, 0.8 * fk); rotAxis(B.RightArm, al, -0.8 * fk); rotAxis(B.LeftArm, k3, -0.7 * s1 * fk); rotAxis(B.RightArm, k3, 0.5 * s1 * fk);
+        this.root.updateMatrixWorld(true); }
       const side = new THREE.Vector3(-dl[1], 0, -dl[0]), along = new THREE.Vector3(dl[0], 0, -dl[1]);
       const heel = O.clone().addScaledVector(side, 1.6).addScaledVector(along, -1.5).setY(0.1);
       const top = heel.clone().addScaledVector(along, 4.6).addScaledVector(side, 0.6).setY(0.12);
       if (this.tape) this.placeStick(heel, top, side.clone().negate(), along);
       else seg(this.shaft, heel, top, along);
-    }
+    } else this.dnT = 0;
   }
   legs(fL, fR, poleL, poleR, splayL, splayR, F, lift) {
     const B = this.b, ah = 0.42;
