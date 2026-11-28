@@ -266,14 +266,14 @@ gameMixin(class {
     const ax = st.lx, ay = -st.ly, wx = ax * VIEW.rx + ay * VIEW.fx, wy = ax * VIEW.ry + ay * VIEW.fy;
     if (h.team === so.def) {
       const g = so.def.goalie; g.hIn = { x: wx, y: wy };
-      if (d.pressed('x') || d.pressed('a')) this.goaliePoke(g, so.shooter);
+      if (d.pressed('x') || d.pressed('a') || d.pressed('sh') || d.pressed('rb')) this.goaliePoke(g, so.shooter);
       return;
     }
     const p = h.player; if (!p) return;
-    p.inX = wx; p.inY = wy; p.turbo = st.rt || st.rb;
+    p.inX = wx; p.inY = wy; p.turbo = st.rt;
     const pk = this.puck;
-    if (d.pressed('x') && pk.owner === p) { p.winding = true; p.windT = 0; }
-    if (p.winding && !st.x) this.releaseShot(p);
+    if ((d.pressed('x') || d.pressed('sh') || d.pressed('rb')) && pk.owner === p) { p.winding = true; p.windT = 0; }
+    if (p.winding && !(st.x || st.sh || st.rb)) this.releaseShot(p);
     if (d.pressed('b') && pk.owner === p) this.deke(p);
   }
   goaliePoke(g, p) {

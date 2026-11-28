@@ -79,7 +79,7 @@ počítač jako domácí pošle proti tvé 1. formaci svou nejlepší.
 (★ ostrostřelec, tvůrce hry, silák, rychlík, zeď). Forma (▲▼) mění výkon o ±2 %; v kariéře ji
 zvedají body v zápasech.
 
-**Hůl a kontakt:** šťouchnutí (B) a zvednutí hole (LT + B) míří na puk, pokud je před tebou, a zásah
+**Hůl a kontakt:** šťouchnutí (B) a zvednutí hole (LB + B) míří na puk, pokud je před tebou, a zásah
 se vyhodnotí až ve chvíli, kdy čepel doopravdy dorazí — puk vypíchneš, jen když na něj hůl dosáhne.
 Hákování, podražení a sekání se pískají jen tehdy, když hůl zasáhne tělo soupeře. Při příklepu puk
 leží na místě a odletí až při úderu hole.
@@ -307,16 +307,16 @@ nenačte JavaScriptové moduly.) Funguje gamepad i klávesnice:
 | | S pukem | Bez puku |
 |---|---|---|
 | Levá páčka | bruslení | bruslení |
-| RT / RB | sprint | sprint |
+| LT | sprint | sprint |
 | A | přihrávka ve směru páčky (páčka dozadu = nechat puk spoluhráči za sebou) | přepnout hráče / „přihraj mi" / A během přihrávky k tobě = přihrávka z první |
-| LT + A | přihrávka o mantinel | |
-| X | střela — ťuknutí = zápěstí, držení = příklep; páčka od branky = placka k ledu | bodyček (vestoje = bokem) |
-| LT + X | švihovka pod víko | lehnout do střely |
+| LB + A | přihrávka o mantinel | |
+| RT / RB (i X) | střela — ťuknutí = zápěstí, držení = příklep; páčka od branky = placka k ledu | bodyček (vestoje = bokem) |
+| LB + RT | švihovka pod víko | lehnout do střely |
 | B | klička | šťouchnutí holí |
-| LT + B | | zvednout soupeři hokejku |
+| LB + B | | zvednout soupeři hokejku |
 | Y | lobovaná přihrávka / nahození | přepnout hráče |
 | Pravá páčka | vedení puku: do strany, před sebe, k tělu (soupeř na krytý puk hůř dosáhne); rychlé přehození ze strany na stranu = stahovačka (úkrok za pukem) | |
-| drž LT nebo LB | | obranný postoj: hráč se otočí čelem k puku, couvá (pomaleji) a jistěji odebírá puk. Couvání jde v Ovládání přemapovat na jiné tlačítko; krátké ťuknutí LB střídá formaci |
+| drž LB | | obranný postoj: hráč se otočí čelem k puku, couvá (pomaleji) a jistěji odebírá puk. Couvání jde v Ovládání přemapovat na jiné tlačítko; krátké ťuknutí LB střídá formaci |
 | LB | střídání formace | střídání formace |
 | View (Back) | zoom kamery | zoom kamery |
 | Menu | pauza | pauza |
@@ -366,7 +366,7 @@ do prohlížeče, rozehranou kariéru jde kdykoli načíst).
 - **Zápasy** odehraješ sám (všechny připojené ovladače hrají za tvůj tým, soupeř je počítač)
   nebo je necháš **simulovat**; jde i „simulovat do konce sezóny“.
 - **Soupiska a sestava:** přeskládání formací (A prohodí dva hráče, Y seřadí automaticky), X zvolí
-  **kapitána** (na ledě mírně pomáhá při vhazování). Náhradníci a draftovaní hráči jsou na **farmě**.
+  **kapitána** (na ledě mírně pomáhá při vhazování). Náhradníci a draftovaní hráči jsou na **farmě**. Mladí do 23 let se na farmě zlepšují nejrychleji (rychleji než ve třetí formaci) – pošleš je tam prohozením na soupisce. Nová kariéra začíná **draftem mladíků**, další draft je před každou sezónou.
 - **Smlouvy a platy:** každý hráč má plat a smlouvu na 1–3 roky; výplaty týmu musí zůstat pod
   **platovým stropem 55 mil. Kč** (hlídá se i při přestupech). Hráči v posledním roce smlouvy
   prodloužíš (X o rok, Y o 3 roky), jinak v létě odejdou mezi volné hráče.

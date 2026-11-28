@@ -321,9 +321,10 @@ class Game {
       const st = d.st;
       if (this.state === 'shootout') { this.soHuman(h); continue; }
       // LB: krátké ťuknutí = střídání formace, držení = couvání (akce „bk“, dá se přemapovat jinam)
-      if (st.lb) h.lbT = (h.lbT || 0) + dt; else { if (h.lbT > 0 && h.lbT < 0.25) this.requestChange(h.team, true); h.lbT = 0; }
+      const shP = d.pressed('x') || d.pressed('sh') || d.pressed('rb'), shH = st.x || st.sh || st.rb;   // střela: RT / RB (i X)
+      if (st.lb) { h.lbT = (h.lbT || 0) + dt; if (shP || d.pressed('a') || d.pressed('b')) h.lbUse = true; } else { if (h.lbT > 0 && h.lbT < 0.25 && !h.lbUse) this.requestChange(h.team, true); h.lbT = 0; h.lbUse = false; }
       const ax = st.lx, ay = -st.ly; // páčka → svět podle kamery
-      p.inX = ax * VIEW.rx + ay * VIEW.fx; p.inY = ax * VIEW.ry + ay * VIEW.fy; p.turbo = st.rt || st.rb;
+      p.inX = ax * VIEW.rx + ay * VIEW.fx; p.inY = ax * VIEW.ry + ay * VIEW.fy; p.turbo = st.rt;
       // pravá páčka: kam držet hůl s pukem (vůči tělu hráče), plynule
       if (st.rx || st.ry) {
         const wx = st.rx * VIEW.rx - st.ry * VIEW.fx, wy = st.rx * VIEW.ry - st.ry * VIEW.fy, c = Math.cos(p.dir), s = Math.sin(p.dir);
@@ -340,12 +341,12 @@ class Game {
       }
       if (this.state === 'faceoff') {
         // páčka k soupeřově brance při stisku = vyhrát buly dopředu (na střelu), jinak dozadu k obránci
-        if (d.pressed('a') || d.pressed('x')) { h.foPress = this.time; h.foFwd = (p.inX * h.team.dir) > 0.5; }
+        if (d.pressed('a') || shP) { h.foPress = this.time; h.foFwd = (p.inX * h.team.dir) > 0.5; }
         if (h.assist >= 2) h.foPress = this.time - 0.1; continue;
       }
       if (this.state !== 'play') continue;
       const B = this.battle;
-      if (B && (B.a === p || B.b === p)) { if (d.pressed('x') || d.pressed('b')) { if (B.a === p) B.pa = Math.min(4, B.pa + 1); else B.pb = Math.min(4, B.pb + 1); } continue; }
+      if (B && (B.a === p || B.b === p)) { if (shP || d.pressed('b')) { if (B.a === p) B.pa = Math.min(4, B.pa + 1); else B.pb = Math.min(4, B.pb + 1); } continue; }
       if (h.assist) this.assistHuman(h, Math.hypot(st.lx, st.ly) > 0.25);
       const lt = st.lt;
       if (d.pressed('a')) {
@@ -358,7 +359,7 @@ class Game {
         else if (pk.held && pk.held.team === p.team) this.passTo(pk.held, p.x, p.y, false, p);
         else this.switchPlayer(h);
       }
-      if (d.pressed('x')) {
+      if (shP) {
         const q = h.player;
         if (pk.owner === q) { q.winding = true; q.windT = 0; q.snapQ = lt; }
         else if (!pk.owner && pk.passTarget === q) { q.oneTimerQ = true; q.otAt = this.time; }
@@ -367,7 +368,7 @@ class Game {
         else this.startCheck(q);
       }
       const cur = h.player;
-      if (cur.winding && !st.x) this.releaseShot(cur, cur.snapQ || st.lt);
+      if (cur.winding && !shH) this.releaseShot(cur, cur.snapQ || st.lt);
       if (d.pressed('b')) { if (pk.owner === cur) this.deke(cur); else if (this.time - (cur.relT || -9) > 0.6) { if (lt) this.liftStick(cur); else this.poke(cur); } }
       if (d.pressed('y')) { if (pk.owner === cur) this.saucer(cur, cur.inX, cur.inY); else this.switchPlayer(h); }
     }

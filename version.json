@@ -1,10 +1,11 @@
 {
-  "build": 115,
-  "version": "2.15",
+  "build": 116,
+  "version": "2.16",
   "date": "2026-11-28",
   "notes": [
-    "Sprint se rozjíždí postupně (asi 1,3 s), už nezrychlí skokem",
-    "Po siréně hra 2 s dojíždí, teprve pak přestávka nebo konec zápasu",
-    "Jásot publika se už nepřenáší do menu"
+    "Nové výchozí ovládání: střela RT/RB, sprint LT, střídání a couvání LB",
+    "Kariéra začíná draftem mladíků; na farmě mladí rostou nejrychleji",
+    "Nastavení hry se posouvá a vejde se na obrazovku, start ukazuje načítání",
+    "Bez kostky při nástupu"
   ]
 }

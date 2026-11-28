@@ -64,7 +64,7 @@ const Career = {
     for (const t of c.teams) for (const p of t.players) {
       this.ensureContract(p);
       const ks = Object.keys(p.at), k = pick(ks);
-      if (p.age <= 23 && plOvr(p) < p.pot && Math.random() < (p.line <= 1 ? 0.65 : 0.45)) {
+      if (p.age <= 23 && plOvr(p) < p.pot && Math.random() < (p.line <= 1 ? 0.65 : p.line >= 3 && p.role !== 'G' ? 0.85 : 0.4)) {   // na farmě mladý hraje nejvíc a roste nejrychleji
         const d = 1 + (Math.random() < 0.35 ? 1 : 0); p.at[k] = Math.min(99, p.at[k] + d);
         if (t.idx === c.user) up.push(`${p.first} ${p.name} (${{ SIL: 'síla', RYC: 'rychlost', PRE: 'přesnost', STA: 'stamina', REF: 'reflexy' }[k]} +${d})`);
       } else if (p.age >= 32 && Math.random() < 0.35) p.at[k] = Math.max(40, p.at[k] - 1);
@@ -581,7 +581,7 @@ Object.assign(Career, {
       case 'pick': {
         const d = App.lr(dt);
         if (d) { this.pick = (this.pick + d + TEAMS.length) % TEAMS.length; Sfx.stick(0.4); }
-        if (ok) { this.newCareer(this.pick); this.go('hub'); }
+        if (ok) { this.newCareer(this.pick); this.draftSetup(); this.c.draft.first = true; this.go('draft'); }   // kariéra začíná draftem mladíků
         if (back) { if (this.exists()) this.go('start'); else App.go('title', 4); }
         break;
       }
@@ -608,9 +608,10 @@ Object.assign(Career, {
       case 'draft': {
         const pool = c.draft ? c.draft.pool.slice().sort((a, b) => b.pot - a.pot) : [];
         this.navN(Math.max(1, Math.min(14, pool.length)), dt);
-        if (ok && pool[this.sel]) { this.draftFinish(pool[this.sel]); this.nextSeason(); this.go('hub'); this.flash('Draft hotový, začíná nová sezóna!'); }
-        if (M.pressed('y')) { this.draftFinish(null); this.nextSeason(); this.go('hub'); }
-        if (back) this.go('summary');
+        const first = c.draft && c.draft.first, done = (p) => { this.draftFinish(p); if (first) { c.drafted = false; this.save(); } else this.nextSeason(); this.go('hub'); };   // vstupní draft sezónu neposouvá
+        if (ok && pool[this.sel]) { done(pool[this.sel]); this.flash(first ? 'Draft hotový, sezóna začíná!' : 'Draft hotový, začíná nová sezóna!'); }
+        else if (M.pressed('y')) done(null);
+        else if (back && !first) this.go('summary');
         break;
       }
       case 'contracts': {
@@ -867,7 +868,7 @@ Object.assign(Career, {
     rows.forEach((p, i) => {
       if (i % 5 === 0 && i < 15) { this.T(`${i / 5 + 1}. FORMACE`, x0 + 14, y + 2, 12, ACC); y += rh > 23 ? 20 : 16; }
       if (i === 15) { this.T('BRANKÁŘI', x0 + 14, y + 2, 12, ACC); y += rh > 23 ? 20 : 16; }
-      if (i === this.farmFrom) { this.T('FARMA (draft, náhradníci) – prohoď s hráčem ve formaci', x0 + 14, y + 2, 12, '#8fa6c8'); y += 16; }
+      if (i === this.farmFrom) { this.T('FARMA – mladí do 23 let se tu zlepšují nejrychleji; prohoď s hráčem ve formaci', x0 + 14, y + 2, 12, '#8fa6c8'); y += 16; }
       if (i === this.sel) this.hl(x0 + 8, y - rh / 2, 1184, rh);
       if (this.mark === p) { R.ctx.strokeStyle = '#7dff8a'; R.ctx.lineWidth = 3; R.ctx.strokeRect(x0 + 8, y - rh / 2, 1184, rh); }
       const st = p.st, G = p.role === 'G';

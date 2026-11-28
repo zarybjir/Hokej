@@ -343,6 +343,15 @@ test('sprint se rozjíždí postupně a po siréně hra chvíli dojíždí', (G)
   for (let i = 0; i < 120; i++) g.update(1 / 60); ok(g.state === 'periodEnd', 'po siréně nepřišla přestávka: ' + g.state);
 });
 
+test('kariéra: mladík na farmě roste rychleji než ve třetí formaci; střela je i na RT/RB, sprint na LT', (G) => {
+  const C = G.Career; C.newCareer(0); const t = C.c.teams[C.c.user], grow = (line) => { let sum = 0; for (let k = 0; k < 60; k++) { const p = t.players.find((q) => q.role !== 'G'); const at = { ...p.at }, age = p.age, pot = p.pot, ln = p.line; p.age = 19; p.pot = 99; for (const a in p.at) p.at[a] = 60; p.line = line; C.develop(); for (const a in p.at) sum += p.at[a] - 60; p.at = at; p.age = age; p.pot = pot; p.line = ln; } return sum; };
+  const f = grow(3), l3 = grow(2); ok(f > l3 * 1.4, 'farma nepřidává víc než třetí formace: ' + f + ' × ' + l3);
+  const m = G.Input.padMap({ id: 'x', mapping: 'standard' }); ok(m.sh === 7 && m.rt === 6 && m.lb === 4, 'výchozí mapování: střela RT, sprint LT, střídání LB');
+  const st = { lx: 0, ly: 0, rx: 0, ry: 0 }, down = new Set(), dev = { st, pressed: (b) => down.has(b) };
+  const g = new G.Game({ home: 0, away: 1, humans: [{ dev, team: 0, assist: 0 }], silent: true }); while (g.state !== 'play') g.update(1 / 60);
+  const p = g.humans[0].player; for (const b of ['sh', 'rb']) { g.puck.owner = p; p.winding = false; down.add(b); st[b] = true; g.handleHumans(1 / 60); ok(p.winding, 'tlačítko ' + b + ' nezačalo střelu'); down.clear(); st[b] = false; g.handleHumans(1 / 60); ok(!p.winding, 'puštění ' + b + ' nevystřelilo'); }
+});
+
 test('kariéra: dvě sezóny s draftem a smlouvami', (G) => {
   const C = G.Career; C.newCareer(4); const c = C.c;
   for (let s = 0; s < 2; s++) {

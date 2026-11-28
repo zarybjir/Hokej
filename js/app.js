@@ -13,8 +13,8 @@ const PRACTICE = [['shoot', 'STŘELBA A PŘIHRÁVKY', 'Celá formace proti brank
   ['pp', 'PŘESILOVKA 5 NA 4', 'Útočíš v pásmu proti čtyřem bránícím. Když puk vyjede z pásma, začíná se znovu.'],
   ['so', 'NÁJEZDY – STŘÍLÍŠ', 'Nekonečné nájezdy na brankáře soupeře.'],
   ['sog', 'NÁJEZDY – CHYTÁŠ', 'Řídíš brankáře: páčka = postavení, X = vypíchnout puk.']];
-const BIND_ACTIONS = [['a', 'PŘIHRÁVKA / PŘEPNUTÍ HRÁČE'], ['x', 'STŘELA / BODYČEK'], ['b', 'KLIČKA / ŠŤOUCHNUTÍ'], ['y', 'LOB / NAHOZENÍ'],
-  ['lt', 'LT: O MANTINEL / ŠVIHOVKA / BLOK / HŮL'], ['rt', 'SPRINT'], ['lb', 'STŘÍDÁNÍ FORMACE (ŤUKNUTÍ)'], ['bk', 'COUVÁNÍ / OBRANNÝ POSTOJ (DRŽET)'], ['start', 'PAUZA'], ['back', 'ZOOM']];
+const BIND_ACTIONS = [['a', 'PŘIHRÁVKA / PŘEPNUTÍ HRÁČE'], ['sh', 'STŘELA / BODYČEK (I RB A X)'], ['b', 'KLIČKA / ŠŤOUCHNUTÍ'], ['y', 'LOB / NAHOZENÍ'],
+  ['lt', 'DRŽET: O MANTINEL / ŠVIHOVKA / BLOK / HŮL'], ['rt', 'SPRINT'], ['lb', 'STŘÍDÁNÍ FORMACE (ŤUKNUTÍ)'], ['bk', 'COUVÁNÍ / OBRANNÝ POSTOJ (DRŽET)'], ['start', 'PAUZA'], ['back', 'ZOOM']];
 const App = {
   screen: 'press', sel: 0, game: null, demo: null, t: 0, fps: 60, slots: {}, pauseSel: 0, helpFrom: 'title', speed: 1,
 
@@ -53,7 +53,10 @@ const App = {
     }
     switch (this.screen) {
       case 'press':
-        if (M.pressed('a') || M.pressed('start') || (Input.anyEvent && Input.keys.size) || (Touch.visible && Touch.touches.size)) { Sfx.init(); Sfx.resume(); this.go('title'); }
+        // dokud se nenačte model hráče a scéna neběží plynule, hra to řekne (jinak se stisk ztrácel v zaseknutých snímcích);
+        // po načtení stačí tlačítko držet
+        if (!this.ready) { if (typeof G3 === 'undefined' || G3.base) this.warm = (this.warm || 0) + 1; if (this.warm >= 15 || this.t > 12) this.ready = true; }   // model je načtený a scéna už se párkrát vykreslila
+        if (this.ready && (M.st.a || M.st.start || (Input.anyEvent && Input.keys.size) || (Touch.visible && Touch.touches.size))) { Sfx.init(); Sfx.resume(); this.go('title'); }
         break;
       case 'title': {
         const items = 10, ns = SPORTS.length;
@@ -310,7 +313,8 @@ const App = {
     R.menuBg(this.t);
     if (this.screen === 'press') {
       this.drawLogo(R.W / 2, 300, 150, true);
-      if (Math.floor(this.t * 1.6) % 2 === 0) R.chromeText('STISKNI  A  /  START', R.W / 2, 560, 34, '#fff', ACC);
+      if (!this.ready) R.chromeText('NAČÍTÁM' + '.'.repeat(1 + Math.floor(this.t * 2) % 3), R.W / 2, 560, 30, '#cfd8ea', ACC);
+      else if (Math.floor(this.t * 1.6) % 2 === 0) R.chromeText('STISKNI  A  /  START', R.W / 2, 560, 34, '#fff', ACC);
       ctx.font = font(14, 'bold'); ctx.fillStyle = 'rgba(255,255,255,0.6)'; ctx.textAlign = 'center';
       ctx.fillText('1–2 hráči  •  gamepad nebo klávesnice', R.W / 2, 620);
     }
@@ -774,11 +778,13 @@ const App = {
     };
     const foot = (t, y) => { ctx.font = font(13, 'bold'); ctx.fillStyle = 'rgba(255,255,255,0.65)'; ctx.textAlign = 'center'; ctx.fillText(t, R.W / 2, y); };
     const y0 = 196, st = cat.items.length > 11 ? 41 : 48;   // dlouhá karta: hustší řádky
-    cat.items.forEach((it, i) => row(y0 + i * st, it.label, it.val(), this.sel === i));
-    const yb = y0 + cat.items.length * st;
-    row(yb, 'ZPĚT DO MENU', '', this.sel === cat.items.length);
+    // dlouhá karta se posouvá: vidět je 12 řádků kolem vybraného, šipky ukazují, že je toho víc
+    const nAll = cat.items.length + 1, vis = Math.min(nAll, 12), off = clamp(this.sel - 6, 0, nAll - vis);
+    for (let i = off; i < off + vis; i++) { const q = cat.items[i]; row(y0 + (i - off) * st, q ? q.label : 'ZPĚT DO MENU', q ? q.val() : '', this.sel === i); }
+    const yb = y0 + (vis - 1) * st;
+    if (off > 0) foot('▲', y0 - 26); if (off + vis < nAll) foot('▼  DALŠÍ POLOŽKY', yb + 30);
     const it = cat.items[this.sel];
-    if (it && it.hint) foot(it.hint, yb + (st < 48 ? 34 : 52));
+    if (it && it.hint) foot(it.hint, Math.min(752, yb + (st < 48 ? 34 : 52) + (off + vis < nAll ? 22 : 0)));
     if (cat.name === 'AKTUALIZACE') {
       if (Upd.msg) { ctx.font = font(16, 'bold'); ctx.fillStyle = '#8fa6c8'; ctx.textAlign = 'center'; ctx.fillText(Upd.msg, R.W / 2, yb + 86); }
       const notes = (Upd.newer() ? Upd.remote : Upd.local || {}).notes || [];
@@ -807,37 +813,37 @@ const App = {
       ['po 16 kamenech', 'bod za každý kámen blíž středu než nejlepší soupeřův'], ['●', 'tým s výhodou posledního kamene'],
       ['MENU / START', 'pauza'],
     ] : hs === 'polo' ? [
-      ['LEVÁ PÁČKA', 'plavání'], ['RT / RB', 'sprint (zásoba, sama se dobíjí)'],
+      ['LEVÁ PÁČKA', 'plavání'], ['LT', 'sprint (zásoba, sama se dobíjí)'],
       ['', ''], ['S MÍČEM', ''],
-      ['A / Y', 'přihrávka vzduchem (ve směru páčky)'], ['X', 'střela – ťukni = rychlý hod, drž = rána'], ['páčka při střele', 'míření: do stran, k brance nahoru'],
+      ['A / Y', 'přihrávka vzduchem (ve směru páčky)'], ['RT / X', 'střela – ťukni = rychlý hod, drž = rána'], ['páčka při střele', 'míření: do stran, k brance nahoru'],
       ['B', 'klička'], ['PRAVÁ PÁČKA', 'krytí míče tělem'],
       ['', ''], ['BEZ MÍČE', ''],
-      ['A', 'přepnout na hráče nejblíž míči'], ['X / B', 'výpad po míči (zezadu = faul)'], ['drž LT', 'obranný postoj čelem k míči'],
+      ['A', 'přepnout na hráče nejblíž míči'], ['X / B', 'výpad po míči (zezadu = faul)'], ['drž LB', 'obranný postoj čelem k míči'],
       ['', ''], ['PRAVIDLA', ''],
       ['ÚTOČNÝ ČAS', 'na zakončení máš 30 sekund'], ['FAUL', 'volný hod; hrubý = vyloučení na 20 s'], ['4 ČTVRTINY', 'při remíze rozhodnou pětimetrové hody'],
       ['MENU / START', 'pauza'],
     ] : fbHelp ? [
-      ['LEVÁ PÁČKA', 'běh; páčka proti směru = prudké zastavení'], ['RT / RB', 'sprint (zásoba na 2,5 s, sama se dobíjí)'],
+      ['LEVÁ PÁČKA', 'běh; páčka proti směru = prudké zastavení'], ['LT', 'sprint (zásoba na 2,5 s, sama se dobíjí)'],
       ['', ''], ['S MÍČEM', ''],
       ['A', 'přihrávka po zemi (ve směru páčky)'], ['Y', 'vysoká přihrávka / centr / dlouhý míč'],
-      ['X', 'střela – ťukni = placírka, drž = rána'], ['páčka při střele', 'míření: do stran, k brance nahoru, od branky po zemi'],
+      ['RT / X', 'střela – ťukni = placírka, drž = rána'], ['páčka při střele', 'míření: do stran, k brance nahoru, od branky po zemi'],
       ['X nebo A během přihrávky k tobě', 'střela z voleje / přihrávka z první'], ['B', 'klička (naznačení)'],
       ['PRAVÁ PÁČKA', 'vedení míče do strany, před sebe, k tělu'],
       ['', ''], ['BEZ MÍČE', ''],
       ['A', 'přepnout na hráče nejblíž míči'], ['X', 'odebrání míče ve stoje'], ['B', 'skluz (pozor: do hráče = faul, zezadu karta)'],
-      ['drž LT nebo LB', 'obranný postoj čelem k míči, couvání'],
+      ['drž LB', 'obranný postoj čelem k míči, couvání'],
       ['LB', 'střídání pětky (při ručním střídání)'], ['VIEW (BACK)', 'zoom kamery'], ['MENU / START', 'pauza'],
     ] : [
-      ['LEVÁ PÁČKA', 'bruslení; páčka proti směru = ostré zastavení a výpad'], ['RT / RB', 'sprint (zásoba na 2,5 s, sama se dobíjí)'],
+      ['LEVÁ PÁČKA', 'bruslení; páčka proti směru = ostré zastavení a výpad'], ['LT', 'sprint (zásoba na 2,5 s, sama se dobíjí)'],
       ['', ''], ['S PUKEM', ''],
-      ['A / LT + A', 'přihrávka (ve směru páčky) / o mantinel'], ['A s páčkou dozadu', 'nechat puk spoluhráči za sebou'],
-      ['X / LT + X', 'střela (ťuk = zápěstí, drž = příklep) / švihovka nahoru'],
+      ['A / LB + A', 'přihrávka (ve směru páčky) / o mantinel'], ['A s páčkou dozadu', 'nechat puk spoluhráči za sebou'],
+      ['RT / LB + RT', 'střela (RB nebo X také; ťuk = zápěstí, drž = příklep) / švihovka nahoru'],
       ['X nebo A během přihrávky k tobě', 'golfák z první / přihrávka z první'], ['B', 'klička'], ['Y', 'lobovaná přihrávka / nahození'],
       ['páčka při střele', 'míření plynule: do stran, k brance nahoru, od branky po ledě'],
       ['PRAVÁ PÁČKA', 'vést puk do strany, před sebe nebo k tělu (krytí puku)'],
       ['BEZ PUKU', ''],
-      ['A', 'přepnout na hráče nejblíž puku'], ['X / LT + X', 'bodyček (vestoje bokem) / lehnout do střely'], ['B / LT + B', 'šťouchnutí holí / zvednout hokejku'],
-      ['drž LT nebo LB', 'obranný postoj: čelem k puku, couvání (LB jen ťuknout = střídání)'],
+      ['A', 'přepnout na hráče nejblíž puku'], ['RT / LB + RT', 'bodyček (vestoje bokem) / lehnout do střely'], ['B / LB + B', 'šťouchnutí holí / zvednout hokejku'],
+      ['drž LB', 'obranný postoj: čelem k puku, couvání (LB jen ťuknout = střídání)'],
       ['BULY', 'A/X přesně při dopadu, páčkou k soupeři = vyhrát dopředu'],
       ['LB', 'střídání formace (při ručním střídání)'], ['VIEW (BACK)', 'zoom kamery'], ['MENU / START', 'pauza'],
     ];
@@ -850,7 +856,7 @@ const App = {
     });
     ctx.font = font(12, 'bold'); ctx.fillStyle = 'rgba(255,255,255,0.6)'; ctx.textAlign = 'center';
     ctx.fillText(fbHelp ? 'Míč za postranní čárou = aut (rozehrává se nohou), za brankovou = roh nebo kop od branky. Faul = volný kop, ve vápně penalta. Dvě žluté nebo červená = vyloučení do konce zápasu.' : 'Fauly: šťouchnutí zezadu, hůl do nohou, bodyček zezadu, na mantinel nebo do hráče bez puku → vyloučení (hra 5 na 4).', R.W / 2, 668);
-    ctx.fillText('Klávesnice 1: WASD, J=A, K=X, L=B, I=Y, U=LT, Mezerník=sprint, Esc=pauza   •   Klávesnice 2: šipky, Num1=A, Num2=X, Num3=B, Num5=Y, Num7=LT, Num0=sprint, Enter=pauza', R.W / 2, 690);
+    ctx.fillText('Klávesnice 1: WASD, J=A, K=X, L=B, I=Y, U=držet (modifikátor), Mezerník=sprint, Esc=pauza   •   Klávesnice 2: šipky, Num1=A, Num2=X, Num3=B, Num5=Y, Num7=držet, Num0=sprint, Enter=pauza', R.W / 2, 690);
     ctx.font = font(14, 'bold'); ctx.fillStyle = ACC; ctx.fillText('A / B — zpět', R.W / 2, 740);
   },
   drawPause() {
