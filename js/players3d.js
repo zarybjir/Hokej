@@ -661,7 +661,8 @@ class HModel {
     const H = wpos(B.Hips);
     const topSide = -p.hand; // horní ruka je na opačné straně než čepel
     // horní ruka drží konec hole u boku těsně před tělem (hůl tak vychází dlouhá a položená, ne krátká a strmá)
-    const topT = H.clone().addScaledVector(F, 0.42 + poke * 0.9 - wind * 0.3 + ftk * 0.9).addScaledVector(Lv, topSide * (0.62 - ftk * 0.5)).add(new THREE.Vector3(0, 0.22 + wind * 1.8 + ftk * 1.3, 0));
+    const pk1 = !p.carry && !down ? Math.sin(clamp(poke, 0, 1) * Math.PI) : 0;   // vypíchnutí jednou rukou: horní ruka se natáhne daleko před tělo
+    const topT = H.clone().addScaledVector(F, 0.42 + poke * 0.9 + pk1 * 0.9 - wind * 0.3 + ftk * 0.9).addScaledVector(Lv, topSide * (0.62 - ftk * 0.5)).add(new THREE.Vector3(0, 0.22 + wind * 1.8 + ftk * 1.3, 0));
     const [tA, tF, tH, tM] = topSide > 0 ? [B.LeftArm, B.LeftForeArm, B.LeftHand, B.LeftHandMiddle1] : [B.RightArm, B.RightForeArm, B.RightHand, B.RightHandMiddle1];
     const [bA, bF, bH, bM] = topSide > 0 ? [B.RightArm, B.RightForeArm, B.RightHand, B.RightHandMiddle1] : [B.LeftArm, B.LeftForeArm, B.LeftHand, B.LeftHandMiddle1];
     const dn = new THREE.Vector3(0, -1, 0);
@@ -671,7 +672,11 @@ class HModel {
     const sdir = new THREE.Vector3().subVectors(heel, top), slen = sdir.length(); sdir.divideScalar(slen);
     const freeArm = !p.carry && spd > 0.85 && pw > 0.6 && br < 0.1 && wind === 0 && poke === 0 && ftk === 0;   // jednou rukou jen v plném sprintu
     const sh = wpos(bA);
-    if (p.scrum && !down) {
+    if (pk1 > 0.15 && !p.scrum) {
+      // spodní ruka pustí hůl a jde dozadu do strany pro rovnováhu
+      const tgt = sh.clone().addScaledVector(Lv, -topSide * 0.9 * pk1).addScaledVector(F, -0.9 * pk1).add(new THREE.Vector3(0, -1.3, 0));
+      ik2(bA, bF, bH, tgt, dn.clone().addScaledVector(F, -0.6).addScaledVector(Lv, -topSide * 0.7), this.L.upper, this.L.fore);
+    } else if (p.scrum && !down) {
       // strkanice: spodní ruka drží soupeře za dres na hrudi a škube, hůl zůstává v horní ruce
       const tg = new THREE.Vector3(p.scrum.x, (4.25 + 0.25 * p.scrum.k) * this.fsc, -p.scrum.y).addScaledVector(F, -0.55).addScaledVector(Lv, -topSide * 0.35);
       ik2(bA, bF, bH, tg, dn.clone().addScaledVector(Lv, -topSide * 0.9), this.L.upper, this.L.fore);

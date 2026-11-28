@@ -11,12 +11,12 @@ gameMixin(class {
     this.state = 'stop'; this.stateT = 0; this.stopSpot = this.practice ? this.practiceSpot() : spot;
     this.sfx('whistle');
     this.showBanner(reason, '', 1.4);
-    if (!this.fb && !this.practice && !this.shootout && Math.random() < (reason === 'ZAKRYTÝ PUK' ? 0.5 : reason === 'VYLOUČENÍ' ? 0.35 : 0.12)) this.startScrum();
+    if (!this.fb && !this.practice && !this.shootout && Math.random() < (reason === 'ZAKRYTÝ PUK' ? 0.75 : reason === 'VYLOUČENÍ' ? 0.6 : 0.25)) this.startScrum();
   }
   // ---------- strkanice po odpískání: soupeři u puku se chytnou za dresy a přetlačují, pak je rozhodčí rozpustí ----------
   startScrum() {
-    const pk = this.puck, [A, B] = this.teams, used = new Set(), pairs = [], free = (p) => !used.has(p) && p.ctrl < 0 && p.downT <= 0 && !p.injured && !p.pen && Math.hypot(p.x - pk.x, p.y - pk.y) < 18;
-    for (const a of A.skaters) { if (!free(a) || pairs.length >= 2) continue; let b = null, bd = 9; for (const q of B.skaters) { const d = Math.hypot(q.x - a.x, q.y - a.y); if (free(q) && d < bd) { b = q; bd = d; } } if (b) { used.add(a); used.add(b); pairs.push([a, b]); } }
+    const pk = this.puck, [A, B] = this.teams, used = new Set(), pairs = [], free = (p) => !used.has(p) && p.ctrl < 0 && p.downT <= 0 && !p.injured && !p.pen && Math.hypot(p.x - pk.x, p.y - pk.y) < 24;
+    for (const a of A.skaters) { if (!free(a) || pairs.length >= 2) continue; let b = null, bd = 12; for (const q of B.skaters) { const d = Math.hypot(q.x - a.x, q.y - a.y); if (free(q) && d < bd) { b = q; bd = d; } } if (b) { used.add(a); used.add(b); pairs.push([a, b]); } }
     if (!pairs.length) return false;
     this.scrum = { pairs, dur: rand(2.6, 3.6), ph: rand(0, 6) }; this.scrums = (this.scrums || 0) + 1;
     this.sfx('ooh', 0.6); this.pop('STRKANICE', pairs[0][0].x, pairs[0][0].y, '#ffb347');

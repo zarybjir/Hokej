@@ -1,9 +1,10 @@
 {
-  "build": 118,
-  "version": "2.18",
+  "build": 119,
+  "version": "2.19",
   "date": "2026-11-28",
   "notes": [
-    "Strkanice po odpískání: soupeři u puku se chytnou za dresy a přetlačují",
-    "Nejčastěji po zakrytém puku a po faulu; vhazování počká, až se rozpustí"
+    "Oprava buly v obraně: stažený puk jede k obránci, centr si ho už hned nebere zpátky",
+    "Plexisklo se po nárazu hráče nebo puku rozkmitá",
+    "Vypíchnutí puku jednou rukou, strkanice jsou častější"
   ]
 }

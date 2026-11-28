@@ -3,6 +3,13 @@
 // Metody třídy Game (viz game.js); soubor se načítá až po game.js.
 gameMixin(class {
   // ---------- fyzika hráčů ----------
+  // náraz do mantinelu/skla: pro 3D chvění plexiskla (posledních 6 zásahů, blízké zásahy se slučují)
+  glassHit(x, y, a) {
+    if (this.fb || this.curl) return;
+    const H = this.gHits || (this.gHits = []), q = H.find((o) => this.time - o.t < 0.3 && Math.hypot(o.x - x, o.y - y) < 5);
+    if (q) { q.a = Math.max(q.a, clamp(a, 0, 0.45)); return; }
+    H.unshift({ x, y, t: this.time, a: clamp(a, 0.05, 0.45) }); if (H.length > 6) H.pop();
+  }
   movePlayers(h) {
     const pk = this.puck;
     this.goalieMoveAll(h);
@@ -100,7 +107,7 @@ gameMixin(class {
     if (c) {
       p.x -= c.nx * c.pen; p.y -= c.ny * c.pen;
       const vn = p.vx * c.nx + p.vy * c.ny;
-      if (vn > 0) { p.vx -= 1.25 * vn * c.nx; p.vy -= 1.25 * vn * c.ny; if (vn > 14) this.sfx('board', clamp(vn / 40, 0.2, 0.8)); }
+      if (vn > 0) { p.vx -= 1.25 * vn * c.nx; p.vy -= 1.25 * vn * c.ny; if (vn > 14) this.sfx('board', clamp(vn / 40, 0.2, 0.8)); if (vn > 8) this.glassHit(p.x, p.y, vn / 60); }
     }
     if (!p.isGoalie) {
       for (const sN of [-1, 1]) {
@@ -365,6 +372,7 @@ gameMixin(class {
         const vt2 = vt - sgn(vt) * Math.min(Math.abs(vt), 0.2 * (1 + e) * vn + 8 * h);
         pk.vx = vt2 * tx - e * vn * c.nx; pk.vy = vt2 * ty - e * vn * c.ny;
         if (vn > 10) this.sfx(pk.z > 3.6 && !this.fb ? 'glass' : 'board', clamp(vn / 90, 0.15, 0.6));   // nad mantinelem je plexisklo
+        if (vn > 25 && pk.z > 3.4) this.glassHit(pk.x, pk.y, vn / 300);
         else if (k < 0.3 && Math.abs(vt) > 22 && this.time - (this.rimT || 0) > 0.13) { this.rimT = this.time; this.sfx('rim', clamp(Math.abs(vt) / 80, 0.2, 0.6)); }
         if (vn > 30) pk.shot = null;
       }

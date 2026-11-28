@@ -81,6 +81,8 @@ zvedají body v zápasech.
 
 **Strkanice:** po odpískání (hlavně po zakrytém puku a po faulu) se občas dva až čtyři soupeři u puku chytnou za dresy a pár vteřin se přetlačují, než dojde na vhazování.
 
+Při tvrdém nárazu hráče nebo puku do mantinelu se plexisklo v místě zásahu rozkmitá. Vypíchnutí (B) hráč dělá jednou rukou s nataženou holí.
+
 **Hůl a kontakt:** šťouchnutí (B) a zvednutí hole (LB + B) míří na puk, pokud je před tebou, a zásah
 se vyhodnotí až ve chvíli, kdy čepel doopravdy dorazí — puk vypíchneš, jen když na něj hůl dosáhne.
 Hákování, podražení a sekání se pískají jen tehdy, když hůl zasáhne tělo soupeře. Při příklepu puk

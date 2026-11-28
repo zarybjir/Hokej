@@ -286,11 +286,18 @@ gameMixin(class {
       c[win].stats.fw++; c[1 - win].stats.fl++;
       const hw = this.humans.find((q) => q.player === c[win]);
       const fwd = hw ? hw.foFwd : (W.cpu && s * fx > 40 && Math.random() < 0.25);
-      const tx = fwd ? fx + s * 7 : fx - s * 14, ty = fy + (fwd ? sgn(-fy || 1) * rand(3, 7) : rand(-9, 9)), d = Math.hypot(tx - fx, ty - fy), sp = fwd ? rand(10, 14) : rand(13, 19);
+      // stažení dozadu míří na vlastního hráče za buly (obránce), ne naslepo – v obranném pásmu by jinak puk skončil u soupeřova křídla v brankovišti
+      const mate = !fwd && W.skaters.filter((q) => q !== c[win] && s * (q.x - fx) < -3).sort((a, b) => Math.hypot(a.x - fx + s * 12, a.y - fy) - Math.hypot(b.x - fx + s * 12, b.y - fy))[0];
+      let tx = fwd ? fx + s * 7 : fx - s * 14, ty = fy + (fwd ? sgn(-fy || 1) * rand(3, 7) : rand(-9, 9));
+      if (mate) { tx = mate.x + rand(-1, 1); ty = mate.y + rand(-1.5, 1.5); if (s * fx < -40) ty = fy + clamp(ty - fy, -5, 5) * (sgn(ty - fy) === sgn(-fy) ? 0.4 : 1); }   // v obranném pásmu ne do středu před branku
+      const d = Math.hypot(tx - fx, ty - fy) || 1, sp = fwd ? rand(10, 14) : mate ? clamp(d * 1.1, 8, 15) : rand(13, 19);
       pk.vx = ((tx - fx) / d) * sp; pk.vy = ((ty - fy) / d) * sp; pk.z = 0; pk.vz = 0;
       pk.lastTouch = c[win]; pk.history = [c[win]];
+      if (!fwd) for (const q of this.other(W).skaters) q.pickCD = Math.max(q.pickCD, 0.45);
+      if (mate) this.foBack = c[win];   // soupeř nemá puk hned na holi
     }
-    if (pk.lastTouch) c[0].pickCD = c[1].pickCD = 0.2;
+    if (pk.lastTouch) { c[0].pickCD = Math.max(c[0].pickCD, 0.2); c[1].pickCD = Math.max(c[1].pickCD, 0.2); }
+    if (this.foBack) { this.foBack.pickCD = 0.5; this.foBack = null; }   // vítěz stažení si puk hned nebere zpátky – jede k obránci
     for (const p of this.all) { p.foTake = false; p.foReady = false; }
     c[0].foSwipe = c[1].foSwipe = 0.35;
     this.state = 'play'; this.stateT = 0;

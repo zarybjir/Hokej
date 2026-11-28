@@ -364,6 +364,29 @@ test('strkanice po odpískání: dvojice se chytne, vhazování počká a pak se
   ok(!g.scrum && !a.scrum && a.stance == null && g.state !== 'stop', 'strkanice se nerozpustila: ' + g.state);
 });
 
+test('buly v obranném pásmu: vyhrané stažení dojede k vlastnímu obránci, soupeř ho hned nesebere', (G) => {
+  let wins = 0, toD = 0, lost = 0;
+  for (let k = 0; k < 160; k++) {
+    const dev = { st: { lx: 0, ly: 0, rx: 0, ry: 0 }, pressed: () => false };
+    const g = new G.Game({ home: k % 8, away: 8 + k % 8, humans: [{ dev, team: 0, assist: 0 }], silent: true }); while (g.state !== 'play') g.update(1 / 60);
+    const s = g.teams[0].dir; g.whistle('X', [-s * 69, 22 * (k % 2 ? 1 : -1)]); while (g.state !== 'faceoff') g.update(1 / 60);
+    let won = false;
+    for (let i = 0; i < 150; i++) { const st0 = g.state; g.update(1 / 60);
+      if (st0 === 'faceoff' && g.state === 'play') { won = g.puck.lastTouch && g.puck.lastTouch.team === g.teams[0]; if (won) wins++; else break; }
+      const o = g.puck.owner; if (won && o) { if (o.team === g.teams[0] && o.role[1] === 'D') toD++; else if (o.team !== g.teams[0]) lost++; else continue; break; } }
+  }
+  ok(wins > 40 && toD / wins > 0.6, 'stažený puk nedojede k obránci: ' + toD + ' z ' + wins);
+  ok(lost / wins < 0.25, 'soupeř po vyhraném buly hned bere puk: ' + lost + ' z ' + wins);
+});
+
+test('plexisklo: náraz hráče do mantinelu rozkmitá sklo (ne ve fotbale)', (G) => {
+  const g = new G.Game({ home: 0, away: 1, silent: true }); while (g.state !== 'play') g.update(1 / 60); g.thinkAll = () => {};
+  const p = g.teams[0].skaters[0]; p.x = 0; p.y = G.RINK.HW - 2; p.vx = 0; p.vy = 25; p.inX = 0; p.inY = 1;
+  for (let i = 0; i < 20; i++) g.movePlayers(1 / 60);
+  ok(g.gHits && g.gHits.length && g.gHits[0].a > 0.1, 'náraz nezaznamenán');
+  const f = new G.Football({ home: 0, away: 1, silent: true, sport: 'football' }); f.glassHit(0, 0, 0.3); ok(!f.gHits, 'fotbal má plexisklo');
+});
+
 test('kariéra: dvě sezóny s draftem a smlouvami', (G) => {
   const C = G.Career; C.newCareer(4); const c = C.c;
   for (let s = 0; s < 2; s++) {

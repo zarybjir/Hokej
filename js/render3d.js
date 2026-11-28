@@ -833,6 +833,15 @@ const G3 = {
     const glassMat = new THREE.MeshStandardMaterial({ map: glassTex, transparent: true, roughness: 0.08, metalness: 0, side: ds, depthWrite: false, envMapIntensity: 1.2 });
     const reflMat = new THREE.MeshStandardMaterial({ color: 0x000000, metalness: 1, roughness: 0.04, transparent: true, opacity: 0.32,
       blending: THREE.AdditiveBlending, depthWrite: false, side: ds, envMapIntensity: 1.0 });
+    // chvění skla po nárazu: panel kolem místa zásahu se rozkmitá a utlumí (x, y zásahu, čas od nárazu, síla)
+    this.glassU = { value: [0, 1, 2, 3, 4, 5].map(() => new THREE.Vector4(0, 0, 9, 0)) };
+    for (const m of [glassMat, reflMat]) m.onBeforeCompile = (sh) => {
+      sh.uniforms.uHit = this.glassU;
+      sh.vertexShader = 'uniform vec4 uHit[6];\n' + sh.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>
+        float hf = clamp((position.y - 3.5) / 5.0, 0.0, 1.0);
+        for (int i = 0; i < 6; i++) { vec4 h = uHit[i]; if (h.w > 0.0) { vec2 dd = position.xz - vec2(h.x, -h.y);
+          transformed += normal * h.w * hf * exp(-dot(dd, dd) / 36.0) * exp(-h.z * 3.2) * sin(h.z * 30.0); } }`);
+    };
     const stG = new THREE.BoxGeometry(0.16, 1, 0.3), stM = new THREE.MeshStandardMaterial({ color: 0xd4dde6, transparent: true, opacity: 0.55, roughness: 0.2 });
     const posts = [[], [], []];
     for (let sp = 0; sp < P; sp += 8) {
@@ -1583,6 +1592,7 @@ float wH(vec2 p) {
     }
     for (const m of this.modelMap.values()) if (!vis.has(m)) m.setVisible(false);
     this.pkNow = pk;
+    if (this.glassU) { const H = (g && g.gHits) || [], gt = g ? g.time : 0; this.glassU.value.forEach((v, i) => { const q = H[i]; if (q && gt - q.t < 1.6) v.set(q.x, q.y, gt - q.t, q.a); else v.w = 0; }); }
     this.puck.position.set(pk.x, (pk.z || 0) + 0.07, -pk.y);
     { const hz = pk.z || 0, hk = 1 + hz * 0.22, hs = this.sportOn === 'hockey' && !!g && !g.puck.held && g.state !== 'zamboni'; this.halo.visible = hs; this.halo.position.set(pk.x, 0.03, -pk.y); this.halo.scale.set(hk, 1, hk); this.halo.material.opacity = clamp(0.85 - hz * 0.05, 0.45, 0.85);
       if (this.benchGrp) this.benchGrp.visible = this.sportOn === 'hockey';
