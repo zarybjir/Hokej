@@ -1,9 +1,9 @@
 {
-  "build": 117,
-  "version": "2.17",
+  "build": 118,
+  "version": "2.18",
   "date": "2026-11-28",
   "notes": [
-    "Přirozenější pád: hráč se plynule skácí, po dopadu se lehce odrazí a zase vstane",
-    "Ležící hráč už není rovný jako prkno – rozhozené ruce, pokrčená kolena"
+    "Strkanice po odpískání: soupeři u puku se chytnou za dresy a přetlačují",
+    "Nejčastěji po zakrytém puku a po faulu; vhazování počká, až se rozpustí"
   ]
 }

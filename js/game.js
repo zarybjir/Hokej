@@ -212,6 +212,7 @@ class Game {
     const pk = this.puck;
     if (this.state !== 'replay') { this.updateEnergy(h); this.updateRefs(h, false); }
     if (this.toast) { this.toast.t += h; if (this.toast.t > this.toast.dur) this.toast = null; }
+    if (this.scrum && this.state !== 'stop') this.endScrum();
     switch (this.state) {
       case 'intro': {
         // nástup: hráči vyjedou od vlastní branky na svá místa, na obrazovce základní sestavy (A přeskočí)
@@ -254,7 +255,8 @@ class Game {
         if (this.stateT > 2.2) this.endPeriod();
         break;
       case 'stop':
-        this.glide(); this.movePlayers(h); this.updatePuck(h); this.updateInjuries(h);
+        this.glide(); this.updateScrum(h); this.movePlayers(h); this.updatePuck(h); this.updateInjuries(h);
+        if (this.scrum && !this.psPending) break;   // vhazování počká, až se strkanice rozpustí
         if (this.psPending && this.stateT > 1.6) { this.beginPenaltyShot(); break; }
         if (this.stateT > 1.4 && !this.psPending && this.hl && this.time - this.hl.t < 6.5 && !this.silent && !this.demo && !this.practice && Settings.data.replay && this.rec.length > 90) {
           // před vhazováním záznam toho nejlepšího z poslední akce (tvrdý hit, zákrok, tyčka)

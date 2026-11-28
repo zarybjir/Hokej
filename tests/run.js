@@ -352,6 +352,18 @@ test('kariéra: mladík na farmě roste rychleji než ve třetí formaci; střel
   const p = g.humans[0].player; for (const b of ['sh', 'rb']) { g.puck.owner = p; p.winding = false; down.add(b); st[b] = true; g.handleHumans(1 / 60); ok(p.winding, 'tlačítko ' + b + ' nezačalo střelu'); down.clear(); st[b] = false; g.handleHumans(1 / 60); ok(!p.winding, 'puštění ' + b + ' nevystřelilo'); }
 });
 
+test('strkanice po odpískání: dvojice se chytne, vhazování počká a pak se rozpustí', (G) => {
+  const g = new G.Game({ home: 0, away: 1, silent: true }); while (g.state !== 'play') g.update(1 / 60);
+  const a = g.teams[0].skaters[0], b = g.teams[1].skaters[0]; g.puck.owner = null; g.puck.x = 60; g.puck.y = 5; g.puck.vx = g.puck.vy = 0; a.x = 58; a.y = 3; b.x = 63; b.y = 6;
+  const rnd = Math.random; Math.random = () => 0.99; g.whistle('OFSAJD', [20, 22]); Math.random = rnd; ok(!g.scrum, 'strkanice vznikla i při nepříznivém hodu');
+  ok(g.startScrum() && g.scrum.pairs.some((pr) => pr.includes(a) && pr.includes(b)), 'strkanice nevznikla');
+  for (let i = 0; i < 90; i++) g.update(1 / 60);
+  const d = Math.hypot(a.x - b.x, a.y - b.y); ok(g.state === 'stop' && a.scrum && b.scrum && d > 2.4 && d < 4.2, 'hráči se nedrží: stav ' + g.state + ', vzdálenost ' + d.toFixed(1));
+  ok(Math.cos(a.dir - Math.atan2(b.y - a.y, b.x - a.x)) > 0.7, 'hráč není čelem k soupeři');
+  for (let i = 0; i < 240; i++) g.update(1 / 60);
+  ok(!g.scrum && !a.scrum && a.stance == null && g.state !== 'stop', 'strkanice se nerozpustila: ' + g.state);
+});
+
 test('kariéra: dvě sezóny s draftem a smlouvami', (G) => {
   const C = G.Career; C.newCareer(4); const c = C.c;
   for (let s = 0; s < 2; s++) {

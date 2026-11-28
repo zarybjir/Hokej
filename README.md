@@ -79,6 +79,8 @@ počítač jako domácí pošle proti tvé 1. formaci svou nejlepší.
 (★ ostrostřelec, tvůrce hry, silák, rychlík, zeď). Forma (▲▼) mění výkon o ±2 %; v kariéře ji
 zvedají body v zápasech.
 
+**Strkanice:** po odpískání (hlavně po zakrytém puku a po faulu) se občas dva až čtyři soupeři u puku chytnou za dresy a pár vteřin se přetlačují, než dojde na vhazování.
+
 **Hůl a kontakt:** šťouchnutí (B) a zvednutí hole (LB + B) míří na puk, pokud je před tebou, a zásah
 se vyhodnotí až ve chvíli, kdy čepel doopravdy dorazí — puk vypíchneš, jen když na něj hůl dosáhne.
 Hákování, podražení a sekání se pískají jen tehdy, když hůl zasáhne tělo soupeře. Při příklepu puk

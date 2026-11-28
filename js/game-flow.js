@@ -11,7 +11,31 @@ gameMixin(class {
     this.state = 'stop'; this.stateT = 0; this.stopSpot = this.practice ? this.practiceSpot() : spot;
     this.sfx('whistle');
     this.showBanner(reason, '', 1.4);
+    if (!this.fb && !this.practice && !this.shootout && Math.random() < (reason === 'ZAKRYTÝ PUK' ? 0.5 : reason === 'VYLOUČENÍ' ? 0.35 : 0.12)) this.startScrum();
   }
+  // ---------- strkanice po odpískání: soupeři u puku se chytnou za dresy a přetlačují, pak je rozhodčí rozpustí ----------
+  startScrum() {
+    const pk = this.puck, [A, B] = this.teams, used = new Set(), pairs = [], free = (p) => !used.has(p) && p.ctrl < 0 && p.downT <= 0 && !p.injured && !p.pen && Math.hypot(p.x - pk.x, p.y - pk.y) < 18;
+    for (const a of A.skaters) { if (!free(a) || pairs.length >= 2) continue; let b = null, bd = 9; for (const q of B.skaters) { const d = Math.hypot(q.x - a.x, q.y - a.y); if (free(q) && d < bd) { b = q; bd = d; } } if (b) { used.add(a); used.add(b); pairs.push([a, b]); } }
+    if (!pairs.length) return false;
+    this.scrum = { pairs, dur: rand(2.6, 3.6), ph: rand(0, 6) }; this.scrums = (this.scrums || 0) + 1;
+    this.sfx('ooh', 0.6); this.pop('STRKANICE', pairs[0][0].x, pairs[0][0].y, '#ffb347');
+    return true;
+  }
+  updateScrum(h) {
+    const S = this.scrum; if (!S) return;
+    if (this.stateT > S.dur) return this.endScrum();
+    S.pairs.forEach(([a, b], i) => {
+      const dx = b.x - a.x, dy = b.y - a.y, d = Math.hypot(dx, dy) || 1, ux = dx / d, uy = dy / d, t = this.stateT * 5.5 + S.ph + i * 2;
+      // střed dvojice se přetlačuje sem a tam, hráči drží rozestup na délku paže
+      const mx = (a.x + b.x) / 2 + ux * Math.sin(t) * 0.5 - uy * Math.sin(t * 0.6) * 0.3, my = (a.y + b.y) / 2 + uy * Math.sin(t) * 0.5 + ux * Math.sin(t * 0.6) * 0.3;
+      for (const [p, o, sg] of [[a, b, -1], [b, a, 1]]) {
+        const vx = (mx + ux * sg * 1.65 - p.x) * 7, vy = (my + uy * sg * 1.65 - p.y) * 7, v = Math.hypot(vx, vy), k = v > 11 ? 11 / v : 1;
+        p.vx = vx * k; p.vy = vy * k; p.stance = Math.atan2(o.y - p.y, o.x - p.x); p.scrum = d < 5 ? { x: o.x, y: o.y, k: Math.sin(t + (sg > 0 ? 0 : Math.PI)) } : null;
+      }
+    });
+  }
+  endScrum() { if (!this.scrum) return; for (const pr of this.scrum.pairs) for (const p of pr) { p.scrum = null; p.stance = null; } this.scrum = null; }
   goal(sN) {
     const pk = this.puck, team = this.teams.find((t) => t.dir === sN), opp = this.other(team);
     team.score++;
