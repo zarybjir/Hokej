@@ -138,10 +138,24 @@ for a, b in ((g, 'gloveR'), (gd, 'gloveRPalm')):   # pravá = zrcadlo
     r = a.copy(); r.data = a.data.copy(); r.name = r.data.name = b; col.objects.link(r)
     r.data.transform(Matrix.Scale(-1, 4, Vector((1, 0, 0)))); r.data.flip_normals()
 
+# ======================= beton brankáře (levý; hra ho na pravé noze zrcadlí měřítkem) =======================
+# zdroj gpad-meshy.glb je náhled bez textury (jednobarevný díl); UV = pohled zepředu, aby seděly týmové pruhy z textury betonů
+before = set(bpy.data.objects); bpy.ops.import_scene.gltf(filepath=os.path.join(SRC, 'gpad-meshy.glb'))
+gp = [x for x in bpy.data.objects if x not in before and x.type == 'MESH'][0]
+for x in [x for x in bpy.data.objects if x not in before and x is not gp]: bpy.data.objects.remove(x)
+gp.data.transform(gp.matrix_world); gp.parent = None; gp.matrix_world = Matrix.Identity(4); gp.name = gp.data.name = 'gpad'; gp.data.materials.clear()
+while gp.data.uv_layers: gp.data.uv_layers.remove(gp.data.uv_layers[0])
+bm = bmesh.new(); bm.from_mesh(gp.data); bmesh.ops.remove_doubles(bm, verts=bm.verts, dist=0.0015); bm.to_mesh(gp.data); bm.free()
+keep_largest(gp); k = 0.74 / 1.9   # výška 74 cm: od brusle nad koleno (nahrazuje i dřívější stehenní díl)
+fit(gp, lambda c: Vector((c.x * k, c.z * k + 0.04, -c.y * k - 0.05)))
+finish(gp, 2500, 0.2)
+uvl = gp.data.uv_layers.new(name='UV')
+for lp in gp.data.loops: co = gp.data.vertices[lp.vertex_index].co; uvl.data[lp.index].uv = (co.x / 0.29 + 0.5, (co.z + 0.33) / 0.74)
+
 for o in bpy.data.objects:
     if o.type == 'MESH': print('KIT', o.name, len(o.data.polygons))
 for o in bpy.data.objects: o.select_set(o.type == 'MESH')
-bpy.ops.export_scene.gltf(filepath=A[0], export_format='GLB', use_selection=True, export_materials='EXPORT', export_normals=True, export_texcoords=False, export_colors=False, export_apply=True)
+bpy.ops.export_scene.gltf(filepath=A[0], export_format='GLB', use_selection=True, export_materials='EXPORT', export_normals=True, export_texcoords=True, export_colors=False, export_apply=True)
 if len(A) > 2:   # náhled v barvách vrcholů
     sc = bpy.context.scene; sc.render.engine = 'BLENDER_WORKBENCH'; sc.render.resolution_x = sc.render.resolution_y = 360
     sc.display.shading.light = 'STUDIO'; sc.display.shading.color_type = 'OBJECT'

@@ -450,6 +450,7 @@ class HModel {
       else { add(B.Head, G.hgeo.mask, tm.mask, 0, 1.685, 0.0); add(B.Head, G.hgeo.cage, G.mat.cage, 0, 1.655, 0.02, false); }
       for (const s of [1, -1]) {
         const Lg = s > 0 ? B.LeftLeg : B.RightLeg, UL = s > 0 ? B.LeftUpLeg : B.RightUpLeg;
+        if (G.hgeo.kit_gpad) { add(Lg, G.hgeo.kit_gpad, tm.pad, s * 0.085, 0.33, 0.08); continue; }   // beton z Meshy (sahá nad koleno)
         add(Lg, G.hgeo.pad, tm.pad, s * 0.085, 0.33, 0.08);
         add(UL, G.hgeo.thighPad, tm.pad, s * 0.09, 0.66, 0.08);
       }
