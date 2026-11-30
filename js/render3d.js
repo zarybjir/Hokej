@@ -1537,6 +1537,13 @@ float wH(vec2 p) {
         if (o.name === 'skBoot') { this.hgeo.skBootMat = o.material; o.material.roughness = 0.55; o.material.metalness = 0; } } });
       this.modelGame = null;   // hráči se postaví znovu s novými bruslemi
     }, () => {})).catch(() => {});
+    // výstroj z Meshy (tools/kit.py): helma s mřížkou, rukavice, maska brankáře; bílé plochy textury dostanou barvu týmu (kitMat)
+    fetch('models/kit.glb').then((r) => (r.ok ? r.arrayBuffer() : Promise.reject(r.status))).then((buf) => new GLTFLoader().parse(buf, 'models/', (gl) => {
+      gl.scene.updateMatrixWorld(true);
+      gl.scene.traverse((o) => { if (o.isMesh && this.hgeo) { this.hgeo['kit_' + o.name] = o.geometry.applyMatrix4(o.matrixWorld); this.hgeo['kitM_' + o.name] = o.material; } });
+      this.kitCage = new THREE.MeshStandardMaterial({ color: 0x1a1a1c, metalness: 0.7, roughness: 0.35 });
+      this.modelGame = null;
+    }, () => {})).catch(() => {});
     // pády a vstávání z motion capture (tools/bake_moves.js … falls): rotace kostí celého těla a poloha pánve
     fetch('models/falls.json').then((r) => (r.ok ? r.json() : null)).then((m) => { if (m) this.falls = m; }).catch(() => {});
     fetch('models/moves.json').then((r) => (r.ok ? r.json() : null)).then((m) => { if (m) { for (const c of Object.values(m)) c.pz0 = c.pz.reduce((a, b) => a + b, 0) / c.pz.length; this.moves = m; } }).catch(() => {});
@@ -1548,6 +1555,16 @@ float wH(vec2 p) {
         for (let i = 0; i < bin.length; i++) u[i] = bin.charCodeAt(i);
         parse(u.buffer);
       }).catch(fail));
+  },
+  // materiál výstroje z Meshy v barvě týmu: světlé (bílé) plochy textury se přebarví, tmavé (dlaň, chrániče, švy) zůstanou
+  kitMat(name, color) {
+    const base = this.hgeo['kitM_' + name], key = name + '|' + new THREE.Color(color).getHexString();
+    this.kitCache = this.kitCache || {}; if (this.kitCache[key]) return this.kitCache[key];
+    const m = base.clone(); m.roughness = 0.4; m.metalness = 0; const u = { value: new THREE.Color(color) };
+    m.onBeforeCompile = (sh) => { sh.uniforms.uTint = u; sh.fragmentShader = 'uniform vec3 uTint;\n' + sh.fragmentShader.replace('#include <map_fragment>', `#include <map_fragment>
+      { float l = dot(diffuseColor.rgb, vec3(0.299, 0.587, 0.114)); diffuseColor.rgb = mix(diffuseColor.rgb, uTint * (0.72 + 0.32 * l), smoothstep(0.42, 0.72, l)); }`); };
+    m.customProgramCacheKey = () => 'kitTint';
+    return (this.kitCache[key] = m);
   },
   // hlediště v barvách zápasu: necelá polovina diváků má dres domácích, pár hostů, zbytek civil
   // střídačky za mantinelem: lavice, náhradníci v dresech a dva trenéři za nimi (barvy podle týmů)

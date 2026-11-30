@@ -427,17 +427,24 @@ class HModel {
     } else if (p.isRef) {
       add(B.Head, G.hgeo.helmet, this.helmetMat, 0, 1.69, -0.006);
     } else if (!p.isGoalie) {
-      add(B.Head, G.hgeo.helmet, this.helmetMat, 0, 1.69, -0.006);
-      add(B.Head, G.hgeo.visor, G.mat.visor, 0, 1.685, -0.006, false);
-      for (const s of [1, -1]) add(B.Head, G.hgeo.earGuard, tm.helmet, s * 0.112, 1.63, 0.0);
+      if (G.hgeo.kit_helmet) {   // helma z Meshy v barvě týmu s kovovou mřížkou přes obličej
+        add(B.Head, G.hgeo.kit_helmet, G.kitMat('helmet', tm.helmet.color), 0, 1.69, -0.006);
+        add(B.Head, G.hgeo.kit_helmetCage, G.kitCage, 0, 1.69, -0.006, false);
+        if (G.hgeo.kit_helmetLiner) add(B.Head, G.hgeo.kit_helmetLiner, G.kitCage, 0, 1.69, -0.006, false);   // tmavá vložka pod skořepinou
+      } else {
+        add(B.Head, G.hgeo.helmet, this.helmetMat, 0, 1.69, -0.006);
+        add(B.Head, G.hgeo.visor, G.mat.visor, 0, 1.685, -0.006, false);
+        for (const s of [1, -1]) add(B.Head, G.hgeo.earGuard, tm.helmet, s * 0.112, 1.63, 0.0);
+      }
       for (const s of [1, -1]) {
         const H = s > 0 ? B.LeftHand : B.RightHand;
+        if (G.hgeo.kit_gloveL) { add(H, s > 0 ? G.hgeo.kit_gloveL : G.hgeo.kit_gloveR, G.kitMat('gloveL', tm.glove.color), s * 0.8, 1.438, -0.045); continue; }   // rukavice z Meshy (manžeta je její součástí)
         add(H, G.hgeo.glove, tm.glove, s * 0.8, 1.438, -0.045);
         add(H, G.hgeo.cuff, tm.glove, s * 0.695, 1.438, -0.05);
       }
     } else {
-      add(B.Head, G.hgeo.mask, tm.mask, 0, 1.685, 0.0);
-      add(B.Head, G.hgeo.cage, G.mat.cage, 0, 1.655, 0.02, false);
+      if (G.hgeo.kit_mask) add(B.Head, G.hgeo.kit_mask, G.kitMat('mask', tm.mask.color), 0, 1.685, 0.0);   // maska z Meshy (mřížka je v ní)
+      else { add(B.Head, G.hgeo.mask, tm.mask, 0, 1.685, 0.0); add(B.Head, G.hgeo.cage, G.mat.cage, 0, 1.655, 0.02, false); }
       for (const s of [1, -1]) {
         const Lg = s > 0 ? B.LeftLeg : B.RightLeg, UL = s > 0 ? B.LeftUpLeg : B.RightUpLeg;
         add(Lg, G.hgeo.pad, tm.pad, s * 0.085, 0.33, 0.08);
