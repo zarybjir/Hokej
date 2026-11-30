@@ -431,6 +431,7 @@ Testy se pouštějí bez instalace čehokoli: `node tests/run.js` (logika, asi 2
 - Pohyby z motion capture: CMU Graphics Lab Motion Capture Database (mocap.cs.cmu.edu), převedené sadou
   codepawl/cmu-mocap-glb (`models/moves.json`, `models/clips.json`).
 - 3D engine: [Three.js](https://threejs.org) (MIT, `lib/THREE-LICENSE`).
-- Model postavy: „X Bot“ z [Mixamo](https://www.mixamo.com) (Adobe), převzatý z ukázek Three.js
-  (`models/xbot.glb`). Výstroj, barvy dresů a animace bruslení jsou dělané kódem ve hře.
+- Model postavy: **Universal Base Character** od Quaternius (CC0, `models/player.glb`). Výstroj, barvy dresů
+  a animace bruslení jsou dělané kódem ve hře.
+- Zvuky efektů jsou srovnané na stejnou hlasitost (ffmpeg, EBU R128) a smyčky publika prolnuté, aby na švu neutichaly.
 - Písmo menu: **Barlow Condensed** (The Barlow Project Authors, licence SIL OFL 1.1 – `fonts/OFL.txt`).
