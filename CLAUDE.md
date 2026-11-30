@@ -61,6 +61,8 @@ Cíl: Steam Deck / Legion Go S (SteamOS, Chromium v kiosku), funguje i na mobilu
   `G3.syncWeather`. `node tools/bake_moves.js <složka> clips` → `models/clips.json` (oslavy, horní polovina těla,
   hraje je `HModel.clipState`). `… falls` → `models/falls.json` (pád dopředu/dozadu + vstávání, celé tělo a pánev; hraje `HModel.playFall`). 3D tráva: `G3.buildGrass`/`syncGrass` (instancované trsy, počet v `GFX.grass`), výška po buňkách
   v `Football.grass`; sekání o poločase je rolba (`updateZamboni`) s traktůrkem `G3.buildMower`.
+- `tools/video.js` – krátké MP4 video animace ke kontrole pohybu (`node tools/video.js fall|check|scrum|shot|skate <výstup.mp4> [s]`,
+  běží server, potřebuje ffmpeg); vedle uloží i kontaktní arch `-arch.png`.
 - `tests/` – automatické testy (`run.js` logika v Node, `browser.js` Playwright, `lib.js` zavaděč).
 
 Souřadnice hry: x podél kluziště, y napříč, z nahoru, jednotky **stopy**; render3d je převádí na three.js (x, z, −y).

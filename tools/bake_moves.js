@@ -67,21 +67,22 @@ if (!process.argv[3]) (async () => {
 // ---------- oslavy: rotace kostí horní poloviny těla jako klipy (models/clips.json) ----------
 // Použití: node tools/bake_moves.js <složka s .glb> clips
 if (process.argv[3] === 'clips') (async () => {
-  const CL = { joy: '142_09-joy', wave: '141_16-wave-hello' };
+  // [soubor, od s, do s]: strkanice = přetahování dvou lidí (subjekt A), jen úsek v sevření
+  const CL = { joy: '142_09-joy', wave: '141_16-wave-hello', wrestle: ['22_17-rush-up-arm-wrestle-2-subjects-subject-a', 0.6, 6.2] };
   const UP = ['spine_01', 'spine_02', 'spine_03', 'neck_01', 'Head', 'clavicle_l', 'clavicle_r', 'upperarm_l', 'upperarm_r', 'lowerarm_l', 'lowerarm_r', 'hand_l', 'hand_r'];
   const b = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
-  const p = await b.newPage(); await p.goto('http://127.0.0.1:47098/index.html?mute=1', { waitUntil: 'domcontentloaded' });
+  const p = await b.newPage(); await p.goto('http://127.0.0.1:47098/index.html?mute=1', { waitUntil: 'domcontentloaded', timeout: 120000 });
   await p.waitForFunction(() => window.GLTFLoader && window.THREE);
   const res = {};
-  for (const [name, id] of Object.entries(CL)) {
-    const b64 = fs.readFileSync(path.join(dir, id + '.glb')).toString('base64');
-    res[name] = await p.evaluate(async ([b64, UP]) => {
+  for (const [name, src] of Object.entries(CL)) {
+    const [id, t0, t1] = Array.isArray(src) ? src : [src], b64 = fs.readFileSync(path.join(dir, id + '.glb')).toString('base64');
+    res[name] = await p.evaluate(async ([b64, UP, t0, t1]) => {
       const bin = atob(b64), u = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) u[i] = bin.charCodeAt(i);
       const L = new GLTFLoader(); if (window.MeshoptDecoder) L.setMeshoptDecoder(MeshoptDecoder);
-      const gl = await new Promise((ok, no) => L.parse(u.buffer, '', ok, no)), clip = gl.animations[0], n = Math.floor(clip.duration * 20), bones = {};
-      for (const t of clip.tracks) { const [bone, prop] = t.name.split('.'); if (prop !== 'quaternion' || !UP.includes(bone)) continue; const it = t.createInterpolant(), a = []; for (let i = 0; i <= n; i++) a.push(...Array.from(it.evaluate(i / 20)).map((v) => Math.round(v * 1000) / 1000)); bones[bone] = a; }
-      return { dur: clip.duration, fps: 20, bones };
-    }, [b64, UP]);
+      const gl = await new Promise((ok, no) => L.parse(u.buffer, '', ok, no)), clip = gl.animations[0], a0 = t0 || 0, dur = (t1 || clip.duration) - a0, n = Math.floor(dur * 20), bones = {};
+      for (const t of clip.tracks) { const [bone, prop] = t.name.split('.'); if (prop !== 'quaternion' || !UP.includes(bone)) continue; const it = t.createInterpolant(), a = []; for (let i = 0; i <= n; i++) a.push(...Array.from(it.evaluate(a0 + i / 20)).map((v) => Math.round(v * 1000) / 1000)); bones[bone] = a; }
+      return { dur, fps: 20, bones };
+    }, [b64, UP, t0, t1]);
     console.log(name, res[name].dur.toFixed(2), 's', Object.keys(res[name].bones).length, 'kostí');
   }
   await b.close();
