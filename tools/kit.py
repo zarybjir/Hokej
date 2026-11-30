@@ -103,7 +103,12 @@ h = load('helmet', 'helmet-meshy.glb'); keep_largest(h)
 h, hd = split(h); bpy.data.objects.remove(hd)   # tmavé části helmy (mřížka, polstrování, řemínek) nahradí vlastní mřížka a vložka
 keep_largest(h); k = 0.28 / 1.476 * 1.1   # o 10 % větší než dřívější tvar, ať hlava nikde neprolézá
 fit(h, lambda c: Vector((c.x * k, (c.z - 0.951) * k + 0.128, -c.y * k + (0.926 * k - 0.16))))
-outer_only(h); drop_small(h); finish(h, 3000, 0.4)
+# obličej volný jako u skutečné helmy: vpředu skořepina končí nad obočím (po fit: Blender x, -z hry, y hry)
+bm = bmesh.new(); bm.from_mesh(h.data)
+for co, no in (((0, 0, 0.03), (0, 0, 1)), ((0, -0.035, 0), (0, 1, 0))):   # nejdřív síť rozříznout rovinami, pak vyjmout výřez → rovné okraje
+    bmesh.ops.bisect_plane(bm, geom=bm.verts[:] + bm.edges[:] + bm.faces[:], plane_co=co, plane_no=no)
+bmesh.ops.delete(bm, geom=[f for f in bm.faces if f.calc_center_median().z < 0.03 and -f.calc_center_median().y > 0.035], context='FACES'); bm.to_mesh(h.data); bm.free()
+outer_only(h); drop_small(h, 150); finish(h, 3000, 0.25, False)
 # vnitřní tmavá vložka pod skořepinou (zbylé otvory v helmě nemají ukazovat kůži hlavy)
 bm = bmesh.new(); bmesh.ops.create_uvsphere(bm, u_segments=20, v_segments=12, radius=1.0)
 bmesh.ops.delete(bm, geom=[v for v in bm.verts if v.co.z < -0.25], context='VERTS')
@@ -112,7 +117,7 @@ me = bpy.data.meshes.new('helmetLiner'); bm.to_mesh(me); bm.free(); lo = bpy.dat
 for p in me.polygons: p.use_smooth = True
 # plexi (štít) přes oči: zahnutý pás od kšiltu dolů k nosu, ve hře průhledný
 def pt(a, y): R = 0.158 - 0.01 * max(0, (-0.02 - y) / 0.1); return Vector((R * 0.9 * math.sin(a), y, 0.03 + R * math.cos(a)))
-bm = bmesh.new(); NA, NY = 18, 4; grid = [[bm.verts.new(pt(-1.0 + 2.0 * i / NA, -0.015 - 0.1 * j / NY)) for i in range(NA + 1)] for j in range(NY + 1)]
+bm = bmesh.new(); NA, NY = 18, 4; grid = [[bm.verts.new(pt(-1.0 + 2.0 * i / NA, 0.03 - 0.095 * j / NY)) for i in range(NA + 1)] for j in range(NY + 1)]   # od kšiltu nad obočím k nosu
 for j in range(NY):
     for i in range(NA): bm.faces.new((grid[j][i], grid[j][i + 1], grid[j + 1][i + 1], grid[j + 1][i]))
 for v in bm.verts: v.co = Vector((v.co.x, -v.co.z, v.co.y))   # hra → Blender
