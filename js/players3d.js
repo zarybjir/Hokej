@@ -3,6 +3,7 @@
 const FT = 3.28084; // metry → stopy (model je v metrech, hra ve stopách)
 
 const _hq1 = new THREE.Quaternion(), _hq2 = new THREE.Quaternion(), _hq3 = new THREE.Quaternion();
+const _hq4 = new THREE.Quaternion(), _hv1 = new THREE.Vector3();
 const UPPER = new Set(['spine_01', 'spine_02', 'spine_03', 'neck_01', 'Head', 'clavicle_l', 'clavicle_r', 'upperarm_l', 'upperarm_r', 'lowerarm_l', 'lowerarm_r', 'hand_l', 'hand_r']);
 const _hp1 = new THREE.Vector3(), _hp2 = new THREE.Vector3(), _hd1 = new THREE.Vector3(), _hd2 = new THREE.Vector3();
 const UPV = new THREE.Vector3(0, 1, 0);
@@ -500,7 +501,11 @@ class HModel {
     const cs = this.clipState(p);
     this.cs = cs;
     this.yawK = (this.yawK || 0) + ((cs ? cs.yaw * cs.w : 0) - (this.yawK || 0)) * Math.min(1, dtp * 14);
-    const d = p.dir - Math.PI / 2 * this.yawK, c = Math.cos(d), s = Math.sin(d);
+    // pád z nahrávky: dopředu (na břicho), když hráč padá ve směru, kam jede, jinak dozadu; tělo se natočí podle směru pádu
+    const FL = p.downT > 0 && !this.isRef && !this.goalie && this.kit !== 'polo' && !(this.foot && p.slideT > 0) && !(p.blockT > 0) && this.G.falls;
+    if (FL && !this.fl) { const fw = Math.abs(angDiff(p.dir, p.lie)) < Math.PI / 2; this.fl = { k: fw ? 'F' : 'B', yaw: fw ? p.lie : p.lie + Math.PI, T: Math.max(0.5, p.downT), e: 0 }; }
+    else if (!FL) this.fl = null;
+    const d = (this.fl ? this.fl.yaw : p.dir) - Math.PI / 2 * this.yawK, c = Math.cos(d), s = Math.sin(d);
     const O = new THREE.Vector3(p.x, 0, -p.y), F = new THREE.Vector3(c, 0, -s), Lv = new THREE.Vector3(-s, 0, -c);
     const fs = this.fsc, J = (a, b, z) => new THREE.Vector3(O.x + (F.x * a + Lv.x * b) * fs, z * fs, O.z + (F.z * a + Lv.z * b) * fs);   // menší postava: míry pózy ve stejném poměru
     this.reset();
@@ -512,11 +517,13 @@ class HModel {
     else if (this.foot) this.poseFoot(down ? { ...p, spdN: 0, windT: 0, stride: 0 } : p, t, O, F, Lv, J);
     else if (this.goalie) this.poseGoalie(p, t, O, F, Lv, J);
     else this.poseSkater(down ? { ...p, spdN: 0, windT: 0, pokeA: 0, carry: false, stride: 0 } : p, t, O, F, Lv, J, down);
+    if (this.fl) this.playFall(p, dtp);
     if (down && !(this.foot && p.slideT > 0) && this.kit !== 'polo') {
-      // pád: tělo se překlopí kolem bodu na ledě, hůl leží vedle
+      // pád: tělo se překlopí kolem bodu na ledě, hůl leží vedle (bez nahrávky pádu jen ručně spočítané překlopení)
       const dl = [Math.cos(p.lie), Math.sin(p.lie)], k3 = new THREE.Vector3(-dl[1], 0, -dl[0]);
       // plynule: 0,25 s se kácí, při dopadu se lehce odrazí, poslední 0,35 s se zvedá; končetiny se rozhodí (ne prkno)
       this.dnT = (this.dnT || 0) + dtp;
+      if (!this.fl) {
       const sm = (v) => { v = clamp(v, 0, 1); return v * v * (3 - 2 * v); }, fk = sm(this.dnT / 0.25) * sm(p.downT / 0.35);
       const hit = Math.sin(clamp((this.dnT - 0.25) / 0.22, 0, 1) * Math.PI) * 0.16, w = this.phase || 0;
       const q = new THREE.Quaternion().setFromAxisAngle(k3, 1.5 * fk), pivot = O.clone();
@@ -530,12 +537,31 @@ class HModel {
         rotAxis(B.LeftUpLeg, al, 0.3 * fk); rotAxis(B.RightUpLeg, al, -0.3 * fk);
         rotAxis(B.LeftArm, al, 0.8 * fk); rotAxis(B.RightArm, al, -0.8 * fk); rotAxis(B.LeftArm, k3, -0.7 * s1 * fk); rotAxis(B.RightArm, k3, 0.5 * s1 * fk);
         this.root.updateMatrixWorld(true); }
+      }
       const side = new THREE.Vector3(-dl[1], 0, -dl[0]), along = new THREE.Vector3(dl[0], 0, -dl[1]);
       const heel = O.clone().addScaledVector(side, 1.6).addScaledVector(along, -1.5).setY(0.1);
       const top = heel.clone().addScaledVector(along, 4.6).addScaledVector(side, 0.6).setY(0.12);
       if (this.tape) this.placeStick(heel, top, side.clone().negate(), along);
       else seg(this.shaft, heel, top, along);
     } else this.dnT = 0;
+  }
+  // pád z nahrávky: rychlý pád, ležení (tělo po ledě dojede do polohy, ze které se vstává), vstávání tak, aby hráč stál, když zase hraje
+  playFall(p, dtp) {
+    const fl = this.fl, D = this.G.falls[fl.k]; if (!D) return;
+    fl.e += dtp;
+    const T = fl.T, e = fl.e, rem = Math.max(0, p.downT), nf = D.nf, nu = D.nu;
+    const fd = Math.min(0.6, T * 0.38), gd = Math.min(1.35, T * 0.55), gs = Math.max(0, Math.round(nu - 1 - gd * D.fps * 2.6));   // vstávání nejvýš 2,6× rychleji než ve skutečnosti
+    const sm = (v) => { v = clamp(v, 0, 1); return v * v * (3 - 2 * v); };
+    let fa, fb, f;   // dva snímky a míra prolnutí
+    if (rem > gd) { const x = clamp(e / fd, 0, 1) * (nf - 1); if (x < nf - 1) { fa = Math.floor(x); fb = fa + 1; f = x - fa; } else { fa = nf - 1; fb = nf + gs; f = sm((e - fd) / Math.max(0.2, T - gd - fd)); } }   // ležení: prolnutí do první polohy vstávání
+    else { const x = gs + (1 - rem / gd) * (nu - 1 - gs), i = Math.min(nu - 2, Math.floor(x)); fa = nf + i; fb = fa + 1; f = x - i; }
+    const w = sm(e / 0.1) * sm(rem / 0.08);
+    for (const [bn, a] of Object.entries(D.bones)) {
+      const b = this.ue[bn]; if (!b) continue;
+      _hq3.fromArray(a, fa * 4); _hq4.fromArray(a, fb * 4); _hq3.slerp(_hq4, f); b.quaternion.slerp(_hq3, w);
+    }
+    const pv = this.ue.pelvis; if (pv) { const P = D.pp; pv.position.lerp(_hv1.set(lerp(P[fa * 3], P[fb * 3], f), lerp(P[fa * 3 + 1], P[fb * 3 + 1], f), lerp(P[fa * 3 + 2], P[fb * 3 + 2], f)), w); }
+    this.root.updateMatrixWorld(true);
   }
   legs(fL, fR, poleL, poleR, splayL, splayR, F, lift) {
     const B = this.b, ah = 0.42;

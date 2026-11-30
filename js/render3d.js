@@ -1531,6 +1531,8 @@ float wH(vec2 p) {
       if (this.clips) Object.assign(this.clips, this.xclips);
     }).catch(() => {});
     // nasnímané dráhy chodidel a rukou pro běh, klus a kop (tools/bake_moves.js); bez nich se běh dopočítá
+    // pády a vstávání z motion capture (tools/bake_moves.js … falls): rotace kostí celého těla a poloha pánve
+    fetch('models/falls.json').then((r) => (r.ok ? r.json() : null)).then((m) => { if (m) this.falls = m; }).catch(() => {});
     fetch('models/moves.json').then((r) => (r.ok ? r.json() : null)).then((m) => { if (m) { for (const c of Object.values(m)) c.pz0 = c.pz.reduce((a, b) => a + b, 0) / c.pz.length; this.moves = m; } }).catch(() => {});
     const parse = (buf) => { const L = new GLTFLoader(); if (window.MeshoptDecoder) L.setMeshoptDecoder(MeshoptDecoder); L.parse(buf, 'models/', done, fail); };
     // .glb, nebo záložně base64 text (kde server .glb neposílá)

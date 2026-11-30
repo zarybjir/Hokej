@@ -387,6 +387,16 @@ test('plexisklo: náraz hráče do mantinelu rozkmitá sklo (ne ve fotbale)', (G
   const f = new G.Football({ home: 0, away: 1, silent: true, sport: 'football' }); f.glassHit(0, 0, 0.3); ok(!f.gHits, 'fotbal má plexisklo');
 });
 
+test('pády z motion capture: models/falls.json má celé snímky pro pád i vstávání', () => {
+  const F = JSON.parse(require('fs').readFileSync(require('path').join(__dirname, '..', 'models', 'falls.json'), 'utf8'));
+  for (const k of ['F', 'B']) {
+    const D = F[k], n = D.nf + D.nu; ok(D && D.nf > 10 && D.nu > 40 && D.fps > 0, 'chybí klip ' + k);
+    ok(D.pp.length === n * 3 && D.bones.pelvis && D.bones.thigh_l, 'klip ' + k + ': chybí pánev nebo nohy');
+    for (const [b, a] of Object.entries(D.bones)) { ok(a.length === n * 4, k + ' ' + b + ': špatný počet snímků'); for (let i = 0; i < a.length; i += 4) between(Math.hypot(a[i], a[i + 1], a[i + 2], a[i + 3]), 0.98, 1.02, k + ' ' + b + ' kvaternion'); }
+    between(D.pp[D.nf * 3 - 1], 0, 0.4, k + ': po pádu pánev není u ledu'); between(D.pp[n * 3 - 1], 0.8, 1.0, k + ': po vstávání hráč nestojí');
+  }
+});
+
 test('kariéra: dvě sezóny s draftem a smlouvami', (G) => {
   const C = G.Career; C.newCareer(4); const c = C.c;
   for (let s = 0; s < 2; s++) {

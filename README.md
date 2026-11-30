@@ -407,7 +407,7 @@ Hráči jsou postava **Universal Base Character** od Quaternius (CC0) s dresem a
 používají **skutečné pohyby z motion capture** (CMU Graphics Lab Motion Capture Database,
 mocap.cs.cmu.edu, převedené na tuto postavu sadou codepawl/cmu-mocap-glb): příklep a švih podle
 golfového švihu, oslava gólu podle „high five“. Bruslení, buly a vedení puku jsou dopočítávané
-(volný záznam bruslení neexistuje). Soubor `models/player.glb` = postava + klipy.
+(volný záznam bruslení neexistuje). Soubor `models/player.glb` = postava + klipy. Pády a vstávání jsou také nasnímané (klipy 90_16, 90_17, 140_02 a 140_08): po hitu zezadu hráč padá dopředu na břicho, zepředu dozadu na záda, chvíli dojíždí po ledě a vstává přes kolena.
 
 ## Vývoj a testy
 

@@ -1,10 +1,9 @@
 {
-  "build": 119,
-  "version": "2.19",
-  "date": "2026-11-28",
+  "build": 120,
+  "version": "2.20",
+  "date": "2026-11-30",
   "notes": [
-    "Oprava buly v obraně: stažený puk jede k obránci, centr si ho už hned nebere zpátky",
-    "Plexisklo se po nárazu hráče nebo puku rozkmitá",
-    "Vypíchnutí puku jednou rukou, strkanice jsou častější"
+    "Pády a vstávání z motion capture: dopředu na břicho, dozadu na záda",
+    "Hráč po pádu dojede po ledě a vstává přes kolena"
   ]
 }
