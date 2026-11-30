@@ -433,8 +433,8 @@ Testy se pouštějí bez instalace čehokoli: `node tests/run.js` (logika, asi 2
 - 3D engine: [Three.js](https://threejs.org) (MIT, `lib/THREE-LICENSE`).
 - Brusle: bota vygenerovaná z obrázku modelem **TRELLIS** (Microsoft, licence MIT), držák a nůž dodělané v Blenderu
   (`tools/gear.py`, zdroj `tools/src/skate-trellis.glb` → `models/gear.glb`).
-- Helma s mřížkou, rukavice a brankářská maska: vygenerované službou **Meshy** (text → 3D, placený účet autora hry),
-  upravené v Blenderu (`tools/kit.py` → `models/kit.glb`); mřížka helmy je postavená skriptem. Bílé plochy dostávají barvu týmu.
+- Helma, rukavice a brankářská maska s mřížkou: vygenerované službou **Meshy** (text → 3D, placený účet autora hry),
+  upravené v Blenderu (`tools/kit.py` → `models/kit.glb`); plexi helmy je postavené skriptem. Díly mají barvu týmu.
 - Model postavy: **Universal Base Character** od Quaternius (CC0, `models/player.glb`). Výstroj, barvy dresů
   a animace bruslení jsou dělané kódem ve hře.
 - Zvuky efektů jsou srovnané na stejnou hlasitost (ffmpeg, EBU R128) a smyčky publika prolnuté, aby na švu neutichaly.

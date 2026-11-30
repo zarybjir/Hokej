@@ -86,7 +86,7 @@ bm.to_mesh(boot.data); bm.free()
 vs = boot.data.vertices; ymin, ymax = min(v.co.y for v in vs), max(v.co.y for v in vs); L = ymax - ymin; yc = (ymin + ymax) / 2
 k = 0.27 / L
 for v in vs: v.co = Vector(((v.co.x) * k * 0.8, (v.co.y - yc) * k, (v.co.z - cut) * k + SOLE))   # Blender: -y je dopředu (špička), z nahoru
-m = boot.modifiers.new('d', 'DECIMATE'); m.ratio = 3200 / max(1, len(boot.data.polygons)); apply_mods(boot)
+m = boot.modifiers.new('d', 'DECIMATE'); m.ratio = 2000 / max(1, len(boot.data.polygons)); apply_mods(boot)
 for p in boot.data.polygons: p.use_smooth = True
 import numpy as np
 for im in bpy.data.images:
