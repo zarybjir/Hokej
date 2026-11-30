@@ -408,6 +408,10 @@ class HModel {
     this.kit = SPORT;
     for (const s of [1, -1]) {
       const F = s > 0 ? B.LeftFoot : B.RightFoot, x = s * 0.082;
+      if (G.hgeo.skBoot && !foot) {   // brusle z modelu: bota s texturou (šněrování), plastový držák, ocelový nůž
+        add(F, G.hgeo.skBoot, G.hgeo.skBootMat, x, 0, 0.045); add(F, G.hgeo.skHolder, white, x, 0, 0.045); add(F, G.hgeo.skRunner, steel, x, 0, 0.045, false);
+        continue;
+      }
       add(F, G.hgeo.boot, blk, x, 0.06, 0.04);
       add(F, G.hgeo.toeCap, blk, x, 0.035, 0.15);
       if (foot) continue;
@@ -566,7 +570,7 @@ class HModel {
     this.root.updateMatrixWorld(true);
   }
   legs(fL, fR, poleL, poleR, splayL, splayR, F, lift) {
-    const B = this.b, ah = 0.42;
+    const B = this.b, ah = this.G.hgeo.skBoot && !this.foot ? 0.485 : 0.42;   // brusle z modelu mají vyšší držák s nožem (o 2 cm)
     for (const [up, lo, ft, toe, tgt, pole, spl] of [[B.LeftUpLeg, B.LeftLeg, B.LeftFoot, B.LeftToeBase, fL, poleL, splayL], [B.RightUpLeg, B.RightLeg, B.RightFoot, B.RightToeBase, fR, poleR, splayR]]) {
       const target = tgt.clone(); target.y += ah;
       ik2(up, lo, ft, target, pole, this.L.thigh, this.L.shin);

@@ -63,6 +63,8 @@ Cíl: Steam Deck / Legion Go S (SteamOS, Chromium v kiosku), funguje i na mobilu
   v `Football.grass`; sekání o poločase je rolba (`updateZamboni`) s traktůrkem `G3.buildMower`.
 - `tools/video.js` – krátké MP4 video animace ke kontrole pohybu (`node tools/video.js fall|check|scrum|shot|skate <výstup.mp4> [s]`,
   běží server, potřebuje ffmpeg); vedle uloží i kontaktní arch `-arch.png`.
+- `tools/gear.py` – brusle pro hru v Blenderu (`blender -b -P tools/gear.py -- models/gear.glb [náhled] -- tools/src/skate-trellis.glb`):
+  vygenerovaná bota se uřízne pod podrážkou, zmenší a doplní držákem a nožem; ve hře `G3.loadBase` → `hgeo.skBoot/skHolder/skRunner`.
 - `tests/` – automatické testy (`run.js` logika v Node, `browser.js` Playwright, `lib.js` zavaděč).
 
 Souřadnice hry: x podél kluziště, y napříč, z nahoru, jednotky **stopy**; render3d je převádí na three.js (x, z, −y).
