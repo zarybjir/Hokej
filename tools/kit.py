@@ -109,11 +109,11 @@ bm = bmesh.new(); bm.from_mesh(h.data)
 for co, no in (((0, 0, 0.03), (0, 0, 1)), ((0, -0.035, 0), (0, 1, 0))):   # nejdřív síť rozříznout rovinami, pak vyjmout výřez → rovné okraje
     bmesh.ops.bisect_plane(bm, geom=bm.verts[:] + bm.edges[:] + bm.faces[:], plane_co=co, plane_no=no)
 bmesh.ops.delete(bm, geom=[f for f in bm.faces if f.calc_center_median().z < 0.03 and -f.calc_center_median().y > 0.035], context='FACES'); bm.to_mesh(h.data); bm.free()
-outer_only(h); drop_small(h, 150); finish(h, 3000, 0.25, False)
+outer_only(h); drop_small(h, 150); finish(h, 3000, 0.25, True)   # malé otvory zalepit (výřez obličeje je velký, zůstane)
 # vnitřní tmavá vložka pod skořepinou (zbylé otvory v helmě nemají ukazovat kůži hlavy)
 bm = bmesh.new(); bmesh.ops.create_uvsphere(bm, u_segments=20, v_segments=12, radius=1.0)
-bmesh.ops.delete(bm, geom=[v for v in bm.verts if v.co.z < -0.25], context='VERTS')
-for v in bm.verts: v.co = Vector((v.co.x * 0.124 * WX, -(v.co.y * 0.144 + 0.006), v.co.z * 0.12 - 0.012))
+bmesh.ops.delete(bm, geom=[v for v in bm.verts if v.co.z < (-0.1 if v.co.y < -0.25 else -0.8)], context='VERTS')   # vpředu jen nad čelem, po stranách a vzadu až pod uši
+for v in bm.verts: v.co = Vector((v.co.x * 0.136 * WX, -(v.co.y * 0.15 + 0.012), v.co.z * 0.125 - 0.012))
 me = bpy.data.meshes.new('helmetLiner'); bm.to_mesh(me); bm.free(); lo = bpy.data.objects.new('helmetLiner', me); col.objects.link(lo)
 for p in me.polygons: p.use_smooth = True
 # plexi (štít) přes oči: zahnutý pás od kšiltu dolů k nosu, ve hře průhledný
