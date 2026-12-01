@@ -799,16 +799,45 @@ const G3 = {
     // fotka opotřebeného mantinelu (gfx/boards.jpg, z Gemini): bílá část přes reklamy (násobení → škrábance a otisky puků i přes potisk),
     // žlutá část jako spodní pás u ledu; opakuje se po 15 stopách (3 panely)
     const [bc, bg2] = mkCanvas(AW, 128); bg2.drawImage(ac, 0, 0);   // čistý podklad s textovými reklamami (adPaint z něj vždy začne znovu)
-    const [kc, kg] = mkCanvas(AW / 2, 32); kg.fillStyle = '#e0b21a'; kg.fillRect(0, 0, AW / 2, 32);
+    const [kc, kg] = mkCanvas(AW, 48); kg.fillStyle = '#e0b21a'; kg.fillRect(0, 0, AW, 48);
     const kickTex = canvasTex(kc, true, this.aniso), TILE = 15;
-    const bImg = new Image(); bImg.onload = () => { kg.clearRect(0, 0, AW / 2, 32); for (let x = 0; x < AW / 2; x += TILE * ppf / 2) kg.drawImage(bImg, 0, 542, 1600, 136, x, 0, TILE * ppf / 2 + 1, 32); kickTex.needsUpdate = true; this.adPaint(); };
+    const bImg = new Image(); bImg.onload = () => { kg.clearRect(0, 0, AW, 48); for (let x = 0; x < AW; x += TILE * ppf) kg.drawImage(bImg, 0, 566, 1600, 112, x, 0, TILE * ppf + 1, 48); kickTex.needsUpdate = true; this.adPaint(); this.wearInit && this.wearInit(); };
     bImg.src = 'gfx/boards.jpg';
     const adTex = canvasTex(ac, true, this.aniso);
+    // stopy po pucích a holích během zápasu (gfx/marks.png z Gemini: 12×4 razítek po 64 px, řádky 0–1 otisky puků, 2–3 škrábance)
+    const mImg = new Image(); mImg.src = 'gfx/marks.png';
+    const posAt = (s) => { s = ((s % P) + P) % P; let i = 0; while (i < N - 1 && L.s[i + 1] < s) i++; const a = at(i), b = at(i + 1), f = (s - L.s[i]) / Math.max(1e-3, L.s[i + 1] - L.s[i]); return [lerp(a[0], b[0], f), lerp(a[1], b[1], f)]; };
+    const at0 = (s) => { s = ((s % P) + P) % P; return s; };
+    // poloha na obvodu mantinelu (body jsou jen v rozích, rovné úseky jsou mezi nimi → průmět na nejbližší úsečku)
+    const perimS = (x, y) => { let best = 1e9, bs = 0; for (let i = 0; i < N; i++) { const a = at(i), b = at(i + 1), dx = b[0] - a[0], dy = b[1] - a[1], l2 = dx * dx + dy * dy || 1e-6;
+      const t = clamp(((x - a[0]) * dx + (y - a[1]) * dy) / l2, 0, 1), d = (a[0] + dx * t - x) ** 2 + (a[1] + dy * t - y) ** 2; if (d < best) { best = d; bs = L.s[i] + t * Math.sqrt(l2); } } return bs; };
+    const agMarks = [], drawMark = (g, [cx, cy, k, w, h, al, rot]) => { g.save(); g.globalAlpha = al; g.translate(cx, cy); g.rotate(rot); g.drawImage(mImg, (k % 12) * 64, Math.floor(k / 12) * 64, 64, 64, -w / 2, -h / 2, w, h); g.restore(); };
+    this.replayMarks = () => { for (const m of agMarks) drawMark(ag, m); };   // reklamy se při načtení obrázků překreslují: stopy se vrátí
+    this.boardMark = (x, y, z, a) => {
+      if (!mImg.complete || !mImg.naturalWidth) return false;   // razítka ještě nejsou načtená: náraz počká
+      const px = at0(P - perimS(x, y)) * ppf, sz = 0.25 + 0.35 * clamp(a, 0, 1);
+      const stamp = (g, cx, cy, k, w, h, al) => { const m = [cx, cy, k, w, h, al, (Math.random() - 0.5) * 0.6]; if (g === ag) agMarks.push(m); drawMark(g, m); };
+      const k = Math.floor(Math.random() * 24), al = 0.35 + 0.45 * clamp(a, 0, 1);
+      if (z < 0.75) { stamp(kg, px, 48 - (z + 0.2) / 0.75 * 48, k, sz * ppf, sz * 64, al); this.kickDirty = true; }   // žlutý pás: 64 px na stopu výšky
+      else if (z < 3.2) { stamp(ag, px, 128 - (z - 0.75) / 2.5 * 128, k, sz * ppf, sz * 51, al); this.adDirty = true; }
+      if (Math.random() < 0.35) { const s = 24 + Math.floor(Math.random() * 24), zz = 0.3 + Math.random() * 1.6;   // občas i škrábanec od hole poblíž
+        if (zz < 0.75) { stamp(kg, px + (Math.random() - 0.5) * ppf, 48 - zz / 0.75 * 48, s, 1.2 * ppf, 40, 0.5); this.kickDirty = true; }
+        else { stamp(ag, px + (Math.random() - 0.5) * ppf, 128 - (zz - 0.75) / 2.5 * 128, s, 1.2 * ppf, 50, 0.45); this.adDirty = true; } }
+    };
+    this._bdbg = { kg, ag, P, ppf };
+    // výchozí opotřebení: razítka po celém obvodu, nejvíc v rozích a za brankami (po načtení podkladu i razítek)
+    this.wearInit = () => { if (!mImg.complete || !mImg.naturalWidth || !bImg.complete || !bImg.naturalWidth || this.wearDone) return; this.wearDone = true;
+      const r = mulberry32(17), Mr = Math.random; Math.random = r;
+      for (let i = 0; i < 520; i++) { const s = r() * P, p0 = posAt(s), w = 0.2 + clamp((Math.abs(p0[0]) - 50) / 35, 0, 1); if (r() > w) continue;
+        this.boardMark(p0[0], p0[1], r() < 0.75 ? r() * 0.5 : 0.8 + r() * 2, 0.2 + r() * 0.6); }
+      Math.random = Mr; this.adDirty = this.kickDirty = true; this.boardFlush(); };
+    mImg.onload = () => this.wearInit();
+    this.boardFlush = () => { if (this.adDirty) adTex.needsUpdate = true; if (this.kickDirty) kickTex.needsUpdate = true; this.adDirty = this.kickDirty = false; };
     // do volných polí mantinelu obrázkové reklamy smyšlených značek (gfx/ad1–4.jpg)
     const adI = { h: [1, 2, 3, 4].map((i) => 'gfx/ad' + i + '.jpg'), f: [1, 2, 3, 4, 5, 6, 7].map((i) => 'gfx/fb' + i + '.jpg') }, adC = {};
     this.adPaint = () => { const L = adI[this.sportOn === 'football' ? 'f' : 'h']; ag.drawImage(bc, 0, 0); adSlots.forEach((x0, j) => { const im = adC[L[j % L.length]]; if (im && im.complete && im.naturalWidth) ag.drawImage(im, x0, 14, 12 * ppf, 100); });
-      if (bImg.complete && bImg.naturalWidth) { ag.globalCompositeOperation = 'multiply'; for (let x = 0; x < AW; x += TILE * ppf) ag.drawImage(bImg, 0, 0, 1600, 538, x, 0, TILE * ppf + 1, 128); ag.globalCompositeOperation = 'source-over'; }
-      adTex.needsUpdate = true; };   // fotbal má vlastní sadu
+      if (bImg.complete && bImg.naturalWidth) { ag.globalCompositeOperation = 'multiply'; for (let x = 0; x < AW; x += TILE * ppf) ag.drawImage(bImg, 0, 0, 1600, 560, x, 0, TILE * ppf + 1, 128); ag.globalCompositeOperation = 'source-over'; }
+      if (this.replayMarks) this.replayMarks(); adTex.needsUpdate = true; };   // fotbal má vlastní sadu
     for (const s of adI.h.concat(adI.f)) { const im = adC[s] = new Image(); im.onload = this.adPaint; im.src = s; }
     const u = (i) => (P - L.s[i]) / P; // zevnitř čteno zleva doprava
     const wall = (z0, z1, off, mat, uvf) => {
@@ -1643,6 +1672,8 @@ float wH(vec2 p) {
     }
     for (const m of this.modelMap.values()) if (!vis.has(m)) m.setVisible(false);
     this.pkNow = pk;
+    if (g !== this.bhGame) { this.bhGame = g; this.bhSeen = g && g.boardHits ? g.boardHits.length : 0; }
+    if (g && g.boardHits && this.boardMark) { const H = g.boardHits; while (this.bhSeen < H.length) { const h = H[this.bhSeen]; if (this.boardMark(h.x, h.y, h.z, h.a) === false) break; this.bhSeen++; } if ((this.bhT = (this.bhT || 0) + dt) > 0.3) { this.bhT = 0; this.boardFlush(); } }
     if (this.glassU) { const H = (g && g.gHits) || [], gt = g ? g.time : 0; this.glassU.value.forEach((v, i) => { const q = H[i]; if (q && gt - q.t < 1.6) v.set(q.x, q.y, gt - q.t, q.a); else v.w = 0; }); }
     this.puck.position.set(pk.x, (pk.z || 0) + 0.07, -pk.y);
     { const hz = pk.z || 0, hk = 1 + hz * 0.22, hs = this.sportOn === 'hockey' && !!g && !g.puck.held && g.state !== 'zamboni'; this.halo.visible = hs; this.halo.position.set(pk.x, 0.03, -pk.y); this.halo.scale.set(hk, 1, hk); this.halo.material.opacity = clamp(0.85 - hz * 0.05, 0.45, 0.85);
