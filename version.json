@@ -5,6 +5,7 @@
   "notes": [
     "Odrazy ve výstroji, helmách a ledu podle skutečné haly (HDRI)",
     "Stínování v koutech a mezi hráči (ambient occlusion) na vysoké kvalitě",
-    "Měkký kontaktní stín pod každým hráčem, pod ležícím hráčem větší"
+    "Měkký kontaktní stín pod každým hráčem, pod ležícím hráčem větší",
+    "Stopy bruslí jako tenké rýhy, smyk nechá pás škrábanců místo šedého fleku"
   ]
 }

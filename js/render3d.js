@@ -609,19 +609,25 @@ const G3 = {
       const jump = Math.hypot(p.x - prev.x, p.y - prev.y); if (jump > 6 || jump < 0.05) continue;
       // dvě stopy bruslí, šířka podle rychlosti a fáze kroku
       const lx = -Math.sin(p.dir), ly = Math.cos(p.dir), off = 0.55 + 0.35 * Math.abs(Math.sin(p.stride || 0)) * clamp(sp / 20, 0, 1);
-      g.strokeStyle = 'rgba(196,207,220,0.2)'; g.lineWidth = Math.max(1, 0.22 * ppf); g.lineCap = 'round';
+      g.strokeStyle = 'rgba(236,241,247,0.24)'; g.lineWidth = Math.max(1, 0.1 * ppf); g.lineCap = 'butt';   // tenká světlá rýha (konce bez kulatých čepiček, jinak se překrývají do teček)
       this.markDirty(p.x, p.y);
       for (const sd of [1, -1]) {
         g.beginPath(); g.moveTo(X(prev.x + lx * off * sd), Y(prev.y + ly * off * sd)); g.lineTo(X(p.x + lx * off * sd), Y(p.y + ly * off * sd)); g.stroke();
       }
       // prudké brzdění / ostrá zatáčka: sníh
       const decel = (prev.sp - sp) / Math.max(dt, 1e-3), turn = Math.abs(angDiff(prev.dir, p.dir)) / Math.max(dt, 1e-3);
-      if ((decel > 55 && prev.sp > 12) || (turn > 4.5 && sp > 14)) {
+      if ((decel > 55 && prev.sp > 12) || (turn > 6 && sp > 16)) {
         const pw = clamp(Math.max(decel / 120, turn * sp / 120), 0.3, 1);
         this.spray(p.x + Math.cos(p.dir) * 1.2, p.y + Math.sin(p.dir) * 1.2, p.dir + (Math.random() < 0.5 ? 1 : -1) * 1.2, pw);
-        const gx = X(p.x + Math.cos(p.dir)), gy = Y(p.y + Math.sin(p.dir)), r = (1.2 + pw * 1.5) * ppf;
-        const gg = g.createRadialGradient(gx, gy, 0, gx, gy, r); gg.addColorStop(0, 'rgba(240,244,248,0.35)'); gg.addColorStop(1, 'rgba(240,244,248,0)');
-        g.fillStyle = gg; g.fillRect(gx - r, gy - r, 2 * r, 2 * r);
+        // smyk: pás jemných rovnoběžných rýh ve směru jízdy (šířka nože), žádný kulatý flek
+        const mv = Math.atan2(p.y - prev.y, p.x - prev.x), ux = Math.cos(mv), uy = Math.sin(mv), len = 0.6 + pw * 1.4;
+        g.lineWidth = Math.max(1, 0.05 * ppf);
+        for (let k = 0; k < 7; k++) {
+          const o = (k / 6 - 0.5) * 0.9 + (Math.random() - 0.5) * 0.1, l = len * (0.5 + Math.random() * 0.5);
+          const bx = p.x - uy * o, by = p.y + ux * o;
+          g.strokeStyle = `rgba(242,246,250,${0.1 + Math.random() * 0.12})`;
+          g.beginPath(); g.moveTo(X(bx - ux * l), Y(by - uy * l)); g.lineTo(X(bx), Y(by)); g.stroke();
+        }
       }
     }
     for (const k of W.last.keys()) if (!seen.has(k)) W.last.delete(k);

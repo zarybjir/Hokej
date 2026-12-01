@@ -154,7 +154,7 @@ na zádech, čísla na ramenou a helmě, znak na helmě a boční pruh na kalhot
 **Grafika (kvalita VYSOKÁ):** bloom (záře světel a branková světla), odrazy podle fotografie skutečné haly (HDRI),
 stínování v koutech a mezi hráči (ambient occlusion), měkký stín pod každým hráčem, barevné ladění jako v TV
 přenosu, rampy světel nad ledem, které se v ledu odrážejí, stopy bruslí, které se během třetiny
-hromadí (o přestávce je smaže rolba), sníh od bruslí při prudkém brzdění a v ostrých obratech.
+hromadí (o přestávce je smaže rolba), sníh od bruslí a pás škrábanců při prudkém brzdění a v ostrých obratech.
 Hráči mají objemnější výstroj, v zatáčkách se naklánějí a překládají nohy a po střele dokončí
 švih holí. Kamera mírně odjede při rychlé akci a přiblíží se v klidné hře.
 
