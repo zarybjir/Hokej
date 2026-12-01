@@ -627,11 +627,11 @@ const G3 = {
         const si = this.snowImg;
         if (si && si.complete && si.naturalWidth && this.time3 - W.last.get(ref).sn > 0.6) {
           W.last.get(ref).sn = this.time3;
-          const k = (1.4 + pw * 1.6) * ppf / 118, a0 = Math.atan2(-uy, ux) + 0.695, cell = Math.floor(Math.random() * 17);
+          const k = (0.6 + pw * 0.6) * ppf / 118, a0 = Math.atan2(-uy, ux) + 0.695, cell = Math.floor(Math.random() * 17);
           g.save(); g.translate(X(p.x - ux * 0.4), Y(p.y - uy * 0.4)); g.rotate(a0 + (Math.random() - 0.5) * 0.3); g.globalAlpha = 0.35 + pw * 0.3;
           g.drawImage(si, (cell % 8) * 128, Math.floor(cell / 8) * 128, 128, 128, -14 * k, -106 * k, 128 * k, 128 * k);
           if (Math.random() < 0.5) {   // tu a tam zůstane hromádka
-            const c2 = 17 + Math.floor(Math.random() * 15), k2 = (0.5 + pw * 0.4) * ppf / 128, d = 90 * k;
+            const c2 = 17 + Math.floor(Math.random() * 15), k2 = (0.25 + pw * 0.2) * ppf / 128, d = 90 * k;
             g.drawImage(si, (c2 % 8) * 128, Math.floor(c2 / 8) * 128, 128, 128, d * 0.77 - 64 * k2, -d * 0.64 - 64 * k2, 128 * k2, 128 * k2);
           }
           g.restore();
