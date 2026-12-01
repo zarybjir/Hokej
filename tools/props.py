@@ -1,4 +1,4 @@
-# Rolba, branka, lapačka a hokejky z Meshy (obrázek z Gemini → image-to-3D s texturou) → models/props.glb
+# Lapačka a hokejky z Meshy (obrázek z Gemini → image-to-3D s texturou) → models/props.glb
 # Použití: blender -b -P tools/props.py -- models/props.glb <složka se zdroji zam/goal/catch/gstick/pstick.glb>
 # Zdroje (~4–6 MB každý) se do repa neukládají. Každý díl: síť zjednodušit, textura 512 px, souřadnice přímo pro hru
 # (three.js: x, y nahoru, z): rolba ve stopách (délka podél x, vpředu +x, kondicionér vzadu), branka ve stopách
@@ -59,8 +59,7 @@ def by_color(name, file, f, parts):
     bpy.data.objects.remove(o)
 
 # rolba: zdroj má délku podél x (sedadlo a kondicionér na −x = vzadu), šířku podél y, výšku z → 19 × 7,6 × 8 stop
-# rolba: zdroj je remesh z Meshy (6000 trojúhelníků, textura přepočítaná na novou síť) → tady už se nezjednodušuje
-load('zam', 'zam.glb', 99999, lambda c, mn, mx: (c.x * 19 / (mx.x - mn.x), (c.z - mn.z) * 8 / (mx.z - mn.z), -c.y * 7.6 / (mx.y - mn.y)))
+# rolba zůstává postavená kódem (G3.buildZamboni): vygenerovaná měla šmouhy v textuře
 # branka zůstává postavená kódem (G3.buildNets): síť z modelu se zjednodušením rozpadá na střepy
 # lapačka (levá ruka v klidové póze: ruka míří do +x): kapsa ke −y zdroje → dopředu (+z), prsty (z zdroje) → +x, výška 38 cm
 load('catcher', 'catch.glb', 2000, lambda c, mn, mx: ((c.z - (mn.z + mx.z) / 2) * 0.38 / (mx.z - mn.z), -(c.x - (mn.x + mx.x) / 2) * 0.38 / (mx.z - mn.z), -(c.y - (mn.y + mx.y) / 2) * 0.38 / (mx.z - mn.z)))
