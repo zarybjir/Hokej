@@ -454,8 +454,8 @@ class HModel {
         add(Lg, G.hgeo.pad, tm.pad, s * 0.085, 0.33, 0.08);
         add(UL, G.hgeo.thighPad, tm.pad, s * 0.09, 0.66, 0.08);
       }
-      add(B.LeftHand, G.hgeo.catcher, G.mat.goalieGear, 0.79, 1.43, 0.02);
-      add(B.LeftHand, G.hgeo.catcherCuff, tm.pad, 0.69, 1.438, -0.04);
+      if (G.hgeo.kit_catcher) add(B.LeftHand, G.hgeo.kit_catcher, G.hgeo.kitM_catcher, 0.83, 1.43, 0.02);   // lapačka z Meshy (s manžetou)
+      else { add(B.LeftHand, G.hgeo.catcher, G.mat.goalieGear, 0.79, 1.43, 0.02); add(B.LeftHand, G.hgeo.catcherCuff, tm.pad, 0.69, 1.438, -0.04); }
       add(B.RightHand, G.hgeo.kit_gblocker || G.hgeo.blocker, tm.pad, -0.78, 1.44, -0.12);   // vyrážečka z Meshy, jinak deska
       add(B.RightHand, G.hgeo.cuff, G.mat.goalieGear, -0.695, 1.438, -0.05);
     }
@@ -474,6 +474,9 @@ class HModel {
     const sm = (geo, mat) => { const m = new THREE.Mesh(geo, mat); m.castShadow = true; this.stick.add(m); return m; };
     this.shaft = sm(G.geo.shaft, G.mat.shaft);
     if (p.isGoalie) { this.paddle = sm(G.geo.paddle, G.mat.paddle); this.blade = sm(G.geo.gBlade, G.mat.gblade); }
+    // hokejka z Meshy (jeden kus): násada se natáhne mezi patu a ruku, čepel má skutečnou velikost; bez modelu zůstává skládaná
+    const sk = SPORT === 'hockey' && !p.isRef && G.hgeo[p.isGoalie ? 'kit_gstick' : 'kit_pstick'];
+    if (sk) { this.full = new THREE.Mesh(sk, G.hgeo[p.isGoalie ? 'kitM_gstick' : 'kitM_pstick']); this.full.castShadow = true; this.full.matrixAutoUpdate = false; this.stick.add(this.full); }
     else { const cu = SPORT === 'curling'; this.blade = sm(cu ? G.geo.broom : G.geo.blade, cu ? G.mat.broom : G.mat.blade); this.tape = sm(G.hgeo.tape, G.mat.tape); this.tape.visible = false; }   // omotávka je teď v textuře čepele
     G.scene.add(this.root, this.stick);
   }
@@ -590,7 +593,15 @@ class HModel {
       aimBone(ft, toe, tp);
     }
   }
+  // hokejka z jednoho kusu: pata v heel, knoflík kousek nad horní rukou, špička čepele ve směru toeDir (zrcadlí se podle držení)
+  placeFull(heel, knob, toeDir, mirror) {
+    const Y = _hv1.subVectors(knob, heel), L = Y.length(); Y.divideScalar(L || 1);
+    const Z = toeDir.clone().addScaledVector(Y, -toeDir.dot(Y)).normalize(), X = new THREE.Vector3().crossVectors(Y, Z), s = 0.8;
+    this.full.matrix.makeBasis(X.multiplyScalar(s * mirror), Y.clone().multiplyScalar(L / 5), Z.multiplyScalar(s)).setPosition(heel);
+    for (const m of [this.shaft, this.blade, this.tape, this.paddle]) if (m) m.visible = false;
+  }
   placeStick(heel, top, toeDir, F, wide) {
+    if (this.full && !wide) { const dir = new THREE.Vector3().subVectors(top, heel).normalize(); this.placeFull(heel, top.clone().addScaledVector(dir, 0.15), toeDir, this.bh || 1); return; }
     const dir = new THREE.Vector3().subVectors(top, heel).normalize();
     seg(this.shaft, wide ? heel : heel.clone().addScaledVector(dir, -0.12), top.clone().addScaledVector(dir, 0.15), F);   // násada zajíždí do paty čepele
     if (wide) return;
@@ -904,5 +915,6 @@ class HModel {
     seg(this.shaft, pTop, bh.clone().add(new THREE.Vector3(0, 0.3, 0)), F);
     seg(this.paddle, heel.clone().add(new THREE.Vector3(0, 0.1, 0)), pTop, F);
     put(this.blade, heel, Lv);
+    if (this.full) this.placeFull(heel, bh.clone().add(new THREE.Vector3(0, 0.3, 0)), Lv, 1);
   }
 }

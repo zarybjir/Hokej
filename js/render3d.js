@@ -1544,6 +1544,17 @@ float wH(vec2 p) {
       this.kitCage = new THREE.MeshStandardMaterial({ color: 0x1a1a1c, metalness: 0.7, roughness: 0.35 });
       this.modelGame = null;
     }, () => {})).catch(() => {});
+    // rolba, branky a lapačka z Meshy (tools/props.py); bez souboru zůstanou postavené z kvádrů a trubek
+    fetch('models/props.glb').then((r) => (r.ok ? r.arrayBuffer() : Promise.reject(r.status))).then((buf) => new GLTFLoader().parse(buf, 'models/', (gl) => {
+      gl.scene.updateMatrixWorld(true); const P = {};
+      gl.scene.traverse((o) => { if (o.isMesh) { o.geometry.applyMatrix4(o.matrixWorld); o.material.metalness = 0; P[o.name] = o; } });
+      const use = (grp, src, keep) => { if (!grp || !src) return; grp.children.forEach((c) => { if (c !== keep) c.visible = false; }); const m = new THREE.Mesh(src.geometry, src.material); m.castShadow = true; grp.add(m); };
+      use(this.zamGrp, P.zam, this.zamBeacon); if (this.zamBeacon) this.zamBeacon.position.set(-1.6, 8.3, 0);   // majáček na střeše nového modelu
+      (this.nets || []).forEach((grp, i) => { const sN = i ? 1 : -1; use(grp, P.goal); const m = grp.children[grp.children.length - 1]; m.position.x = sN * RINK.GOAL_X; m.scale.x = sN; });
+      if (P.catcher) { this.hgeo.kit_catcher = P.catcher.geometry; this.hgeo.kitM_catcher = P.catcher.material; }
+      for (const k of ['gstick', 'pstick']) if (P[k]) { this.hgeo['kit_' + k] = P[k].geometry; this.hgeo['kitM_' + k] = P[k].material; }
+      this.modelGame = null;
+    }, () => {})).catch(() => {});
     // pády a vstávání z motion capture (tools/bake_moves.js … falls): rotace kostí celého těla a poloha pánve
     fetch('models/falls.json').then((r) => (r.ok ? r.json() : null)).then((m) => { if (m) this.falls = m; }).catch(() => {});
     fetch('models/moves.json').then((r) => (r.ok ? r.json() : null)).then((m) => { if (m) { for (const c of Object.values(m)) c.pz0 = c.pz.reduce((a, b) => a + b, 0) / c.pz.length; this.moves = m; } }).catch(() => {});
