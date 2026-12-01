@@ -509,6 +509,7 @@ const G3 = {
     const [c, g] = mkCanvas(W, H);
     this.wear = { c, g, ppf: W / 200, dirty: 0, last: new Map(), tex: null, grid: new Uint8Array(100 * 43), dirt0: 0 };
     this.wear.tex = canvasTex(c, true, 4);
+    this.snowImg = new Image(); this.snowImg.src = 'gfx/snow.png';   // drcený led ze smyku (Gemini): 8×4 po 128 px, 17 vějířů, pak hromádky
     const m = new THREE.MeshStandardMaterial({ map: this.wear.tex, transparent: true, depthWrite: false, roughness: 0.95, color: 0xffffff,
       polygonOffset: true, polygonOffsetFactor: -2 });
     this.wearMesh = new THREE.Mesh(this.iceFlat.clone().rotateX(-Math.PI / 2), m);
@@ -598,13 +599,14 @@ const G3 = {
   },
   updateWear(players, dt, play) {
     const W = this.wear; if (!W || !this.wearMesh.visible) return;
+    this.time3 = (this.time3 || 0) + dt;
     const g = W.g, ppf = W.ppf, X = (x) => (x + 100) * ppf, Y = (y) => (42.5 - y) * ppf;
     const seen = new Set();
     for (const p of players) {
       const ref = p.ref || p; seen.add(ref);
       if (p.isRef || p.isGoalie && !play) continue;
       const prev = W.last.get(ref), sp = p.spdN || 0;
-      W.last.set(ref, { x: p.x, y: p.y, sp, dir: p.dir });
+      W.last.set(ref, { x: p.x, y: p.y, sp, dir: p.dir, sn: prev ? prev.sn : -9 });
       if (!prev || !play) continue;
       const jump = Math.hypot(p.x - prev.x, p.y - prev.y); if (jump > 6 || jump < 0.05) continue;
       // dvě stopy bruslí, šířka podle rychlosti a fáze kroku
@@ -621,6 +623,19 @@ const G3 = {
         this.spray(p.x + Math.cos(p.dir) * 1.2, p.y + Math.sin(p.dir) * 1.2, p.dir + (Math.random() < 0.5 ? 1 : -1) * 1.2, pw);
         // smyk: pás jemných rovnoběžných rýh ve směru jízdy (šířka nože), žádný kulatý flek
         const mv = Math.atan2(p.y - prev.y, p.x - prev.x), ux = Math.cos(mv), uy = Math.sin(mv), len = 0.6 + pw * 1.4;
+        // vějíř drceného ledu před bruslí ve směru smyku (jednou za smyk, ne každý snímek)
+        const si = this.snowImg;
+        if (si && si.complete && si.naturalWidth && this.time3 - W.last.get(ref).sn > 0.6) {
+          W.last.get(ref).sn = this.time3;
+          const k = (1.4 + pw * 1.6) * ppf / 118, a0 = Math.atan2(-uy, ux) + 0.695, cell = Math.floor(Math.random() * 17);
+          g.save(); g.translate(X(p.x - ux * 0.4), Y(p.y - uy * 0.4)); g.rotate(a0 + (Math.random() - 0.5) * 0.3); g.globalAlpha = 0.35 + pw * 0.3;
+          g.drawImage(si, (cell % 8) * 128, Math.floor(cell / 8) * 128, 128, 128, -14 * k, -106 * k, 128 * k, 128 * k);
+          if (Math.random() < 0.5) {   // tu a tam zůstane hromádka
+            const c2 = 17 + Math.floor(Math.random() * 15), k2 = (0.5 + pw * 0.4) * ppf / 128, d = 90 * k;
+            g.drawImage(si, (c2 % 8) * 128, Math.floor(c2 / 8) * 128, 128, 128, d * 0.77 - 64 * k2, -d * 0.64 - 64 * k2, 128 * k2, 128 * k2);
+          }
+          g.restore();
+        }
         g.lineWidth = Math.max(1, 0.05 * ppf);
         for (let k = 0; k < 7; k++) {
           const o = (k / 6 - 0.5) * 0.9 + (Math.random() - 0.5) * 0.1, l = len * (0.5 + Math.random() * 0.5);
