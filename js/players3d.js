@@ -456,7 +456,7 @@ class HModel {
       }
       add(B.LeftHand, G.hgeo.catcher, G.mat.goalieGear, 0.79, 1.43, 0.02);
       add(B.LeftHand, G.hgeo.catcherCuff, tm.pad, 0.69, 1.438, -0.04);
-      add(B.RightHand, G.hgeo.blocker, tm.pad, -0.78, 1.44, -0.12);
+      add(B.RightHand, G.hgeo.kit_gblocker || G.hgeo.blocker, tm.pad, -0.78, 1.44, -0.12);   // vyrážečka z Meshy, jinak deska
       add(B.RightHand, G.hgeo.cuff, G.mat.goalieGear, -0.695, 1.438, -0.05);
     }
     // výška hráče (mírně): vyšší hráč je větší model

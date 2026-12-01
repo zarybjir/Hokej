@@ -138,19 +138,22 @@ for a, b in ((g, 'gloveR'), (gd, 'gloveRPalm')):   # pravá = zrcadlo
     r = a.copy(); r.data = a.data.copy(); r.name = r.data.name = b; col.objects.link(r)
     r.data.transform(Matrix.Scale(-1, 4, Vector((1, 0, 0)))); r.data.flip_normals()
 
-# ======================= beton brankáře (levý; hra ho na pravé noze zrcadlí měřítkem) =======================
-# zdroj gpad-meshy.glb je náhled bez textury (jednobarevný díl); UV = pohled zepředu, aby seděly týmové pruhy z textury betonů
-before = set(bpy.data.objects); bpy.ops.import_scene.gltf(filepath=os.path.join(SRC, 'gpad-meshy.glb'))
-gp = [x for x in bpy.data.objects if x not in before and x.type == 'MESH'][0]
-for x in [x for x in bpy.data.objects if x not in before and x is not gp]: bpy.data.objects.remove(x)
-gp.data.transform(gp.matrix_world); gp.parent = None; gp.matrix_world = Matrix.Identity(4); gp.name = gp.data.name = 'gpad'; gp.data.materials.clear()
-while gp.data.uv_layers: gp.data.uv_layers.remove(gp.data.uv_layers[0])
-bm = bmesh.new(); bm.from_mesh(gp.data); bmesh.ops.remove_doubles(bm, verts=bm.verts, dist=0.0015); bm.to_mesh(gp.data); bm.free()
-keep_largest(gp); k = 0.74 / 1.9   # výška 74 cm: od brusle nad koleno (nahrazuje i dřívější stehenní díl)
-fit(gp, lambda c: Vector((c.x * k, c.z * k + 0.04, -c.y * k - 0.05)))
-finish(gp, 2500, 0.2)
-uvl = gp.data.uv_layers.new(name='UV')
-for lp in gp.data.loops: co = gp.data.vertices[lp.vertex_index].co; uvl.data[lp.index].uv = (co.x / 0.29 + 0.5, (co.z + 0.33) / 0.74)
+# ======================= beton a vyrážečka brankáře (náhledy bez textury, jednobarevné díly) =======================
+# UV = pohled zepředu, aby seděly týmové pruhy z textury betonů
+def plain(name, file, tris, f, uvf):
+    before = set(bpy.data.objects); bpy.ops.import_scene.gltf(filepath=os.path.join(SRC, file))
+    o = [x for x in bpy.data.objects if x not in before and x.type == 'MESH'][0]
+    for x in [x for x in bpy.data.objects if x not in before and x is not o]: bpy.data.objects.remove(x)
+    o.data.transform(o.matrix_world); o.parent = None; o.matrix_world = Matrix.Identity(4); o.name = o.data.name = name; o.data.materials.clear()
+    while o.data.uv_layers: o.data.uv_layers.remove(o.data.uv_layers[0])
+    bm = bmesh.new(); bm.from_mesh(o.data); bmesh.ops.remove_doubles(bm, verts=bm.verts, dist=0.0015); bm.to_mesh(o.data); bm.free()
+    keep_largest(o); fit(o, f); finish(o, tris, 0.2)
+    uvl = o.data.uv_layers.new(name='UV')
+    for lp in o.data.loops: uvl.data[lp.index].uv = uvf(o.data.vertices[lp.vertex_index].co)
+k = 0.74 / 1.9   # beton: výška 74 cm, od brusle nad koleno (nahrazuje i dřívější stehenní díl)
+plain('gpad', 'gpad-meshy.glb', 2500, lambda c: Vector((c.x * k, c.z * k + 0.04, -c.y * k - 0.05)), lambda co: (co.x / 0.29 + 0.5, (co.z + 0.33) / 0.74))
+kb = 0.36 / 1.9   # vyrážečka: deska 36 cm na hřbetu pravé ruky (v klidové póze ruka míří do −x, deska je za rukou v −z)
+plain('gblocker', 'gblocker-meshy.glb', 1500, lambda c: Vector((c.x * kb, c.z * kb, c.y * kb - 0.02)), lambda co: (co.x / 0.24 + 0.5, co.z / 0.36 + 0.5))
 
 for o in bpy.data.objects:
     if o.type == 'MESH': print('KIT', o.name, len(o.data.polygons))
