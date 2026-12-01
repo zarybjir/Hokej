@@ -372,7 +372,7 @@ gameMixin(class {
         const vt2 = vt - sgn(vt) * Math.min(Math.abs(vt), 0.2 * (1 + e) * vn + 8 * h);
         pk.vx = vt2 * tx - e * vn * c.nx; pk.vy = vt2 * ty - e * vn * c.ny;
         if (vn > 10) this.sfx(pk.z > 3.6 && !this.fb ? 'glass' : 'board', clamp(vn / 90, 0.15, 0.6));   // nad mantinelem je plexisklo
-        if (vn > 28 && !this.fb && pk.z < 3.2 && (this.boardHits || (this.boardHits = [])).length < 400) this.boardHits.push({ x: pk.x, y: pk.y, z: pk.z, a: vn / 90 });   // stopa na mantinelu (kreslí 3D)
+        if (vn > 28 && !this.fb && (this.boardHits || (this.boardHits = [])).length < 400) this.boardHits.push({ x: pk.x, y: pk.y, z: pk.z, a: vn / 90 });   // stopa na mantinelu (kreslí 3D)
         if (vn > 25 && pk.z > 3.4) this.glassHit(pk.x, pk.y, vn / 300);
         else if (k < 0.3 && Math.abs(vt) > 22 && this.time - (this.rimT || 0) > 0.13) { this.rimT = this.time; this.sfx('rim', clamp(Math.abs(vt) / 80, 0.2, 0.6)); }
         if (vn > 30) pk.shot = null;

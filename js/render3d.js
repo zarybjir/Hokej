@@ -814,6 +814,7 @@ const G3 = {
     const agMarks = [], drawMark = (g, [cx, cy, k, w, h, al, rot]) => { g.save(); g.globalAlpha = al; g.translate(cx, cy); g.rotate(rot); g.drawImage(mImg, (k % 12) * 64, Math.floor(k / 12) * 64, 64, 64, -w / 2, -h / 2, w, h); g.restore(); };
     this.replayMarks = () => { for (const m of agMarks) drawMark(ag, m); };   // reklamy se při načtení obrázků překreslují: stopy se vrátí
     this.boardMark = (x, y, z, a) => {
+      if (z >= 3.3) return this.glassMark ? this.glassMark(x, y, z, a) : false;   // rána do plexiskla
       if (!mImg.complete || !mImg.naturalWidth) return false;   // razítka ještě nejsou načtená: náraz počká
       const px = at0(P - perimS(x, y)) * ppf, sz = 0.25 + 0.35 * clamp(a, 0, 1);
       const stamp = (g, cx, cy, k, w, h, al) => { const m = [cx, cy, k, w, h, al, (Math.random() - 0.5) * 0.6]; if (g === ag) agMarks.push(m); drawMark(g, m); };
@@ -832,7 +833,7 @@ const G3 = {
         this.boardMark(p0[0], p0[1], r() < 0.75 ? r() * 0.5 : 0.8 + r() * 2, 0.2 + r() * 0.6); }
       Math.random = Mr; this.adDirty = this.kickDirty = true; this.boardFlush(); };
     mImg.onload = () => this.wearInit();
-    this.boardFlush = () => { if (this.adDirty) adTex.needsUpdate = true; if (this.kickDirty) kickTex.needsUpdate = true; this.adDirty = this.kickDirty = false; };
+    this.boardFlush = () => { if (this.glassDirty && this.glassTexRef) this.glassTexRef.needsUpdate = true; this.glassDirty = false; if (this.adDirty) adTex.needsUpdate = true; if (this.kickDirty) kickTex.needsUpdate = true; this.adDirty = this.kickDirty = false; };
     // do volných polí mantinelu obrázkové reklamy smyšlených značek (gfx/ad1–4.jpg)
     const adI = { h: [1, 2, 3, 4].map((i) => 'gfx/ad' + i + '.jpg'), f: [1, 2, 3, 4, 5, 6, 7].map((i) => 'gfx/fb' + i + '.jpg') }, adC = {};
     this.adPaint = () => { const L = adI[this.sportOn === 'football' ? 'f' : 'h']; ag.drawImage(bc, 0, 0); adSlots.forEach((x0, j) => { const im = adC[L[j % L.length]]; if (im && im.complete && im.naturalWidth) ag.drawImage(im, x0, 14, 12 * ppf, 100); });
@@ -863,7 +864,17 @@ const G3 = {
     }
     gg.fillStyle = 'rgba(255,255,255,0.45)'; gg.fillRect(0, 0, 3, 256); gg.fillRect(253, 0, 3, 256); gg.fillRect(0, 0, 256, 5);
     gg.fillStyle = 'rgba(200,215,230,0.10)'; gg.fillRect(0, 240, 256, 16);
-    const glassTex = canvasTex(gc, true, this.aniso); glassTex.wrapS = THREE.RepeatWrapping;
+    // sklo jedním plátnem kolem celého kluziště: dlaždice odlesků po 8 stopách + škrábance z fotky (gfx/glass.png, Gemini) + otisky puků po ranách
+    const GW = AW, gpf = GW / P, [gc2, gg2] = mkCanvas(GW, 256);
+    for (let x = 0; x < GW; x += 8 * gpf) gg2.drawImage(gc, x, 0, 8 * gpf + 1, 256);
+    const glassTex = this.glassTexRef = canvasTex(gc2, true, this.aniso);
+    const sImg = new Image(); sImg.onload = () => { for (let x = 0; x < GW; x += 9 * gpf) gg2.drawImage(sImg, x, 0, 9 * gpf + 1, 256); glassTex.needsUpdate = true; }; sImg.src = 'gfx/glass.png';
+    this.glassMark = (x, y, z, a) => {
+      if (!mImg.complete || !mImg.naturalWidth) return false;
+      const s = perimS(x, y), v = clamp((z - 3.5) / (gh(x) - 3.5), 0.03, 0.97), k = Math.floor(Math.random() * 24), w = (0.3 + 0.3 * clamp(a, 0, 1)) * gpf, h = w / gpf * 256 / (gh(x) - 3.5);
+      gg2.save(); gg2.globalAlpha = 0.3 + 0.35 * clamp(a, 0, 1); gg2.translate(s * gpf, (1 - v) * 256); gg2.rotate((Math.random() - 0.5) * 0.8);
+      gg2.drawImage(mImg, (k % 12) * 64, Math.floor(k / 12) * 64, 64, 64, -w / 2, -h / 2, w, h); gg2.restore(); this.glassDirty = true;
+    };
     // skupiny skla: 0 = konec u kamery (seshora), 1 = bok u kamery (z boku), 2 = zbytek
     const grpOf = (x, y) => (x < -64 ? 0 : y < -24 ? 1 : 2);
     const segGrp = (i) => { const a = at(i), b = at(i + 1); return grpOf((a[0] + b[0]) / 2, (a[1] + b[1]) / 2); };
@@ -889,7 +900,7 @@ const G3 = {
     }
     this.glassGroups = [0, 1, 2].map((gi) => {
       const geo = stripGeo(N, (i, kk) => { const p = at(i), n = nr(i); return [p[0] + n[0] * 0.35, p[1] + n[1] * 0.35, kk ? gh(p[0]) : 3.5]; },
-        (i, kk) => [L.s[i] / 8, kk], (i) => segGrp(i) === gi);
+        (i, kk) => [L.s[i] / P, kk], (i) => segGrp(i) === gi);
       const glass = new THREE.Mesh(geo, glassMat); glass.renderOrder = 5;
       const refl = new THREE.Mesh(geo, reflMat); refl.renderOrder = 6;
       const ps = posts[gi], st = new THREE.InstancedMesh(stG, stM, Math.max(1, ps.length)), m4 = new THREE.Matrix4(), q = new THREE.Quaternion();
