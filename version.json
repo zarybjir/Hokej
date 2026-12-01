@@ -1,10 +1,9 @@
 {
-  "build": 125,
-  "version": "2.25",
+  "build": 126,
+  "version": "2.26",
   "date": "2026-12-01",
   "notes": [
-    "Nové hokejky hráčů i brankářů",
-    "Brankář má novou lapačku a vyrážečku",
-    "Menší modely, rychlejší načítání"
+    "Náhradníci na střídačce v dresech a helmách týmu, s holemi",
+    "Trenéři za střídačkou s vlasy a menší hlavou"
   ]
 }

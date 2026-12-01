@@ -1542,6 +1542,7 @@ float wH(vec2 p) {
       gl.scene.updateMatrixWorld(true);
       gl.scene.traverse((o) => { if (o.isMesh && this.hgeo) { this.hgeo['kit_' + o.name] = o.geometry.applyMatrix4(o.matrixWorld); } });
       this.kitCage = new THREE.MeshStandardMaterial({ color: 0x1a1a1c, metalness: 0.7, roughness: 0.35 });
+      if (this.benchHeads && this.hgeo.kit_helmet) for (const h of this.benchHeads) { h.geometry = this.hgeo.kit_helmet; h.scale.setScalar(FT * 1.05); h.position.y -= 0.1; }   // náhradníci dostanou stejnou helmu jako hráči na ledě
       this.modelGame = null;
     }, () => {})).catch(() => {});
     // rolba, branky a lapačka z Meshy (tools/props.py); bez souboru zůstanou postavené z kvádrů a trubek
@@ -1576,13 +1577,25 @@ float wH(vec2 p) {
     const wood = std(0x2a2118), suit = std(0x1a1c22), skin = std(0xd8a582, 0.7), y0 = RINK.HW + 3.4;
     const bodyG = new THREE.BoxGeometry(1.5, 1.9, 1.1), headG = new THREE.SphereGeometry(0.5, 12, 8), coachG = new THREE.CapsuleGeometry(0.55, 2.3, 4, 8), plank = new THREE.BoxGeometry(30, 0.35, 1.3), floor = new THREE.BoxGeometry(33, 0.7, 6.4);
     const add = (geo, mat, x, h, y) => { const m = new THREE.Mesh(geo, mat); m.position.set(x, h, -y); m.castShadow = true; grp.add(m); return m; };
-    this.benchMat = [0, 1].map(() => ({ j: std(0x888888, 0.75), h: std(0x222222, 0.35) }));
+    this.benchMat = [0, 1].map(() => ({ j: std(0x888888, 0.75), h: std(0x222222, 0.35) })); this.benchHeads = [];
+    const torsoG = new THREE.CapsuleGeometry(0.62, 1.0, 4, 10).scale(1.25, 1, 0.9), shoulderG = new THREE.SphereGeometry(0.95, 12, 8).scale(1.25, 0.45, 0.85),
+      faceG = new THREE.SphereGeometry(0.38, 12, 10), hairG = new THREE.SphereGeometry(0.41, 12, 8, 0, TAU, 0, Math.PI * 0.55), stickG = new THREE.BoxGeometry(0.12, 4.6, 0.2), stickM = std(0x141518, 0.5);
     [-1, 1].forEach((s, side) => {
       const M = this.benchMat[side], cx = s * 22;
       add(floor, std(0x15171c), cx, 0.35, y0 + 1.2); add(plank, wood, cx, 1.75, y0);
-      for (let i = 0; i < 10; i++) { const x = cx - 13.5 + i * 3; add(bodyG, M.j, x, 2.85, y0); add(headG, M.h, x, 4.25, y0 - 0.1); }
-      for (const dx of [-6, 5]) { add(coachG, suit, cx + dx, 3.2, y0 + 2.6); add(headG, skin, cx + dx, 5.35, y0 + 2.6).scale.setScalar(0.85); }
+      for (let i = 0; i < 10; i++) {   // náhradník: trup v dresu s rameny, obličej, helma (po načtení výstroje model helmy), hůl mezi koleny
+        const x = cx - 13.5 + i * 3, lean = ((i * 37) % 7 - 3) * 0.04;
+        add(torsoG, M.j, x, 3.0, y0).rotation.z = lean; add(shoulderG, M.j, x, 3.85, y0).rotation.z = lean;
+        add(faceG, skin, x + lean * -1.6, 4.55, y0 - 0.15);
+        this.benchHeads.push(add(headG, M.h, x + lean * -1.6, 4.75, y0 - 0.05));
+        add(stickG, stickM, x + 0.3, 2.3, y0 - 0.9).rotation.x = -0.25;
+      }
+      for (const [j, dx] of [[0, -6], [1, 5]]) {   // trenéři: oblek, menší hlava s vlasy
+        add(coachG, suit, cx + dx, 3.2, y0 + 2.6); add(faceG, skin, cx + dx, 5.05, y0 + 2.6).scale.set(1, 1.15, 1);
+        add(hairG, std([0x2a1d14, 0x8a8a8a][j], 0.9), cx + dx, 5.15, y0 + 2.65);
+      }
     });
+    grp.position.y = 1.3;   // střídačka je o schod výš než led: ramena náhradníků jsou vidět nad mantinelem
     grp.visible = false; this.scene.add(grp);
   },
   crowdColors(g) {
