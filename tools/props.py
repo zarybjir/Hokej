@@ -62,11 +62,14 @@ def by_color(name, file, f, parts, keep=None):
 # rolba: zdroj má délku podél x (sedadlo a kondicionér na −x = vzadu), šířku podél y, výšku z → 19 × 7,6 × 8 stop
 # rolba zůstává postavená kódem (G3.buildZamboni): vygenerovaná měla šmouhy v textuře
 # branka zůstává postavená kódem (G3.buildNets): síť z modelu se zjednodušením rozpadá na střepy
-# hrudní chránič brankáře: jen trup s rameny (rukávy by se s pažemi neohýbaly), bílé díly v barvě týmu + černý lem;
+# hrudní chránič brankáře (pod dresem): jen trup s rameny (rukávy by se s pažemi neohýbaly), hladký, v barvě dresu;
 # zdroj: šířka podél x (rukávy |x| > 0,5), výška z, vpředu −y → hra v metrech vůči bind póze (spodek v pase 1,0 m)
 kc = 0.47
 by_color('chest', 'chest.glb', lambda c, mn, mx: (c.x * kc, (c.z - mn.z) * kc + 1.0, -c.y * kc + 0.02),
-         [('Dark', lambda r, g, b: r + g + b < 0.75, 800), ('White', lambda r, g, b: True, 2500)], keep=lambda c: abs(c.x) < 0.5)
+         [('Body', lambda r, g, b: True, 1500)], keep=lambda c: abs(c.x) < 0.5)
+# chránič je pod dresem: jeden kus, panely a lemy vyhlazené (dres přes ně jen splývá)
+o = bpy.data.objects['chestBody']; bpy.context.view_layer.objects.active = o
+m = o.modifiers.new('s', 'SMOOTH'); m.factor = 0.9; m.iterations = 25; bpy.ops.object.modifier_apply(modifier='s')
 # lapačka (levá ruka v klidové póze: ruka míří do +x): kapsa ke −y zdroje → dopředu (+z), prsty (z zdroje) → +x, výška 38 cm
 load('catcher', 'catch.glb', 2000, lambda c, mn, mx: ((c.z - (mn.z + mx.z) / 2) * 0.38 / (mx.z - mn.z), -(c.x - (mn.x + mx.x) / 2) * 0.38 / (mx.z - mn.z), -(c.y - (mn.y + mx.y) / 2) * 0.38 / (mx.z - mn.z)))
 # hokejky: zdroj leží v rovině x–z (knoflík vlevo nahoře, čepel vpravo dole, tloušťka podél y).

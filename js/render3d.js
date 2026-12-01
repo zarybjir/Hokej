@@ -1549,8 +1549,7 @@ float wH(vec2 p) {
     fetch('models/props.glb').then((r) => (r.ok ? r.arrayBuffer() : Promise.reject(r.status))).then((buf) => new GLTFLoader().parse(buf, 'models/', (gl) => {
       gl.scene.updateMatrixWorld(true); const P = {};
       gl.scene.traverse((o) => { if (o.isMesh) { o.geometry.applyMatrix4(o.matrixWorld); o.material.metalness = 0; P[o.name] = o; } });
-            for (const k of ['chestWhite', 'chestDark']) if (P[k]) this.hgeo['kit_' + k] = P[k].geometry;   // hrudní chránič brankáře
-      for (const k of ['chestWhite', 'chestDark']) if (P[k]) this.hgeo['kit_' + k] = P[k].geometry;   // hrudní chránič brankáře
+      if (P.chestBody) this.hgeo.kit_chest = P.chestBody.geometry;   // hrudní chránič brankáře (pod dresem)
       if (P.catcher) { this.hgeo.kit_catcher = P.catcher.geometry; this.hgeo.kitM_catcher = P.catcher.material; }
       for (const k of ['gstick', 'pstick']) if (P[k + 'Dark']) { this.hgeo['kit_' + k] = P[k + 'Dark'].geometry; this.hgeo['kit_' + k + 'L'] = P[k + 'Light'] && P[k + 'Light'].geometry; }   // hokejka: černá (karbon) + bílá omotávka
       this.modelGame = null;
@@ -1570,7 +1569,7 @@ float wH(vec2 p) {
   // materiál výstroje z Meshy v barvě týmu (díly jsou jednobarevné, tmavé části mají vlastní materiál kitCage)
   kitMat(name, color) {
     const key = name + '|' + new THREE.Color(color).getHexString(); this.kitCache = this.kitCache || {};
-    return this.kitCache[key] || (this.kitCache[key] = new THREE.MeshStandardMaterial({ color, roughness: name === 'glove' ? 0.7 : 0.3 }));
+    return this.kitCache[key] || (this.kitCache[key] = new THREE.MeshStandardMaterial({ color, roughness: name === 'glove' || name === 'chest' ? 0.8 : 0.3 }));
   },
   // hlediště v barvách zápasu: necelá polovina diváků má dres domácích, pár hostů, zbytek civil
   // střídačky za mantinelem: lavice, náhradníci v dresech a dva trenéři za nimi (barvy podle týmů)
