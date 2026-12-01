@@ -454,6 +454,7 @@ class HModel {
         add(Lg, G.hgeo.pad, tm.pad, s * 0.085, 0.33, 0.08);
         add(UL, G.hgeo.thighPad, tm.pad, s * 0.09, 0.66, 0.08);
       }
+      if (G.hgeo.kit_chestWhite) { add(B.Spine2, G.hgeo.kit_chestWhite, G.kitMat('chest', T.jersey), 0, 0, 0); add(B.Spine2, G.hgeo.kit_chestDark, G.kitMat('chest', T.pants), 0, 0, 0, false); }   // hrudní chránič z Meshy pod dresem: barva dresu, lemy v barvě kalhot
       if (G.hgeo.kit_catcher) add(B.LeftHand, G.hgeo.kit_catcher, G.hgeo.kitM_catcher, 0.83, 1.43, 0.02);   // lapačka z Meshy (s manžetou)
       else { add(B.LeftHand, G.hgeo.catcher, G.mat.goalieGear, 0.79, 1.43, 0.02); add(B.LeftHand, G.hgeo.catcherCuff, tm.pad, 0.69, 1.438, -0.04); }
       add(B.RightHand, G.hgeo.kit_gblocker || G.hgeo.blocker, tm.pad, -0.78, 1.44, -0.12);   // vyrážečka z Meshy, jinak deska

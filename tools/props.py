@@ -26,7 +26,7 @@ def load(name, file, tris, f):
     print('PROP', name, len(o.data.polygons), [round(min(v.co[i] for v in o.data.vertices), 2) for i in range(3)], [round(max(v.co[i] for v in o.data.vertices), 2) for i in range(3)])
     return o
 
-def by_color(name, file, f, parts):
+def by_color(name, file, f, parts, keep=None):
     # textura → barevné třídy ploch (parts: [(přípona, podmínka(r, g, b), počet trojúhelníků)]); každá třída zvlášť,
     # síť se spojí ve švech a teprve pak zjednoduší → žádné roztrhané švy textury
     import numpy as np
@@ -39,12 +39,13 @@ def by_color(name, file, f, parts):
     uv = np.empty(len(o.data.loops) * 2, dtype=np.float32); o.data.uv_layers.active.data.foreach_get('uv', uv); uv = uv.reshape(-1, 2)
     cl = px[np.clip((uv[:, 1] * H).astype(int), 0, H - 1), np.clip((uv[:, 0] * W).astype(int), 0, W - 1), :3]
     fc = [cl[p.loop_start:p.loop_start + p.loop_total].mean(0) for p in o.data.polygons]
+    kp = [keep(p.center) if keep else True for p in o.data.polygons]   # výběr ploch podle polohy ve zdroji (např. bez rukávů)
     vs = [v.co for v in o.data.vertices]; mn = Vector([min(v[i] for v in vs) for i in range(3)]); mx = Vector([max(v[i] for v in vs) for i in range(3)])
     for v in o.data.vertices: g = f(v.co, mn, mx); v.co = Vector((g[0], -g[2], g[1]))
     while o.data.uv_layers: o.data.uv_layers.remove(o.data.uv_layers[0])
     o.data.materials.clear(); taken = [False] * len(fc)
     for suf, cond, tris in parts:
-        want = [not taken[i] and cond(*fc[i]) for i in range(len(fc))]
+        want = [kp[i] and not taken[i] and cond(*fc[i]) for i in range(len(fc))]
         for i, w in enumerate(want): taken[i] = taken[i] or w
         if suf is None: continue
         c = o.copy(); c.data = o.data.copy(); c.name = c.data.name = name + suf; bpy.context.scene.collection.objects.link(c)
@@ -61,6 +62,11 @@ def by_color(name, file, f, parts):
 # rolba: zdroj má délku podél x (sedadlo a kondicionér na −x = vzadu), šířku podél y, výšku z → 19 × 7,6 × 8 stop
 # rolba zůstává postavená kódem (G3.buildZamboni): vygenerovaná měla šmouhy v textuře
 # branka zůstává postavená kódem (G3.buildNets): síť z modelu se zjednodušením rozpadá na střepy
+# hrudní chránič brankáře: jen trup s rameny (rukávy by se s pažemi neohýbaly), bílé díly v barvě týmu + černý lem;
+# zdroj: šířka podél x (rukávy |x| > 0,5), výška z, vpředu −y → hra v metrech vůči bind póze (spodek v pase 1,0 m)
+kc = 0.47
+by_color('chest', 'chest.glb', lambda c, mn, mx: (c.x * kc, (c.z - mn.z) * kc + 1.0, -c.y * kc + 0.02),
+         [('Dark', lambda r, g, b: r + g + b < 0.75, 800), ('White', lambda r, g, b: True, 2500)], keep=lambda c: abs(c.x) < 0.5)
 # lapačka (levá ruka v klidové póze: ruka míří do +x): kapsa ke −y zdroje → dopředu (+z), prsty (z zdroje) → +x, výška 38 cm
 load('catcher', 'catch.glb', 2000, lambda c, mn, mx: ((c.z - (mn.z + mx.z) / 2) * 0.38 / (mx.z - mn.z), -(c.x - (mn.x + mx.x) / 2) * 0.38 / (mx.z - mn.z), -(c.y - (mn.y + mx.y) / 2) * 0.38 / (mx.z - mn.z)))
 # hokejky: zdroj leží v rovině x–z (knoflík vlevo nahoře, čepel vpravo dole, tloušťka podél y).
