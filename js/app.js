@@ -888,7 +888,7 @@ const App = {
     }
     ctx.font = font(13, 'bold'); ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillStyle = '#cfd8ea';
     ctx.fillText('◄ ' + B.def.abbr + ' útočí        ' + A.def.abbr + ' útočí ►', mx + mw / 2, my + mh + 18);
-    ctx.fillText('● gól (žlutý okraj)   ● na branku   ○ mimo   ✕ zblokováno', mx + mw / 2, my + mh + 40);
+    ctx.fillText('● gól (větší, tyrkysový okraj)   ● na branku   ○ mimo   ✕ zblokováno', mx + mw / 2, my + mh + 40);
     // týmy
     const fo = (T) => { const w = T.roster.reduce((a, p) => a + p.stats.fw, 0), l = T.roster.reduce((a, p) => a + p.stats.fl, 0); return w + l ? Math.round(w / (w + l) * 100) + ' %' : '–'; };
     const sc = (T) => g.shotLog.filter((L) => L.team === T), rows = [['STŘELY NA BRANKU', A.shots, B.shots], ['POKUSY CELKEM', sc(A).length, sc(B).length],

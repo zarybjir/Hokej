@@ -99,7 +99,7 @@ gameMixin(class {
       const e = t.skaters.reduce((a, p) => a + p.stamina, 0) / Math.max(1, t.skaters.length), pu = t.dir * pk.x;
       const ownHas = owner && owner.team === t;
       const deepLoose = !owner && pu > RINK.BLUE_X + 2 && !(pk.passTarget && pk.passTarget.team !== t);
-      if (e < 0.5 && (ownHas || deepLoose)) this.requestChange(t);
+      if (e < 0.5 && (ownHas || deepLoose) && !(ownHas && this.rushOn(owner))) this.requestChange(t);   // při úniku / přečíslení se nestřídá
     }
     // soupeř získal puk během střídání: kdo je ještě daleko od střídačky, zůstává ve hře
     if (t.change && owner && owner.team !== t && this.state === 'play') {
@@ -382,8 +382,16 @@ gameMixin(class {
     // spoluhráči lidského hráče puk drží a hledají přihrávku
     const stuck = pressure && (!best || bs < my + 2) && opp.skaters.some((o) => o.downT <= 0 && s * (o.x - p.x) > 2 && s * (o.x - p.x) < 22 && Math.abs(o.y - p.y) < 9);
     if (stuck && u > 0 && u < 28 && !offRisk && !iceRisk && Math.random() < (t.style === 'heavy' ? 0.04 : t.style === 'pass' ? 0.006 : 0.015) * (t.humans.length ? 0.3 : 1)) { this.dump(p); return; }
-    if (t.change && u > 2 && u < 40 && !offRisk && !iceRisk && (pressure || !t.humans.length) && Math.random() < 0.05) { this.dump(p); return; } // nahoď a střídej
+    if (t.change && u > 2 && u < 40 && !offRisk && !iceRisk && !this.rushOn(p) && (pressure || !t.humans.length) && Math.random() < 0.05) { this.dump(p); return; } // nahoď a střídej
     if (td < 5.5 && front && Math.random() < 0.25) this.deke(p);
+  }
+  // únik nebo přečíslení: hráč s pukem jede dopředu a před ním je víc našich než jejich (brankář se nepočítá)
+  rushOn(p) {
+    const t = p.team, s = t.dir, opp = this.other(t);
+    if (s * p.x < -12 || s * p.vx < 6) return false;
+    const oa = opp.skaters.filter((o) => o.downT <= 0 && s * (o.x - p.x) > -3).length;
+    const ua = t.skaters.filter((q) => q.downT <= 0 && s * (q.x - p.x) > -12).length;
+    return oa < ua;
   }
   openScore(q, from) {
     const s = q.team.dir, u = s * q.x, v = s * q.y;

@@ -3,9 +3,9 @@
   "version": "2.27",
   "date": "2026-12-01",
   "notes": [
-    "Odrazy ve výstroji, helmách a ledu podle skutečné haly (HDRI)",
-    "Stínování v koutech a mezi hráči (ambient occlusion) na vysoké kvalitě",
-    "Měkký kontaktní stín pod každým hráčem, pod ležícím hráčem větší",
-    "Stopy bruslí jako tenké rýhy, smyk nechá pás škrábanců místo šedého fleku"
+    "Odrazy podle skutečné haly (HDRI), stínování v koutech a měkký stín pod hráči",
+    "Stopy bruslí jako tenké rýhy, smyk nechá pás škrábanců místo šedého fleku",
+    "Počítač při úniku nebo přečíslení nestřídá a puk nenahazuje",
+    "Statistiky zápasu: opravená legenda u gólů"
   ]
 }

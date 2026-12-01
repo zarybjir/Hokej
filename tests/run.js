@@ -35,6 +35,22 @@ test('zápasy počítač × počítač: doběhnou a čísla dávají smysl', (G)
   ok(refFar === 0, 'rozhodčí daleko od vhazování: ' + refFar + '× z ' + fo);
 });
 
+test('počítač: při úniku nebo přečíslení unavený útok nestřídá a puk nenahodí', (G) => {
+  const g = new G.Game({ home: 0, away: 1, humans: [], silent: true });
+  for (let i = 0; i < 600 && g.state !== 'play'; i++) g.update(1 / 60);
+  const t = g.teams[0], opp = g.teams[1], s = t.dir, p = t.skaters[0], pk = g.puck;
+  const setup = (ahead) => {
+    t.change = null; for (const q of t.skaters) { q.stamina = 0.3; q.goBench = false; q.downT = 0; }
+    Object.assign(p, { x: s * 30, y: 0, vx: s * 22, vy: 0 }); pk.owner = p; pk.held = null; pk.passTarget = null;
+    opp.skaters.forEach((o, i) => Object.assign(o, { x: s * (ahead ? 45 + i * 4 : 5 - i * 4), y: (i - 2) * 6, downT: 0 }));
+    t.skaters.slice(1).forEach((q, i) => Object.assign(q, { x: s * (10 - i * 5), y: (i - 1.5) * 8 }));
+  };
+  setup(false); ok(g.rushOn(p), 'únik nepoznán'); g.teamThink(t); ok(!t.change, 'tým chce střídat, i když jeho hráč ujíždí sám na bránu');
+  let dumps = 0; const d = g.dump; g.dump = () => { dumps++; }; t.change = { to: 1, t: 0 };
+  for (let i = 0; i < 200; i++) { setup(false); t.change = { to: 1, t: 0 }; p.ai.t = 0; g.aiCarrier && g.aiCarrier(p, 1 / 60); }
+  g.dump = d; ok(dumps === 0, 'při úniku puk nahodil ' + dumps + '×');
+  setup(true); ok(!g.rushOn(p), 'obránci před hráčem, a přesto „únik“'); g.teamThink(t); ok(t.change, 'bez úniku se unavená formace střídá');
+});
 test('prodloužení 3 na 3: nejvýš 4 hráči v poli', (G) => {
   const ep = G.Game.prototype.endPeriod; G.Game.prototype.endPeriod = function () { if (this.period === 3) this.teams[1].score = this.teams[0].score; return ep.call(this); };
   let max = 0, ot = 0;
