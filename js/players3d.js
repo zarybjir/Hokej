@@ -476,7 +476,12 @@ class HModel {
     if (p.isGoalie) { this.paddle = sm(G.geo.paddle, G.mat.paddle); this.blade = sm(G.geo.gBlade, G.mat.gblade); }
     // hokejka z Meshy (jeden kus): násada se natáhne mezi patu a ruku, čepel má skutečnou velikost; bez modelu zůstává skládaná
     const sk = SPORT === 'hockey' && !p.isRef && G.hgeo[p.isGoalie ? 'kit_gstick' : 'kit_pstick'];
-    if (sk) { this.full = new THREE.Mesh(sk, G.hgeo[p.isGoalie ? 'kitM_gstick' : 'kitM_pstick']); this.full.castShadow = true; this.full.matrixAutoUpdate = false; this.stick.add(this.full); }
+    if (sk) {
+      const L = G.hgeo[p.isGoalie ? 'kit_gstickL' : 'kit_pstickL'];
+      G.stickMats = G.stickMats || [new THREE.MeshStandardMaterial({ color: 0x141518, roughness: 0.45, metalness: 0.15 }), new THREE.MeshStandardMaterial({ color: 0xeef0f2, roughness: 0.8 })];
+      this.full = new THREE.Group(); this.full.matrixAutoUpdate = false; this.stick.add(this.full);
+      for (const [g, m] of [[sk, G.stickMats[0]], [L, G.stickMats[1]]]) if (g) { const o = new THREE.Mesh(g, m); o.castShadow = true; this.full.add(o); }
+    }
     else { const cu = SPORT === 'curling'; this.blade = sm(cu ? G.geo.broom : G.geo.blade, cu ? G.mat.broom : G.mat.blade); this.tape = sm(G.hgeo.tape, G.mat.tape); this.tape.visible = false; }   // omotávka je teď v textuře čepele
     G.scene.add(this.root, this.stick);
   }

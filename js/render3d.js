@@ -1552,7 +1552,7 @@ float wH(vec2 p) {
       use(this.zamGrp, P.zam, this.zamBeacon); if (this.zamBeacon) this.zamBeacon.position.set(-1.6, 8.3, 0);   // majáček na střeše nového modelu
       (this.nets || []).forEach((grp, i) => { const sN = i ? 1 : -1; use(grp, P.goal); const m = grp.children[grp.children.length - 1]; m.position.x = sN * RINK.GOAL_X; m.scale.x = sN; });
       if (P.catcher) { this.hgeo.kit_catcher = P.catcher.geometry; this.hgeo.kitM_catcher = P.catcher.material; }
-      for (const k of ['gstick', 'pstick']) if (P[k]) { this.hgeo['kit_' + k] = P[k].geometry; this.hgeo['kitM_' + k] = P[k].material; }
+      for (const k of ['gstick', 'pstick']) if (P[k + 'Dark']) { this.hgeo['kit_' + k] = P[k + 'Dark'].geometry; this.hgeo['kit_' + k + 'L'] = P[k + 'Light'] && P[k + 'Light'].geometry; }   // hokejka: černá (karbon) + bílá omotávka
       this.modelGame = null;
     }, () => {})).catch(() => {});
     // pády a vstávání z motion capture (tools/bake_moves.js … falls): rotace kostí celého těla a poloha pánve
