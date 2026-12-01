@@ -455,6 +455,14 @@ const G3 = {
     this.env = pm.fromScene(es, 0.02).texture;
     this.scene.environment = this.env;
     pm.dispose();
+    // skutečná hala z fotky (gfx/env.jpg: Poly Haven „circus_arena“, CC0, odbarvená, tmavá podlaha) jako pozadí odlesků; jasná světla ve stropě zůstávají
+    new THREE.TextureLoader().load('gfx/env.jpg', (t) => {
+      t.colorSpace = THREE.SRGBColorSpace;
+      es.children[0].geometry.dispose(); es.children[0].geometry = new THREE.SphereGeometry(250, 48, 24);
+      es.children[0].material = new THREE.MeshBasicMaterial({ map: t, side: THREE.BackSide, color: new THREE.Color(0.55, 0.55, 0.55) });
+      const pm2 = new THREE.PMREMGenerator(this.r), old = this.env;
+      this.env = pm2.fromScene(es, 0.02).texture; this.scene.environment = this.env; pm2.dispose(); old.dispose(); t.dispose();
+    });
   },
   buildLights() {
     this.scene.add(new THREE.HemisphereLight(0xeef3ff, 0x3a404c, 1.25));
@@ -484,6 +492,8 @@ const G3 = {
       const rt = new THREE.WebGLRenderTarget(4, 4, { type: THREE.HalfFloatType, samples: IS_MOBILE ? 0 : 4 });
       const c = this.comp = new PP.EffectComposer(this.r, rt);
       c.addPass(new PP.RenderPass(this.scene, this.cam));
+      // stínování v koutech a pod hráči (GTAO z Three.js r170, lib/postprocessing/GTAOPass.js); jen na vysoké kvalitě a ne na mobilu
+      if (PP.GTAOPass && !IS_MOBILE) { const ao = this.ao = new PP.GTAOPass(this.scene, this.cam, 4, 4); ao.blendIntensity = 0.75; ao.updateGtaoMaterial({ radius: 2.2, distanceExponent: 1.5, thickness: 2, scale: 1, samples: 12 }); ao.updatePdMaterial({ lumaPhi: 10, depthPhi: 2, normalPhi: 3, radius: 6, rings: 2, samples: 12 }); c.addPass(ao); }
       this.bloom = new PP.UnrealBloomPass(new THREE.Vector2(256, 256), 0.32, 0.55, 1.6);
       // záře se nepřičítá, ale násobí obrazem: světlé plochy (led, světla) září, hráče a tmavé objekty nepřekrývá závojem
       const bm = this.bloom.blendMaterial;

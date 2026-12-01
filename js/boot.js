@@ -9,12 +9,13 @@ import { RenderPass } from '../lib/postprocessing/RenderPass.js';
 import { ShaderPass } from '../lib/postprocessing/ShaderPass.js';
 import { UnrealBloomPass } from '../lib/postprocessing/UnrealBloomPass.js';
 import { OutputPass } from '../lib/postprocessing/OutputPass.js';
+import { GTAOPass } from '../lib/postprocessing/GTAOPass.js';
 window.THREE = THREE;
 window.Reflector = Reflector;
 window.GLTFLoader = GLTFLoader;
 window.MeshoptDecoder = MeshoptDecoder;
 window.SkeletonUtils = SkeletonUtils;
-window.PP = { EffectComposer, RenderPass, ShaderPass, UnrealBloomPass, OutputPass };
+window.PP = { EffectComposer, RenderPass, ShaderPass, UnrealBloomPass, OutputPass, GTAOPass };
 
 const msg = document.getElementById('msg');
 const files = ['util', 'data', 'audio', 'input', 'game', 'game-lines', 'game-rules', 'game-actions', 'game-physics', 'game-ai', 'game-flow', 'football', 'waterpolo', 'curling', 'led', 'render', 'touch', 'render3d', 'players3d', 'career', 'ach', 'update', 'app'];

@@ -1,12 +1,10 @@
 {
-  "build": 126,
-  "version": "2.26",
+  "build": 127,
+  "version": "2.27",
   "date": "2026-12-01",
   "notes": [
-    "Vyloučený hráč jede dvířky na trestnou lavici a po trestu sám naskočí zpět",
-    "Pád na záda bez nohou vzhůru, náhradníci na střídačce v dresech a helmách",
-    "Brankář je pod dresem mohutnější (hrudní chránič)",
-    "Realistické mantinely a plexisklo: škrábance a otisky puků, které během zápasu přibývají",
-    "Diváci podle fotek, po gólu fandí"
+    "Odrazy ve výstroji, helmách a ledu podle skutečné haly (HDRI)",
+    "Stínování v koutech a mezi hráči (ambient occlusion) na vysoké kvalitě",
+    "Měkký kontaktní stín pod každým hráčem, pod ležícím hráčem větší"
   ]
 }

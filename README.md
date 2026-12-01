@@ -151,7 +151,8 @@ podle sebe — uloží se jen v tvém prohlížeči.
 štulpny), sedlo s lemovkou, výstřih se šněrováním, znak na prsou, jméno a číslo s dvojitým obrysem
 na zádech, čísla na ramenou a helmě, znak na helmě a boční pruh na kalhotách.
 
-**Grafika (kvalita VYSOKÁ):** bloom (záře světel a branková světla), barevné ladění jako v TV
+**Grafika (kvalita VYSOKÁ):** bloom (záře světel a branková světla), odrazy podle fotografie skutečné haly (HDRI),
+stínování v koutech a mezi hráči (ambient occlusion), měkký stín pod každým hráčem, barevné ladění jako v TV
 přenosu, rampy světel nad ledem, které se v ledu odrážejí, stopy bruslí, které se během třetiny
 hromadí (o přestávce je smaže rolba), sníh od bruslí při prudkém brzdění a v ostrých obratech.
 Hráči mají objemnější výstroj, v zatáčkách se naklánějí a překládají nohy a po střele dokončí

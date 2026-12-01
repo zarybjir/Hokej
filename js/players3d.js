@@ -485,11 +485,15 @@ class HModel {
     }
     else { const cu = SPORT === 'curling'; this.blade = sm(cu ? G.geo.broom : G.geo.blade, cu ? G.mat.broom : G.mat.blade); this.tape = sm(G.hgeo.tape, G.mat.tape); this.tape.visible = false; }   // omotávka je teď v textuře čepele
     G.scene.add(this.root, this.stick);
+    // kontaktní stín: měkká tmavá skvrna na ledě pod bruslemi (hráč „stojí“ na ledě, nevznáší se)
+    if (!G.blobMat) { const [c, g] = mkCanvas(64, 64), gr = g.createRadialGradient(32, 32, 2, 32, 32, 31); gr.addColorStop(0, 'rgba(0,0,0,0.55)'); gr.addColorStop(0.55, 'rgba(0,0,0,0.25)'); gr.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = gr; g.fillRect(0, 0, 64, 64);
+      G.blobMat = new THREE.MeshBasicMaterial({ map: canvasTex(c, false), transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2 }); G.blobGeo = new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2); }
+    this.blob = new THREE.Mesh(G.blobGeo, G.blobMat); this.blob.renderOrder = 2; G.scene.add(this.blob);
   }
-  setVisible(v) { this.root.visible = v; this.stick.visible = v && !this.isRef && (!this.foot || this.kit === 'curling'); }
+  setVisible(v) { if (this.blob) this.blob.visible = v && this.kit !== 'polo'; this.root.visible = v; this.stick.visible = v && !this.isRef && (!this.foot || this.kit === 'curling'); }
   dispose() {
     this.helmetMat.map.dispose(); this.helmetMat.dispose();
-    this.G.scene.remove(this.root, this.stick);
+    this.G.scene.remove(this.root, this.stick, this.blob);
     this.root.traverse((o) => { if (o.isSkinnedMesh && o.skeleton) o.skeleton.dispose(); });
     this.mat.userData.tex.dispose(); this.mat.dispose();
   }
@@ -538,6 +542,7 @@ class HModel {
     this.root.quaternion.setFromAxisAngle(UPV, Math.atan2(F.x, F.z));
     this.stick.position.set(0, 0, 0); this.stick.quaternion.identity();
     const down = p.downT > 0;
+    if (this.blob) { const s = (this.goalie ? 4.2 : 3.0) * (this.fsc || 1); this.blob.position.set(p.x, 0.04, -p.y); this.blob.scale.set(down ? s * 1.9 : s, 1, down ? s * 1.3 : s); this.blob.rotation.y = d; }
     if (this.isRef) return this.poseRef(p, t, O, F, Lv, J);
     if (this.kit === 'polo') this.posePolo(p, t, O, F, Lv, J);
     else if (this.foot) this.poseFoot(down ? { ...p, spdN: 0, windT: 0, stride: 0 } : p, t, O, F, Lv, J);
