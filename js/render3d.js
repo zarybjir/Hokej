@@ -797,38 +797,10 @@ const G3 = {
       const tw = ag.measureText(txt).width; ag.save(); ag.translate(x0 + w / 2, 66); ag.scale(Math.min(1, (w - 20) / tw), 1); ag.fillText(txt, 0, 0); ag.restore();
     }
     for (let i = 0; i < 900; i++) { ag.fillStyle = `rgba(20,20,20,${0.1 + rnd() * 0.35})`; ag.beginPath(); ag.arc(rnd() * AW, 70 + rnd() * 55, 1 + rnd() * 3, 0, TAU); ag.fill(); }
-    // opotřebení mantinelu: spáry mezi panely, škrábance od holí (nejvíc v rozích a za brankami), žlutý pás u ledu s čmouhami
-    const posAt = (s) => { s = ((s % P) + P) % P; let i = 0; while (i < N - 1 && L.s[i + 1] < s) i++; return at(i); };
-    const [kc, kg] = mkCanvas(AW / 2, 32), kpf = AW / 2 / P;
-    const wearPaint = () => {
-      const r2 = mulberry32(11);
-      for (let s = 0; s < P; s += 8) { const x = (P - s) * ppf; ag.fillStyle = 'rgba(0,0,0,0.35)'; ag.fillRect(x, 0, 2, 128); ag.fillStyle = 'rgba(255,255,255,0.25)'; ag.fillRect(x + 2, 0, 1, 128); }
-      for (let i = 0; i < 2600; i++) {
-        const s = r2() * P, x = Math.abs(posAt(s)[0]), w = 0.25 + 1.2 * clamp((x - 55) / 30, 0, 1);
-        if (r2() * 1.45 > w) continue;
-        const px = (P - s) * ppf, py = 72 + r2() * 54, len = 4 + r2() * 26, a = (r2() - 0.5) * 0.5, lt = r2() < 0.7;
-        ag.strokeStyle = lt ? `rgba(255,255,255,${0.25 + r2() * 0.35})` : `rgba(15,15,15,${0.2 + r2() * 0.3})`; ag.lineWidth = 0.8 + r2();
-        ag.beginPath(); ag.moveTo(px, py); ag.lineTo(px + Math.cos(a) * len, py + Math.sin(a) * len); ag.stroke();
-      }
-    };
-    kg.fillStyle = '#e0b21a'; kg.fillRect(0, 0, AW / 2, 32);
-    { const r3 = mulberry32(13); for (let i = 0; i < 1800; i++) { const s = r3() * P, x = Math.abs(posAt(s)[0]); if (r3() * 1.4 > 0.3 + clamp((x - 55) / 30, 0, 1)) continue;
-      kg.fillStyle = `rgba(20,20,20,${0.15 + r3() * 0.4})`; kg.beginPath(); kg.ellipse((P - s) * kpf, 6 + r3() * 24, 1 + r3() * 4, 1 + r3() * 2, 0, 0, TAU); kg.fill(); } }
-    for (let s = 0; s < P; s += 8) { kg.fillStyle = 'rgba(0,0,0,0.3)'; kg.fillRect((P - s) * kpf, 0, 1, 32); }
-    const kickTex = canvasTex(kc, true, this.aniso);
-    wearPaint();
     const adTex = canvasTex(ac, true, this.aniso);
-    // čmouha po tvrdém nárazu puku (přibývají během zápasu): do žlutého pásu, nebo výš do reklamy u zvednutého puku
-    this.boardMark = (x, y, z, a) => {
-      let bi = 0, bd = 1e9; for (let i = 0; i < N; i++) { const d = (at(i)[0] - x) ** 2 + (at(i)[1] - y) ** 2; if (d < bd) { bd = d; bi = i; } }
-      const s = L.s[bi], al = clamp(a, 0.25, 0.8);
-      if (z < 0.75) { kg.fillStyle = `rgba(15,15,15,${al})`; kg.beginPath(); kg.ellipse((P - s) * kpf, 32 - (z + 0.15) / 0.75 * 32, 3 + a * 6, 1.5 + a * 2, 0, 0, TAU); kg.fill(); this.kickDirty = true; }
-      else if (z < 3.2) { ag.fillStyle = `rgba(15,15,15,${al})`; ag.beginPath(); ag.ellipse((P - s) * ppf, 128 - (z - 0.75) / 2.5 * 128, 5 + a * 9, 2 + a * 3, 0, 0, TAU); ag.fill(); this.adDirty = true; }
-    };
-    this.boardFlush = () => { if (this.adDirty) adTex.needsUpdate = true; if (this.kickDirty) kickTex.needsUpdate = true; this.adDirty = this.kickDirty = false; };
     // do volných polí mantinelu obrázkové reklamy smyšlených značek (gfx/ad1–4.jpg)
     const adI = { h: [1, 2, 3, 4].map((i) => 'gfx/ad' + i + '.jpg'), f: [1, 2, 3, 4, 5, 6, 7].map((i) => 'gfx/fb' + i + '.jpg') }, adC = {};
-    this.adPaint = () => { const L = adI[this.sportOn === 'football' ? 'f' : 'h']; adSlots.forEach((x0, j) => { const im = adC[L[j % L.length]]; if (im && im.complete && im.naturalWidth) ag.drawImage(im, x0, 14, 12 * ppf, 100); }); wearPaint(); adTex.needsUpdate = true; };   // fotbal má vlastní sadu
+    this.adPaint = () => { const L = adI[this.sportOn === 'football' ? 'f' : 'h']; adSlots.forEach((x0, j) => { const im = adC[L[j % L.length]]; if (im && im.complete && im.naturalWidth) ag.drawImage(im, x0, 14, 12 * ppf, 100); }); adTex.needsUpdate = true; };   // fotbal má vlastní sadu
     for (const s of adI.h.concat(adI.f)) { const im = adC[s] = new Image(); im.onload = this.adPaint; im.src = s; }
     const u = (i) => (P - L.s[i]) / P; // zevnitř čteno zleva doprava
     const wall = (z0, z1, off, mat, uvf) => {
@@ -836,7 +808,7 @@ const G3 = {
       const m = new THREE.Mesh(g, mat); this.scene.add(m); return m;
     };
     const ds = THREE.DoubleSide;
-    wall(0, 0.75, 0, new THREE.MeshStandardMaterial({ map: kickTex, roughness: 0.45, side: ds })).receiveShadow = true;
+    wall(0, 0.75, 0, new THREE.MeshStandardMaterial({ color: 0xe0b21a, roughness: 0.45, side: ds })).receiveShadow = true;
     wall(0.75, 3.25, 0, new THREE.MeshPhysicalMaterial({ map: adTex, roughness: 0.4, clearcoat: 0.5, clearcoatRoughness: 0.15, side: ds })).receiveShadow = true;
     const capMat = new THREE.MeshStandardMaterial({ color: 0x1b3c96, roughness: 0.35, side: ds });
     wall(3.25, 3.5, 0, capMat);
@@ -1663,8 +1635,6 @@ float wH(vec2 p) {
     }
     for (const m of this.modelMap.values()) if (!vis.has(m)) m.setVisible(false);
     this.pkNow = pk;
-    if (g && g.boardHits && this.boardMark) { const H = g.boardHits; while ((this.bhSeen || 0) < H.length) { const h = H[this.bhSeen++]; this.boardMark(h.x, h.y, h.z, h.a); } if ((this.bhT = (this.bhT || 0) + dt) > 0.3) { this.bhT = 0; this.boardFlush(); } }
-    if (g !== this.bhGame) { this.bhGame = g; this.bhSeen = g && g.boardHits ? g.boardHits.length : 0; }
     if (this.glassU) { const H = (g && g.gHits) || [], gt = g ? g.time : 0; this.glassU.value.forEach((v, i) => { const q = H[i]; if (q && gt - q.t < 1.6) v.set(q.x, q.y, gt - q.t, q.a); else v.w = 0; }); }
     this.puck.position.set(pk.x, (pk.z || 0) + 0.07, -pk.y);
     { const hz = pk.z || 0, hk = 1 + hz * 0.22, hs = this.sportOn === 'hockey' && !!g && !g.puck.held && g.state !== 'zamboni'; this.halo.visible = hs; this.halo.position.set(pk.x, 0.03, -pk.y); this.halo.scale.set(hk, 1, hk); this.halo.material.opacity = clamp(0.85 - hz * 0.05, 0.45, 0.85);
