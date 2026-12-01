@@ -796,11 +796,19 @@ const G3 = {
       ag.fillStyle = fg; ag.font = 'italic 900 70px "Arial Black","DejaVu Sans",sans-serif'; ag.textAlign = 'center'; ag.textBaseline = 'middle';
       const tw = ag.measureText(txt).width; ag.save(); ag.translate(x0 + w / 2, 66); ag.scale(Math.min(1, (w - 20) / tw), 1); ag.fillText(txt, 0, 0); ag.restore();
     }
-    for (let i = 0; i < 900; i++) { ag.fillStyle = `rgba(20,20,20,${0.1 + rnd() * 0.35})`; ag.beginPath(); ag.arc(rnd() * AW, 70 + rnd() * 55, 1 + rnd() * 3, 0, TAU); ag.fill(); }
+    // fotka opotřebeného mantinelu (gfx/boards.jpg, z Gemini): bílá část přes reklamy (násobení → škrábance a otisky puků i přes potisk),
+    // žlutá část jako spodní pás u ledu; opakuje se po 15 stopách (3 panely)
+    const [bc, bg2] = mkCanvas(AW, 128); bg2.drawImage(ac, 0, 0);   // čistý podklad s textovými reklamami (adPaint z něj vždy začne znovu)
+    const [kc, kg] = mkCanvas(AW / 2, 32); kg.fillStyle = '#e0b21a'; kg.fillRect(0, 0, AW / 2, 32);
+    const kickTex = canvasTex(kc, true, this.aniso), TILE = 15;
+    const bImg = new Image(); bImg.onload = () => { kg.clearRect(0, 0, AW / 2, 32); for (let x = 0; x < AW / 2; x += TILE * ppf / 2) kg.drawImage(bImg, 0, 542, 1600, 136, x, 0, TILE * ppf / 2 + 1, 32); kickTex.needsUpdate = true; this.adPaint(); };
+    bImg.src = 'gfx/boards.jpg';
     const adTex = canvasTex(ac, true, this.aniso);
     // do volných polí mantinelu obrázkové reklamy smyšlených značek (gfx/ad1–4.jpg)
     const adI = { h: [1, 2, 3, 4].map((i) => 'gfx/ad' + i + '.jpg'), f: [1, 2, 3, 4, 5, 6, 7].map((i) => 'gfx/fb' + i + '.jpg') }, adC = {};
-    this.adPaint = () => { const L = adI[this.sportOn === 'football' ? 'f' : 'h']; adSlots.forEach((x0, j) => { const im = adC[L[j % L.length]]; if (im && im.complete && im.naturalWidth) ag.drawImage(im, x0, 14, 12 * ppf, 100); }); adTex.needsUpdate = true; };   // fotbal má vlastní sadu
+    this.adPaint = () => { const L = adI[this.sportOn === 'football' ? 'f' : 'h']; ag.drawImage(bc, 0, 0); adSlots.forEach((x0, j) => { const im = adC[L[j % L.length]]; if (im && im.complete && im.naturalWidth) ag.drawImage(im, x0, 14, 12 * ppf, 100); });
+      if (bImg.complete && bImg.naturalWidth) { ag.globalCompositeOperation = 'multiply'; for (let x = 0; x < AW; x += TILE * ppf) ag.drawImage(bImg, 0, 0, 1600, 538, x, 0, TILE * ppf + 1, 128); ag.globalCompositeOperation = 'source-over'; }
+      adTex.needsUpdate = true; };   // fotbal má vlastní sadu
     for (const s of adI.h.concat(adI.f)) { const im = adC[s] = new Image(); im.onload = this.adPaint; im.src = s; }
     const u = (i) => (P - L.s[i]) / P; // zevnitř čteno zleva doprava
     const wall = (z0, z1, off, mat, uvf) => {
@@ -808,7 +816,7 @@ const G3 = {
       const m = new THREE.Mesh(g, mat); this.scene.add(m); return m;
     };
     const ds = THREE.DoubleSide;
-    wall(0, 0.75, 0, new THREE.MeshStandardMaterial({ color: 0xe0b21a, roughness: 0.45, side: ds })).receiveShadow = true;
+    wall(0, 0.75, 0, new THREE.MeshStandardMaterial({ map: kickTex, roughness: 0.45, side: ds })).receiveShadow = true;
     wall(0.75, 3.25, 0, new THREE.MeshPhysicalMaterial({ map: adTex, roughness: 0.4, clearcoat: 0.5, clearcoatRoughness: 0.15, side: ds })).receiveShadow = true;
     const capMat = new THREE.MeshStandardMaterial({ color: 0x1b3c96, roughness: 0.35, side: ds });
     wall(3.25, 3.5, 0, capMat);
