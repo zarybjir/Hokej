@@ -1548,9 +1548,11 @@ float wH(vec2 p) {
     fetch('models/props.glb').then((r) => (r.ok ? r.arrayBuffer() : Promise.reject(r.status))).then((buf) => new GLTFLoader().parse(buf, 'models/', (gl) => {
       gl.scene.updateMatrixWorld(true); const P = {};
       gl.scene.traverse((o) => { if (o.isMesh) { o.geometry.applyMatrix4(o.matrixWorld); o.material.metalness = 0; P[o.name] = o; } });
-      const use = (grp, src, keep) => { if (!grp || !src) return; grp.children.forEach((c) => { if (c !== keep) c.visible = false; }); const m = new THREE.Mesh(src.geometry, src.material); m.castShadow = true; grp.add(m); };
-      use(this.zamGrp, P.zam, this.zamBeacon); if (this.zamBeacon) this.zamBeacon.position.set(-1.6, 8.3, 0);   // majáček na střeše nového modelu
-      (this.nets || []).forEach((grp, i) => { const sN = i ? 1 : -1; use(grp, P.goal); const m = grp.children[grp.children.length - 1]; m.position.x = sN * RINK.GOAL_X; m.scale.x = sN; });
+            if (this.zamGrp && P.zam) {   // rolba z modelu (textura s pruhem); majáček z původní rolby na střechu
+        this.zamGrp.children.forEach((c) => { if (c !== this.zamBeacon) c.visible = false; });
+        const o = new THREE.Mesh(P.zam.geometry, P.zam.material); o.castShadow = true; this.zamGrp.add(o);
+        if (this.zamBeacon) this.zamBeacon.position.set(-1.6, 8.3, 0);
+      }
       if (P.catcher) { this.hgeo.kit_catcher = P.catcher.geometry; this.hgeo.kitM_catcher = P.catcher.material; }
       for (const k of ['gstick', 'pstick']) if (P[k + 'Dark']) { this.hgeo['kit_' + k] = P[k + 'Dark'].geometry; this.hgeo['kit_' + k + 'L'] = P[k + 'Light'] && P[k + 'Light'].geometry; }   // hokejka: černá (karbon) + bílá omotávka
       this.modelGame = null;

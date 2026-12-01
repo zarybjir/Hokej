@@ -3,8 +3,9 @@
   "version": "2.25",
   "date": "2026-12-01",
   "notes": [
-    "Nová branka se skutečnou sítí, nová rolba",
+    "Nová rolba",
     "Nové hokejky hráčů i brankářů",
-    "Brankář má novou lapačku a vyrážečku"
+    "Brankář má novou lapačku a vyrážečku",
+    "Menší modely, rychlejší načítání"
   ]
 }

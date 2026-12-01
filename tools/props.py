@@ -26,12 +26,44 @@ def load(name, file, tris, f):
     print('PROP', name, len(o.data.polygons), [round(min(v.co[i] for v in o.data.vertices), 2) for i in range(3)], [round(max(v.co[i] for v in o.data.vertices), 2) for i in range(3)])
     return o
 
+def by_color(name, file, f, parts):
+    # textura → barevné třídy ploch (parts: [(přípona, podmínka(r, g, b), počet trojúhelníků)]); každá třída zvlášť,
+    # síť se spojí ve švech a teprve pak zjednoduší → žádné roztrhané švy textury
+    import numpy as np
+    before = set(bpy.data.objects); bpy.ops.import_scene.gltf(filepath=os.path.join(SRC, file))
+    o = [x for x in bpy.data.objects if x not in before and x.type == 'MESH'][0]
+    for x in [x for x in bpy.data.objects if x not in before and x is not o]: bpy.data.objects.remove(x)
+    o.data.transform(o.matrix_world); o.parent = None; o.matrix_world = Matrix.Identity(4)
+    im = [n.image for mt in o.data.materials for n in mt.node_tree.nodes if n.type == 'TEX_IMAGE'][0]; W, H = im.size
+    px = np.empty(W * H * 4, dtype=np.float32); im.pixels.foreach_get(px); px = px.reshape(H, W, 4)
+    uv = np.empty(len(o.data.loops) * 2, dtype=np.float32); o.data.uv_layers.active.data.foreach_get('uv', uv); uv = uv.reshape(-1, 2)
+    cl = px[np.clip((uv[:, 1] * H).astype(int), 0, H - 1), np.clip((uv[:, 0] * W).astype(int), 0, W - 1), :3]
+    fc = [cl[p.loop_start:p.loop_start + p.loop_total].mean(0) for p in o.data.polygons]
+    vs = [v.co for v in o.data.vertices]; mn = Vector([min(v[i] for v in vs) for i in range(3)]); mx = Vector([max(v[i] for v in vs) for i in range(3)])
+    for v in o.data.vertices: g = f(v.co, mn, mx); v.co = Vector((g[0], -g[2], g[1]))
+    while o.data.uv_layers: o.data.uv_layers.remove(o.data.uv_layers[0])
+    o.data.materials.clear(); taken = [False] * len(fc)
+    for suf, cond, tris in parts:
+        want = [not taken[i] and cond(*fc[i]) for i in range(len(fc))]
+        for i, w in enumerate(want): taken[i] = taken[i] or w
+        if suf is None: continue
+        c = o.copy(); c.data = o.data.copy(); c.name = c.data.name = name + suf; bpy.context.scene.collection.objects.link(c)
+        bm = bmesh.new(); bm.from_mesh(c.data); bm.faces.ensure_lookup_table()
+        bmesh.ops.delete(bm, geom=[fa for fa in bm.faces if not want[fa.index]], context='FACES')
+        bmesh.ops.remove_doubles(bm, verts=bm.verts, dist=0.003); bm.to_mesh(c.data); bm.free()
+        bpy.context.view_layer.objects.active = c
+        if len(c.data.polygons) > tris:
+            m = c.modifiers.new('d', 'DECIMATE'); m.ratio = tris / len(c.data.polygons); bpy.ops.object.modifier_apply(modifier='d')
+        for p in c.data.polygons: p.use_smooth = True
+        print('PROP', c.name, len(c.data.polygons))
+    bpy.data.objects.remove(o)
+
 # rolba: zdroj má délku podél x (sedadlo a kondicionér na −x = vzadu), šířku podél y, výšku z → 19 × 7,6 × 8 stop
-load('zam', 'zam.glb', 9000, lambda c, mn, mx: (c.x * 19 / (mx.x - mn.x), (c.z - mn.z) * 8 / (mx.z - mn.z), -c.y * 7.6 / (mx.y - mn.y)))
-# branka: ústí ke −y zdroje, hloubka do +y, šířka podél x, výška z → šířka 6,24 (tyče ±3), výška 4,1, hloubka 3,45 stopy
-load('goal', 'goal.glb', 12000, lambda c, mn, mx: ((c.y - mn.y) * 3.45 / (mx.y - mn.y), (c.z - mn.z) * 4.1 / (mx.z - mn.z), c.x * 6.24 / (mx.x - mn.x)))
+# rolba: zdroj je remesh z Meshy (6000 trojúhelníků, textura přepočítaná na novou síť) → tady už se nezjednodušuje
+load('zam', 'zam.glb', 99999, lambda c, mn, mx: (c.x * 19 / (mx.x - mn.x), (c.z - mn.z) * 8 / (mx.z - mn.z), -c.y * 7.6 / (mx.y - mn.y)))
+# branka zůstává postavená kódem (G3.buildNets): síť z modelu se zjednodušením rozpadá na střepy
 # lapačka (levá ruka v klidové póze: ruka míří do +x): kapsa ke −y zdroje → dopředu (+z), prsty (z zdroje) → +x, výška 38 cm
-load('catcher', 'catch.glb', 5000, lambda c, mn, mx: ((c.z - (mn.z + mx.z) / 2) * 0.38 / (mx.z - mn.z), -(c.x - (mn.x + mx.x) / 2) * 0.38 / (mx.z - mn.z), -(c.y - (mn.y + mx.y) / 2) * 0.38 / (mx.z - mn.z)))
+load('catcher', 'catch.glb', 2000, lambda c, mn, mx: ((c.z - (mn.z + mx.z) / 2) * 0.38 / (mx.z - mn.z), -(c.x - (mn.x + mx.x) / 2) * 0.38 / (mx.z - mn.z), -(c.y - (mn.y + mx.y) / 2) * 0.38 / (mx.z - mn.z)))
 # hokejky: zdroj leží v rovině x–z (knoflík vlevo nahoře, čepel vpravo dole, tloušťka podél y).
 # Výstup: pata čepele v počátku, násada podél +y až ke knoflíku v y = 5 stop, špička čepele směrem +z, plocha čepele kolmo na x.
 # Hra násadu natáhne mezi patu a ruku (osa y), čepel zůstane ve skutečné velikosti.
@@ -70,6 +102,6 @@ def stick(name, file, tris):
 stick('gstick', 'gstick.glb', 1500)
 stick('pstick', 'pstick.glb', 1200)
 for im in bpy.data.images:
-    if im.size[0] > 512: im.scale(1024, 1024) if im.name.startswith('zam') else im.scale(512, 512)
+    if im.size[0] > 512: im.scale(512, 512) if im.name.startswith(('zam', 'goal')) else im.scale(256, 256)
 for o in bpy.data.objects: o.select_set(o.type == 'MESH')
 bpy.ops.export_scene.gltf(filepath=A[0], export_format='GLB', use_selection=True, export_materials='EXPORT', export_normals=True, export_texcoords=True, export_apply=True, export_image_format='JPEG')
