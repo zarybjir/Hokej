@@ -580,7 +580,9 @@ class HModel {
     let fa, fb, f;   // dva snímky a míra prolnutí
     if (rem > gd) { const x = clamp(e / fd, 0, 1) * (nf - 1); if (x < nf - 1) { fa = Math.floor(x); fb = fa + 1; f = x - fa; } else { fa = nf - 1; fb = nf + gs; f = sm((e - fd) / Math.max(0.2, T - gd - fd)); } }   // ležení: prolnutí do první polohy vstávání
     else { const x = gs + (1 - rem / gd) * (nu - 1 - gs), i = Math.min(nu - 2, Math.floor(x)); fa = nf + i; fb = fa + 1; f = x - i; }
-    const w = sm(e / 0.1) * sm(rem / 0.08);
+    let w = sm(e / 0.1) * sm(rem / 0.08);
+    // pád na záda: nahrávka uklouznutí převrací tělo nohama vzhůru → místo ní se hráč plynule svalí rovnou do polohy vleže na zádech
+    if (fl.k === 'B' && rem > gd) { fa = fb = nf + gs; f = 0; w = sm(e / fd) * sm(rem / 0.08); }
     for (const [bn, a] of Object.entries(D.bones)) {
       const b = this.ue[bn]; if (!b) continue;
       _hq3.fromArray(a, fa * 4); _hq4.fromArray(a, fb * 4); _hq3.slerp(_hq4, f); b.quaternion.slerp(_hq3, w);

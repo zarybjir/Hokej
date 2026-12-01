@@ -79,6 +79,8 @@ počítač jako domácí pošle proti tvé 1. formaci svou nejlepší.
 (★ ostrostřelec, tvůrce hry, silák, rychlík, zeď). Forma (▲▼) mění výkon o ±2 %; v kariéře ji
 zvedají body v zápasech.
 
+**Vyloučení:** vyloučený hráč dojede k dvířkům trestné lavice a po odpykání trestu sám vyjede zpět na led.
+
 **Strkanice:** po odpískání (hlavně po zakrytém puku a po faulu) se občas dva až čtyři soupeři u puku chytnou za dresy a pár vteřin se přetlačují (pohyb horní poloviny těla je z nahrávky přetahování dvou lidí, CMU 22_17), než dojde na vhazování.
 
 Při tvrdém nárazu hráče nebo puku do mantinelu se plexisklo v místě zásahu rozkmitá. Vypíchnutí (B) hráč dělá jednou rukou s nataženou holí.

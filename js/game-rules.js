@@ -99,6 +99,12 @@ gameMixin(class {
     // hráč na roli se vrací z trestné lavice
     const box = this.boxPos(t), out = this.outRoles(t);
     const L = t.change ? t.change.to : t.line;
+    // vyloučený hráč sám vyjede dvířky zpátky na led (když je jeho místo v sestavě volné)
+    if (!p.injured && !t.skaters.some((q) => q.role === p.role)) {
+      t.skaters.push(p);
+      Object.assign(p, { y: -RINK.HW + 1.5, vx: 0, vy: 12, dir: Math.PI / 2, downT: 0, checkT: 0, pokeA: 0, winding: false, windT: 0,
+        dekeT: 0, recoverT: 0, inX: 0, inY: 0, turbo: false, oneTimerQ: false, pickCD: 0, faceDir: null, ctrl: -1, onIce: true, goBench: false });
+    }
     for (const nw of this.lineup(t, L)) {
       if (t.skaters.some((q) => q.role === nw.role) || nw.onIce) continue;
       t.skaters.push(nw);

@@ -397,6 +397,19 @@ test('pády z motion capture: models/falls.json má celé snímky pro pád i vst
   }
 });
 
+test('vyloučení: hráč jede na lavici dvířky a po trestu se na led vrátí on sám', (G) => {
+  const g = new G.Game({ home: 0, away: 1 }); g.silent = false; while (g.state !== 'play') g.update(1 / 60); g.silent = true;
+  const t = g.teams[0], p = t.skaters.find((q) => !q.isGoalie); p.x = 20; p.y = 10;
+  g.assess({ player: p, team: t, type: 'hook' });
+  const pn = g.penalties[0]; ok(pn && pn.player === p, 'trest se nezapsal');
+  g.silent = false; let through = false;
+  for (let i = 0; i < 200; i++) { g.update(1 / 60); if (Math.abs(p.y) > G.RINK.HW - 0.5 && Math.abs(p.x - pn.bx) > 1.5) through = true; }
+  g.silent = true; ok(!through, 'hráč jel přes mantinel mimo dvířka');
+  ok(Math.abs(p.x - pn.bx) < 0.1 && Math.abs(p.y - pn.by) < 0.1, 'hráč nedojel na lavici');
+  g.endPenalty(pn, true); ok(t.skaters.includes(p) && p.onIce && !p.inBox, 'na led se nevrátil vyloučený hráč');
+  ok(t.skaters.filter((q) => q.role === p.role).length === 1, 'na stejném postu jsou dva hráči');
+});
+
 test('kariéra: dvě sezóny s draftem a smlouvami', (G) => {
   const C = G.Career; C.newCareer(4); const c = C.c;
   for (let s = 0; s < 2; s++) {

@@ -178,8 +178,11 @@ class Game {
     if (this.banner) { this.banner.t += dt; if (this.banner.t > this.banner.dur) this.banner = null; }
     // vyloučený hráč odjíždí z místa faulu na trestnou lavici (nezmizí naráz)
     for (const pn of this.penalties) if (pn.wt != null && pn.wt < 2.8 && !this.silent) {
-      pn.wt += dt; const u = clamp(pn.wt / 2.8, 0, 1), e = u * u * (3 - 2 * u), p = pn.player, D = Math.hypot(pn.bx - pn.fx, pn.by - pn.fy);
-      p.x = lerp(pn.fx, pn.bx, e); p.y = lerp(pn.fy, pn.by, e); p.spdN = D * 6 * u * (1 - u) / 2.8; p.stride += dt * p.spdN * 0.3; p.dir = u < 0.97 ? Math.atan2(pn.by - pn.fy, pn.bx - pn.fx) : Math.PI / 2;
+      // nejdřív po ledě k dvířkům trestné lavice, pak dvířky dovnitř (ne přes mantinel)
+      pn.wt += dt; const u = clamp(pn.wt / 2.8, 0, 1), p = pn.player, dy = -RINK.HW + 2;
+      const [ax, ay, cx, cy, v] = u < 0.8 ? [pn.fx, pn.fy, pn.bx, dy, u / 0.8] : [pn.bx, dy, pn.bx, pn.by, (u - 0.8) / 0.2];
+      const e = v * v * (3 - 2 * v), D = Math.hypot(cx - ax, cy - ay), T = u < 0.8 ? 2.24 : 0.56;
+      p.x = lerp(ax, cx, e); p.y = lerp(ay, cy, e); p.spdN = D * 6 * v * (1 - v) / T; p.stride += dt * p.spdN * 0.3; p.dir = u < 0.97 && D > 0.3 ? Math.atan2(cy - ay, cx - ax) : Math.PI / 2;
     }
     if (this.lower) { this.lower.t += dt; if (this.lower.t > this.lower.dur) this.lower = null; }
     if (this.tv) { this.tv.t += dt; if (this.tv.t > this.tv.dur || this.state === 'play' && this.tv.t > 1.5) this.tv = null; }
