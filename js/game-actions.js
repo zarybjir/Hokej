@@ -268,7 +268,7 @@ gameMixin(class {
       + (a.hip ? 4 + Math.hypot(b.vx, b.vy) * 0.25 : 0) + (a.trait === 'E' ? 3 : 0);
     if (a.hip && force > 16) this.pop('BOKEM!', b.x, b.y, '#ff9a5a');
     a.checkT = 0; a.checkHit = true;
-    if (force < 13 * Math.sqrt(b.mass)) {
+    if (force < 18 * Math.sqrt(b.mass)) {
       this.sfx('board', 0.3);
       if (mr < 0.88) { const k = (1 - mr) * 10; a.vx -= nx * k; a.vy -= ny * k; if (mr < 0.8 && sp > 18) this.pop('ODRAZIL SE', a.x, a.y, '#cfd8ea'); }
       return;
@@ -282,15 +282,18 @@ gameMixin(class {
     else if (late && Math.random() < 0.55) this.foul(a, b, 'interf');
     else if (force > 36 && Math.random() < 0.25) this.foul(a, b, 'rough');
     // těžší hráč náraz lehčího často ustojí (jen ho to odsune)
-    const stay = clamp((1 / mr - 1.04) * 1.4 + (force < 24 ? 0.05 : -0.15), 0, 0.4);
-    if (Math.random() < stay) {
-      b.vx += nx * force * 0.25 / b.mass; b.vy += ny * force * 0.25 / b.mass; a.vx -= nx * 6; a.vy -= ny * 6;
-      this.sfx('hit', 0.4); this.pop('USTÁL TO', b.x, b.y, '#cfd8ea'); this.feel(b, 0.45, 160); this.feel(a, 0.35, 140);
+    // k zemi jde jen po opravdu tvrdém nárazu; střední náraz hráče rozhodí (puk mu vyletí jen někdy), těžší hráč ho častěji ustojí
+    const fn = force / Math.sqrt(b.mass), stay = clamp((1 / mr - 1.04) * 1.4 + (fn < 40 ? 0.1 : -0.1), 0, 0.45);
+    if (fn < 34 || Math.random() < stay) {
+      b.vx += nx * force * 0.3 / b.mass; b.vy += ny * force * 0.3 / b.mass; a.vx -= nx * 5; a.vy -= ny * 5;
+      b.winding = false; b.windT = 0; a.team.hits++; a.stats.h++;
+      if (this.puck.owner === b && Math.random() < clamp((fn - 18) / 30, 0.15, 0.6)) this.loosePuck(b, b.vx * 0.6 + rand(-5, 5), b.vy * 0.6 + rand(-5, 5));
+      this.sfx('hit', clamp(force / 40, 0.3, 0.7)); this.pop('USTÁL TO', b.x, b.y, '#cfd8ea'); this.feel(b, 0.45, 160); this.feel(a, 0.35, 140);
       return;
     }
-    b.downT = 0.9 + Math.min(1.2, force * 0.035 * Math.sqrt(mr)); b.lie = Math.atan2(ny, nx) + rand(-0.5, 0.5);
+    b.downT = 0.7 + Math.min(0.8, force * 0.022 * Math.sqrt(mr)); b.lie = Math.atan2(ny, nx) + rand(-0.5, 0.5);
     b.winding = false; b.windT = 0;
-    b.vx += nx * force * 0.45 / Math.sqrt(b.mass); b.vy += ny * force * 0.45 / Math.sqrt(b.mass);
+    b.vx += nx * force * 0.35 / Math.sqrt(b.mass); b.vy += ny * force * 0.35 / Math.sqrt(b.mass);
     a.team.hits++; a.stats.h++;
     if (force > 24) { this.addMom(a.team, 0.12); b.team.angryT = this.time + 25; this.hl = { t: this.time, what: 'TVRDÝ HIT' }; }
     this.feel(b, clamp(force / 30, 0.4, 1), 260); this.feel(a, clamp(force / 45, 0.25, 0.7), 180);

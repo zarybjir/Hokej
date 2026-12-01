@@ -51,6 +51,14 @@ test('počítač: při úniku nebo přečíslení unavený útok nestřídá a p
   g.dump = d; ok(dumps === 0, 'při úniku puk nahodil ' + dumps + '×');
   setup(true); ok(!g.rushOn(p), 'obránci před hráčem, a přesto „únik“'); g.teamThink(t); ok(t.change, 'bez úniku se unavená formace střídá');
 });
+test('bodyčeky: k zemi pošle jen tvrdý náraz, ostatní hráč ustojí nebo ho jen odstrčí', (G) => {
+  let n = 0, down = 0, lie = 0; const h = G.Game.prototype.hit;
+  G.Game.prototype.hit = function (a, b, ...r) { n++; const d0 = b.downT; h.call(this, a, b, ...r); if (b.downT > d0 + 0.3) { down++; lie += b.downT; } };
+  try { for (let i = 0; i < 3; i++) playGame(G, { home: i * 2, away: i * 2 + 1, periodLen: 300 }); } finally { G.Game.prototype.hit = h; }
+  ok(n > 10, 'málo bodyčeků: ' + n);
+  between(down / n, 0.15, 0.65, 'podíl bodyčeků, po kterých hráč spadne');
+  ok(lie / Math.max(1, down) < 1.7, 'sražený hráč leží moc dlouho: ' + (lie / down).toFixed(2) + ' s');
+});
 test('prodloužení 3 na 3: nejvýš 4 hráči v poli', (G) => {
   const ep = G.Game.prototype.endPeriod; G.Game.prototype.endPeriod = function () { if (this.period === 3) this.teams[1].score = this.teams[0].score; return ep.call(this); };
   let max = 0, ot = 0;

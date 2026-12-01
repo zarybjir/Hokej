@@ -49,7 +49,8 @@ Normální 0,14 s, Lehká 0,20 s, Dětská 0,32 s); klička je zmate na další 
 tím širší), proti směru jízdy hráč brzdí smykem, z místa se rozjíždí přímo; obratnější hráč (rychlost
 a přesnost) brzdí, zrychluje a zatáčí o kousek lépe. Hráči se dostanou do skutečného kontaktu
 (rameno na rameno); srážky a bodyčeky jsou cítit — **vibrace ovladače** (Nastavení → Zvuk) a lehký
-**otřes obrazu** (Nastavení → Obraz), obojí jde vypnout.
+**otřes obrazu** (Nastavení → Obraz), obojí jde vypnout. K zemi pošle soupeře jen tvrdý bodyček, po slabším ho jen odstrčíš
+(a někdy mu vyrazíš puk), těžší hráč náraz často ustojí.
 
 **Taktika formací:** v pauze (START → *Taktika formací*) nastavíš každé lajně taktiku a platí hned:
 *obranná* (útočníci se vracejí, nenapadá se hluboko, víc blokovaných střel, šetří síly – méně gólů na obou
