@@ -950,16 +950,17 @@ const G3 = {
       Object.assign(sh.uniforms, this.cheerU);
       sh.vertexShader = 'uniform float uCheer; uniform float uCT;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n  float ch = fract(instanceMatrix[3].x * 0.37 + instanceMatrix[3].z * 0.61); transformed.y += uCheer * (0.45 + 0.75 * abs(sin(uCT * (7.0 + ch * 5.0) + ch * 40.0))) * step(0.25, ch);');
     };
-    // diváci jako ploché postavy z atlasu gfx/fans.png (8×2), natočené do hlediště; šedé oblečení se barví barvou sedadla (dresy fanoušků)
+    // diváci jako ploché postavy z atlasu gfx/fans.png (8×4 fotky: 1. řádek ruce nahoře, 2. tleskají, 3. sedí, 4. šály); bílé dresy se barví barvou sedadla.
+    // V klidu sedí a tleskají, při gólu (uCheer) se přepnou na ruce nahoře a šály.
     const fanTex = new THREE.TextureLoader().load('gfx/fans.png'); fanTex.colorSpace = THREE.SRGBColorSpace; fanTex.anisotropy = this.aniso;
     Object.assign(this.bodyMat, { map: fanTex, alphaTest: 0.5, side: THREE.DoubleSide });
     const ob = this.bodyMat.onBeforeCompile;
     this.bodyMat.onBeforeCompile = (sh) => {
       ob(sh);
-      sh.vertexShader = 'attribute float aCell;\n' + sh.vertexShader.replace('#include <uv_vertex>', '#include <uv_vertex>\n  vMapUv = vec2((mod(aCell, 8.0) + uv.x) / 8.0, (1.0 - floor(aCell / 8.0) + uv.y) / 2.0);');
-      sh.fragmentShader = sh.fragmentShader.replace('#include <color_fragment>', '{ float mx = max(diffuseColor.r, max(diffuseColor.g, diffuseColor.b)), mn = min(diffuseColor.r, min(diffuseColor.g, diffuseColor.b));\n  float gk = step(mx - mn, 0.07) * smoothstep(0.28, 0.4, mx) * (1.0 - smoothstep(0.74, 0.86, mx)); diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * vColor.rgb * 2.1, gk); }');
+      sh.vertexShader = 'attribute float aCell;\n' + sh.vertexShader.replace('#include <uv_vertex>', '#include <uv_vertex>\n  float row = floor(aCell / 8.0); if (uCheer > 0.3 && fract(aCell * 0.618) < 0.75) row = row > 1.5 ? 3.0 : 0.0;\n  vMapUv = vec2((mod(aCell, 8.0) + uv.x) / 8.0, (3.0 - row + uv.y) / 4.0);');
+      sh.fragmentShader = sh.fragmentShader.replace('#include <color_fragment>', '{ float mx = max(diffuseColor.r, max(diffuseColor.g, diffuseColor.b)), mn = min(diffuseColor.r, min(diffuseColor.g, diffuseColor.b));\n  float gk = step(mx - mn, 0.05) * smoothstep(0.62, 0.8, mx); diffuseColor.rgb = mix(diffuseColor.rgb, vColor.rgb * (0.25 + 0.8 * mx), gk); }');
     };
-    const fg = new THREE.PlaneGeometry(1.8, 2.7); fg.setAttribute('aCell', new THREE.InstancedBufferAttribute(new Float32Array(seats.map(() => Math.floor(rnd() * 16))), 1));
+    const fg = new THREE.PlaneGeometry(2.4, 2.7); fg.setAttribute('aCell', new THREE.InstancedBufferAttribute(new Float32Array(seats.map(() => 8 + Math.floor(rnd() * 16))), 1));   // v klidu řádky 2–3
     this.bodies = new THREE.InstancedMesh(fg, this.bodyMat, seats.length);
     this.heads = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(0.37, 0), this.headMat, seats.length);
     const col = new THREE.Color();
