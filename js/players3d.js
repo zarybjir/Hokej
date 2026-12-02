@@ -709,7 +709,8 @@ class HModel {
     // nohy: střídavé odrazy do stran
     const sw = Math.sin(ph) * spd * clamp(pw, 0.2, 1.1), cw = Math.cos(ph);
     // odraz do strany a dozadu, návrat pod tělo; v zatáčce vnější brusle překračuje vnitřní
-    let latL = 0.46 + 1.0 * Math.max(0, -sw) + 0.22 * ready + 0.15 * take, latR = -0.46 - 1.0 * Math.max(0, sw) - 0.22 * ready - 0.15 * take;
+    const puL = Math.max(0, -sw), puR = Math.max(0, sw);   // odraz levou / pravou: noha se šikmo do strany a dozadu skoro napne, opěrná zůstává pokrčená pod tělem
+    let latL = 0.42 + 1.7 * puL + 0.22 * ready + 0.15 * take, latR = -0.42 - 1.7 * puR - 0.22 * ready - 0.15 * take;
     if (cross > 0) {
       const outerUp = Math.max(0, ts > 0 ? sw : -sw), innerPush = Math.max(0, ts > 0 ? -sw : sw);
       if (ts > 0) { latR = lerp(latR, 0.55 * outerUp - 0.3, cross); latL = lerp(latL, 0.35 - 0.9 * innerPush, cross); }
@@ -718,7 +719,7 @@ class HModel {
     // jízda vzad: brusle kreslí střídavé obloučky do stran bez zvedání; brzdění: obě brusle napříč před tělem
     const fw = 1 - 0.85 * back, lift = 0.18 * spd * clamp(pw, 0.2, 1) * (1 - back) * (1 - br);
     if (back > 0) { latL += 0.35 * back * Math.max(0, cw) * spd; latR -= 0.35 * back * Math.max(0, -cw) * spd; }
-    const fL = J(0.15 + 0.45 * sw * fw, latL, Math.max(0, cw) * lift), fR = J(0.15 - 0.45 * sw * fw, latR, Math.max(0, -cw) * lift);   // odrazová noha jde ven a dozadu, zvedá se až při návratu dopředu
+    const fL = J(0.2 - 0.85 * puL * fw, latL, puL * Math.max(0, cw) * 2 * lift), fR = J(0.2 - 0.85 * puR * fw, latR, puR * Math.max(0, -cw) * 2 * lift);   // zvedá se jen vracející se odrazová noha, nízko
     if (br > 0) { fL.lerp(J(0.75 + 0.25 * bs, 0.5 + 0.1 * bs, 0), br); fR.lerp(J(0.75 - 0.25 * bs, -0.5 + 0.1 * bs, 0), br); }
     if (weave) { fL.addScaledVector(Lv, weave * this.fsc); fR.addScaledVector(Lv, weave * this.fsc); }
     const Fw = wYaw ? F.clone().applyAxisAngle(UPV, wYaw) : F, poleL = Fw.clone().addScaledVector(Lv, 0.25), poleR = Fw.clone().addScaledVector(Lv, -0.25);
