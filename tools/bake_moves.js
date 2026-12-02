@@ -178,12 +178,12 @@ if (process.argv[3] === 'falls') (async () => {
   console.log('models/falls.json', fs.statSync(path.join(__dirname, '..', 'models', 'falls.json')).size, 'B');
 })();
 
-// ---------- švihy (střela, přihrávka): křivky trupu z klipů Uthana (models/moves.json → shot, pass) ----------
+// ---------- švihy (střela, přihrávka, bodyček, smyk): křivky trupu z klipů Uthana (models/moves.json → shot, pass) ----------
 // Použití: node tools/bake_moves.js <složka s uthana-shot.glb a uthana-pass.glb> swing
 // Ukládá natočení boků (hy), přetočení ramen proti bokům (tw), předklon (ln) a výšku pánve (pz) v 32 vzorcích;
 // uw = vrchol nápřahu, ui = úder (ruka nejníž), s = znaménko, aby dohmat mířil vždy kladně (hra ho otočí podle držení hole).
 if (process.argv[3] === 'swing') (async () => {
-  const SW = { shot: ['uthana-shot', 0.4, 3.4, 1.6, 2.1, -1], pass: ['uthana-pass', 0.4, 2.6, 0.8, 1.0, 1] };
+  const SW = { shot: ['uthana-shot', 0.4, 3.4, 1.6, 2.1, -1], pass: ['uthana-pass', 0.4, 2.6, 0.8, 1.0, 1], check: ['uthana-check', 0.8, 2.6, 1.3, 1.8, 1], stop: ['uthana-stop', 0.6, 2.0, 1.0, 1.5, -1] };   // bodyček: uw = podřep, ui = výbuch; smyk: ui = držení
   const b = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
   const p = await b.newPage(); await p.goto('http://127.0.0.1:47098/index.html?mute=1', { waitUntil: 'domcontentloaded', timeout: 120000 });
   await p.waitForFunction(() => window.GLTFLoader && window.THREE, null, { timeout: 120000 });
@@ -206,7 +206,7 @@ if (process.argv[3] === 'swing') (async () => {
     }, [fs.readFileSync(path.join(dir, id + '.glb')).toString('base64'), a, e]);
     const r3 = (x) => Math.round(x * 1000) / 1000;
     res[name] = { n: 32, uw: r3((tw - a) / (e - a)), ui: r3((ti - a) / (e - a)) };
-    for (const k of ['hy', 'tw', 'ln', 'pz']) res[name][k] = c[k].map((v) => r3(k === 'pz' ? v : v * s));
+    for (const k of ['hy', 'tw', 'ln', 'pz']) res[name][k] = c[k].map((v) => r3(k === 'pz' || k === 'ln' ? v : v * s));   // předklon se neotáčí
     console.log(name, JSON.stringify({ uw: res[name].uw, ui: res[name].ui, hyMin: Math.min(...res[name].hy), hyMax: Math.max(...res[name].hy) }));
   }
   await b.close();

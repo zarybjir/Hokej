@@ -659,15 +659,19 @@ class HModel {
       if (wind > 0) { swK = K1; swU = K1.uw * clamp(wind, 0, 1); swW = clamp(wind * 3, 0, 1); swA = 0.35 + 0.65 * clamp(wind, 0, 1); }
       else if (p.shotFT > 0) { const e = clamp(1 - p.shotFT / sd, 0, 1); swK = K1; swU = e < 0.15 ? lerp(K1.uw, K1.ui, e / 0.15) : lerp(K1.ui, 1, (e - 0.15) / 0.85); swW = clamp(p.shotFT / (sd * 0.35), 0, 1); swA = p.shotSlap ? 1 : 0.55; }
       else if (p.passFT > 0) { const e = clamp(1 - p.passFT / 0.25, 0, 1); swK = SWm.pass; swU = lerp(swK.ui, swK.ui + 0.3, e); swW = Math.sin(e * Math.PI) ** 0.5; swA = 0.4; }
+      // bodyček: podřep a výbuch ramenem do soupeře (moves.json → check); smyk: boky napříč, hluboký podřep a záklon (→ stop)
+      else if (cu >= 0 && SWm.check) { const K2 = SWm.check, c = clamp(cu, 0, 1); swK = K2; swU = c < 0.4 ? lerp(0.1, K2.uw, c / 0.4) : lerp(K2.uw, K2.ui + 0.15, (c - 0.4) / 0.6); swW = Math.sin(c * Math.PI) ** 0.5; swA = 0.7; }
+      else if (br > 0.05 && SWm.stop) { swK = SWm.stop; swU = lerp(swK.uw, swK.ui, br); swW = br; swA = 0.6; }
     }
-    const swV = (k) => (swK ? this.mv(swK, k, swU)[0] : k === 'pz' ? 1 : 0), swF = swW * swA, swS = p.hand;
+    const swV = (k) => (swK ? this.mv(swK, k, swU)[0] : k === 'pz' ? 1 : 0), swF = swW * swA, swS = swK && swK === (SWm && SWm.stop) ? bs : p.hand;
+    const swChk = swK && swK === SWm.check ? swW : 0, swStop = swK && swK === SWm.stop ? swF : 0;
     const drop = (swK ? (1 - swV('pz')) * 3 * swF : 0) + (down ? 0.05 : 0.45 * cLoad - 0.2 * cHit + 0.32 + 0.5 * spd * (0.75 + 0.3 * pw) + 0.4 * wind + 0.25 * ready + 0.25 * take + breathe + 0.3 * br + 0.12 * back);
     this.root.position.set(O.x, 0.15 - drop, O.z);
     this.root.updateMatrixWorld(true);
     // trup: předklon, kolébání do stran při odrazu
     const cs = this.cs, cw0 = cs ? cs.w : 0;
     rotAxis(B.Hips, Lv, (down ? 0.05 : (0.38 + 0.32 * spd * (0.6 + 0.5 * pw) + 0.15 * wind + 0.18 * ready + 0.22 * take) * (1 - 0.75 * br) * (1 - 0.45 * back) - 0.12 * br) * (1 - 0.55 * cw0) * (p.scrum ? 0.45 : 1));
-    rotAxis(B.Hips, UPV, Math.sin(ph) * 0.14 * spd * pw + bs * br * 0.55);   // při brzdění se boky stočí napříč jízdě
+    rotAxis(B.Hips, UPV, Math.sin(ph) * 0.14 * spd * pw + bs * br * 0.55 * (1 - swStop));   // při brzdění se boky stočí napříč jízdě
     if (br > 0) rotAxis(B.Hips, F, -bs * br * 0.3);
     if (swF > 0) rotAxis(B.Hips, UPV, swS * swV('hy') * swF);
     const turn = down ? 0 : this.turn, cross = clamp(Math.abs(turn) * spd / 2.2, 0, 1), ts = Math.sign(turn);
@@ -676,8 +680,8 @@ class HModel {
     const lean = down ? 0.1 : (0.3 + 0.35 * spd * (0.55 + 0.55 * pw)) * (1 - 0.6 * br) * (1 - 0.4 * back) + 0.15 * wind + 0.2 * ready + 0.3 * take - 0.25 * swipe + 0.35 * chk + 0.16 * tired - (p.scrum ? 0.18 : 0);
     if (p.stagT > 0 && !down) rotAxis(B.Hips, F, Math.sin(p.stagT * 22) * 0.16 * (p.stagT / 0.4));   // zapotácení po srážce
     if (p.battleT > 0 && !down && p.battleDir != null) { const rel = angDiff(p.dir, p.battleDir), k = Math.min(1, p.battleT / 0.1); rotAxis(B.Hips, UPV, clamp(rel, -1.1, 1.1) * 0.7 * k); rotAxis(B.Hips, Lv, (0.3 + Math.sin(t * 13 + this.phase) * 0.07) * k); }   // souboj: rameno do soupeře, tlačí se a cuká
-    if (chk > 0) rotAxis(B.Spine1, UPV, (p.hip ? 0.9 : 0.5) * p.hand * chk);
-    if (cLoad + cHit > 0) { rotAxis(B.Spine1, UPV, 0.35 * p.hand * cLoad); rotAxis(B.Spine1, F, -0.3 * p.hand * cHit); rotAxis(B.Head, Lv, 0.25 * cHit); }   // nápřah ramenem, pak náklon do soupeře a hlava dolů
+    if (chk > 0) rotAxis(B.Spine1, UPV, (p.hip ? 0.9 : 0.5) * p.hand * chk * (1 - swChk));
+    if (cLoad + cHit > 0) { rotAxis(B.Spine1, UPV, 0.35 * p.hand * cLoad * (1 - swChk)); rotAxis(B.Spine1, F, -0.3 * p.hand * cHit); rotAxis(B.Head, Lv, 0.25 * cHit); }   // nápřah ramenem, pak náklon do soupeře a hlava dolů
     if (cs) this.applyClip(cs.clip, cs.frac, cs.w);
     for (const b of [B.Spine, B.Spine1, B.Spine2]) rotAxis(b, Lv, (lean + swV('ln') * swF) / 3 * (1 - cw0));
     rotAxis(B.Spine1, UPV, -Math.sin(ph) * 0.12 * spd + p.hand * wind * 0.35 * (1 - swW) + p.hand * swipe * 0.5);
