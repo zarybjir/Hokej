@@ -627,7 +627,8 @@ class HModel {
     const B = this.b, spd = Math.min(1, (p.spdN || 0) / 26), wind = p.windT || 0, poke = p.pokeA || 0;
     // takt kroků: vlastní rytmus (asi 1 cyklus levá + pravá za sekundu, ve sprintu rychleji), ne z ujeté dráhy jako při běhu – brusle klouže
     this.skPh = (this.skPh || 0) + (this.dtp || 0) * (1.6 + 4.6 * spd) * (0.75 + 0.25 * clamp(this.sPush == null ? 0.5 : this.sPush, 0.3, 1.1));
-    const ph = this.skPh;
+    // každý půlkrok: rychlé zaříznutí a odraz, pak pomalé klouzání a návrat nohy (plynulé zrychlení a zpomalení fáze)
+    const hp = Math.floor(this.skPh / Math.PI), u0 = this.skPh - hp * Math.PI, ph = hp * Math.PI + u0 + 0.6 * (1 - Math.cos(2 * u0)) / 2;
     const chk = !down && p.checkT > 0 ? Math.sin(clamp(p.checkT / 0.4, 0, 1) * Math.PI) : 0;   // bodyček: rameno dopředu
     // bodyček ve dvou fázích: podřep a natočení (nápřah), pak výbušné vytažení z nohou do soupeře ramenem
     const cu = !down && p.checkT > 0 ? 1 - clamp(p.checkT / (p.hip ? 0.35 : 0.4), 0, 1) : -1, cLoad = cu < 0 ? 0 : Math.sin(clamp(cu / 0.4, 0, 1) * Math.PI / 2) * (1 - clamp((cu - 0.4) / 0.2, 0, 1)), cHit = cu < 0.35 ? 0 : Math.sin(clamp((cu - 0.35) / 0.65, 0, 1) * Math.PI);
@@ -763,7 +764,7 @@ class HModel {
     const topSide = -p.hand; // horní ruka je na opačné straně než čepel
     // horní ruka drží konec hole u boku těsně před tělem (hůl tak vychází dlouhá a položená, ne krátká a strmá)
     const pk1 = !p.carry && !down ? Math.sin(clamp(poke, 0, 1) * Math.PI) : 0;   // vypíchnutí jednou rukou: horní ruka se natáhne daleko před tělo
-    const topT = H.clone().addScaledVector(F, 0.42 + poke * 0.9 + pk1 * 0.9 - wind * 0.3 + ftk * 0.9).addScaledVector(Lv, topSide * (0.62 - ftk * 0.5)).add(new THREE.Vector3(0, 0.22 + wind * 1.8 + ftk * 1.3, 0));
+    const topT = H.clone().addScaledVector(F, 0.42 + poke * 0.9 + pk1 * 0.9 - wind * 0.3 + ftk * 0.9 + Math.sin(ph) * 0.22 * glide).addScaledVector(Lv, topSide * (0.62 - ftk * 0.5 + Math.cos(ph) * 0.06 * glide)).add(new THREE.Vector3(0, 0.22 + wind * 1.8 + ftk * 1.3 + (1 - Math.cos(2 * ph)) * 0.05 * glide, 0));   // horní ruka se v rytmu kroků pohupuje s hokejkou
     const [tA, tF, tH, tM] = topSide > 0 ? [B.LeftArm, B.LeftForeArm, B.LeftHand, B.LeftHandMiddle1] : [B.RightArm, B.RightForeArm, B.RightHand, B.RightHandMiddle1];
     const [bA, bF, bH, bM] = topSide > 0 ? [B.RightArm, B.RightForeArm, B.RightHand, B.RightHandMiddle1] : [B.LeftArm, B.LeftForeArm, B.LeftHand, B.LeftHandMiddle1];
     const dn = new THREE.Vector3(0, -1, 0);
