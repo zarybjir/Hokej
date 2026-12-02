@@ -656,25 +656,25 @@ class HModel {
     const SWm = this.G.moves; let swK = null, swU = 0, swW = 0, swA = 0;
     if (SWm && SWm.shot && SWm.pass && !down && !ready) {
       const K1 = SWm.shot, sd = p.shotSlap ? 0.5 : 0.32;
-      if (wind > 0) { swK = K1; swU = K1.uw * clamp(wind, 0, 1); swW = clamp(wind * 3, 0, 1); swA = 0.35 + 0.65 * clamp(wind, 0, 1); }
-      else if (p.shotFT > 0) { const e = clamp(1 - p.shotFT / sd, 0, 1); swK = K1; swU = e < 0.15 ? lerp(K1.uw, K1.ui, e / 0.15) : lerp(K1.ui, 1, (e - 0.15) / 0.85); swW = clamp(p.shotFT / (sd * 0.35), 0, 1); swA = p.shotSlap ? 1 : 0.55; }
-      else if (p.passFT > 0) { const e = clamp(1 - p.passFT / 0.25, 0, 1); swK = SWm.pass; swU = lerp(swK.ui, swK.ui + 0.3, e); swW = Math.sin(e * Math.PI) ** 0.5; swA = 0.4; }
+      if (wind > 0) { swK = K1; swU = K1.uw * clamp(wind, 0, 1); swW = clamp(wind * 3, 0, 1); swA = (0.35 + 0.65 * clamp(wind, 0, 1)) * 0.8; }
+      else if (p.shotFT > 0) { const e = clamp(1 - p.shotFT / sd, 0, 1); swK = K1; swU = e < 0.15 ? lerp(K1.uw, K1.ui, e / 0.15) : lerp(K1.ui, 1, (e - 0.15) / 0.85); swW = clamp(p.shotFT / (sd * 0.35), 0, 1); swA = p.shotSlap ? 0.8 : 0.45; }
+      else if (p.passFT > 0) { const e = clamp(1 - p.passFT / 0.25, 0, 1); swK = SWm.pass; swU = lerp(swK.ui, swK.ui + 0.3, e); swW = Math.sin(e * Math.PI); swA = 0.3; }
       // bodyček: podřep a výbuch ramenem do soupeře (moves.json → check); smyk: boky napříč, hluboký podřep a záklon (→ stop)
-      else if (cu >= 0 && SWm.check) { const K2 = SWm.check, c = clamp(cu, 0, 1); swK = K2; swU = c < 0.4 ? lerp(0.1, K2.uw, c / 0.4) : lerp(K2.uw, K2.ui + 0.15, (c - 0.4) / 0.6); swW = Math.sin(c * Math.PI) ** 0.5; swA = 0.7; }
-      else if (br > 0.05 && SWm.stop) { swK = SWm.stop; swU = lerp(swK.uw, swK.ui, br); swW = br; swA = 0.6; }
+      else if (cu >= 0 && SWm.check) { const K2 = SWm.check, c = clamp(cu, 0, 1); swK = K2; swU = c < 0.4 ? lerp(0.1, K2.uw, c / 0.4) : lerp(K2.uw, K2.ui + 0.15, (c - 0.4) / 0.6); swW = Math.sin(c * Math.PI); swA = 0.5; }
+      else if (br > 0.05 && SWm.stop) { swK = SWm.stop; swU = lerp(swK.uw, swK.ui, br); swW = br * br * (3 - 2 * br); swA = 0.45; }
     }
     const swV = (k) => (swK ? this.mv(swK, k, swU)[0] : k === 'pz' ? 1 : 0), swF = swW * swA, swS = swK && swK === (SWm && SWm.stop) ? bs : p.hand;
     const swChk = swK && swK === SWm.check ? swW : 0, swStop = swK && swK === SWm.stop ? swF : 0;
     const drop = (swK ? (1 - swV('pz')) * 3 * swF : 0) + (down ? 0.05 : 0.45 * cLoad - 0.2 * cHit + 0.32 + 0.5 * spd * (0.75 + 0.3 * pw) + 0.4 * wind + 0.25 * ready + 0.25 * take + breathe + 0.3 * br + 0.12 * back);
     // přenos váhy nad klouzající bruslí a pohupování při každém odrazu
-    // výška: při každém odrazu tělo klesne do pokrčené nohy a zvedne se (asi 8 cm), s odrazem kousek vystřelí dopředu
-    const glide = down ? 0 : spd * clamp(pw, 0.3, 1.1) * (1 - br) * (1 - back * 0.6), wx = Math.sin(ph) * 0.22 * glide, bob = (1 - Math.cos(2 * ph)) * 0.14 * glide, surge = Math.sin(2 * ph) * 0.12 * glide;
+    // výška: při každém odrazu tělo klesne do pokrčené nohy a zvedne se (asi 5 cm), s odrazem kousek vystřelí dopředu
+    const glide = down ? 0 : spd * clamp(pw, 0.3, 1.1) * (1 - br) * (1 - back * 0.6), wx = Math.sin(ph) * 0.16 * glide, bob = (1 - Math.cos(2 * ph)) * 0.09 * glide, surge = Math.sin(2 * ph) * 0.07 * glide;
     this.root.position.set(O.x + Lv.x * wx + F.x * surge, 0.15 - drop - bob, O.z + Lv.z * wx + F.z * surge);
     this.root.updateMatrixWorld(true);
     // trup: předklon, kolébání do stran při odrazu
     const cs = this.cs, cw0 = cs ? cs.w : 0;
     rotAxis(B.Hips, Lv, (down ? 0.05 : (0.38 + 0.32 * spd * (0.6 + 0.5 * pw) + 0.15 * wind + 0.18 * ready + 0.22 * take) * (1 - 0.75 * br) * (1 - 0.45 * back) - 0.12 * br) * (1 - 0.55 * cw0) * (p.scrum ? 0.45 : 1));
-    rotAxis(B.Hips, UPV, Math.sin(ph) * 0.14 * spd * pw + bs * br * 0.55 * (1 - swStop));   // při brzdění se boky stočí napříč jízdě
+    rotAxis(B.Hips, UPV, Math.sin(ph) * 0.1 * spd * pw + bs * br * 0.55 * (1 - swStop));   // při brzdění se boky stočí napříč jízdě
     if (br > 0) rotAxis(B.Hips, F, -bs * br * 0.3);
     if (swF > 0) rotAxis(B.Hips, UPV, swS * swV('hy') * swF);
     const turn = down ? 0 : this.turn, cross = clamp(Math.abs(turn) * spd / 2.2, 0, 1), ts = Math.sign(turn);
@@ -687,10 +687,17 @@ class HModel {
     if (cLoad + cHit > 0) { rotAxis(B.Spine1, UPV, 0.35 * p.hand * cLoad * (1 - swChk)); rotAxis(B.Spine1, F, -0.3 * p.hand * cHit); rotAxis(B.Head, Lv, 0.25 * cHit); }   // nápřah ramenem, pak náklon do soupeře a hlava dolů
     if (cs) this.applyClip(cs.clip, cs.frac, cs.w);
     for (const b of [B.Spine, B.Spine1, B.Spine2]) rotAxis(b, Lv, (lean + swV('ln') * swF) / 3 * (1 - cw0));
-    rotAxis(B.Spine1, UPV, -Math.sin(ph) * 0.12 * spd + p.hand * wind * 0.35 * (1 - swW) + p.hand * swipe * 0.5);
+    rotAxis(B.Spine1, UPV, -Math.sin(ph) * 0.06 * spd + p.hand * wind * 0.35 * (1 - swW) + p.hand * swipe * 0.5);
     // ramena proti nohám a náklon k odrazové noze; hlava drží směr jízdy
-    if (glide > 0) { rotAxis(B.Hips, Lv, (1 - Math.cos(2 * ph)) * 0.07 * glide); rotAxis(B.Spine2, UPV, -Math.sin(ph) * 0.14 * glide); rotAxis(B.Spine2, F, Math.sin(ph) * 0.09 * glide); rotAxis(B.Head, UPV, Math.sin(ph) * 0.2 * glide); }
-    if (swF > 0) { const tw = swS * swV('tw') * swF; rotAxis(B.Spine1, UPV, tw * 0.5); rotAxis(B.Spine2, UPV, tw * 0.5); }
+    // pohyb se rozloží do celé páteře, krku a klíčních kostí, každý článek o kousek později (dobíhá), malé výchylky
+    if (glide > 0) {
+      const g = glide, S = (k) => Math.sin(ph - k);
+      rotAxis(B.Hips, Lv, (1 - Math.cos(2 * ph - 0.3)) * 0.04 * g);
+      for (const [b, k, a] of [[B.Spine, 0.15, 0.04], [B.Spine1, 0.3, 0.05], [B.Spine2, 0.45, 0.05]]) { rotAxis(b, UPV, -S(k) * a * g); rotAxis(b, F, S(k + 0.2) * a * 0.6 * g); }
+      rotAxis(B.Neck, UPV, S(0.6) * 0.06 * g); rotAxis(B.Head, UPV, S(0.75) * 0.08 * g);
+      if (B.LeftShoulder && B.RightShoulder) { rotAxis(B.LeftShoulder, F, S(0.5) * 0.05 * g); rotAxis(B.RightShoulder, F, S(0.5) * 0.05 * g); }
+    }
+    if (swF > 0) { const tw = swS * swV('tw') * swF; rotAxis(B.Spine, UPV, tw * 0.25); rotAxis(B.Spine1, UPV, tw * 0.4); rotAxis(B.Spine2, UPV, tw * 0.35); rotAxis(B.Neck, UPV, -tw * 0.15); }   // přetočení po celé páteři, hlava drží cíl
     const headUp = -(0.38 + 0.32 * spd + 0.15 * wind + lean) * 0.8;
     rotAxis(B.Neck, Lv, headUp * 0.55); rotAxis(B.Head, Lv, headUp * 0.45);
     // nohy: střídavé odrazy do stran
