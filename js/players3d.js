@@ -685,6 +685,13 @@ class HModel {
     const fw = 1 - 0.85 * back, lift = 0.45 * spd * clamp(pw, 0.2, 1) * (1 - back) * (1 - br);
     if (back > 0) { latL += 0.35 * back * Math.max(0, cw) * spd; latR -= 0.35 * back * Math.max(0, -cw) * spd; }
     const fL = J(0.15 - 1.0 * sw * fw, latL, Math.max(0, cw) * lift), fR = J(0.15 + 1.0 * sw * fw, latR, Math.max(0, -cw) * lift);
+    // jízda vpřed: chodidla po drahách z nasnímaného bruslení (Uthana přes Scenario, models/moves.json → skate), klouby dopočítá IK
+    const MS = this.G.moves && this.G.moves.skate, wS = MS && !down ? clamp((spd - 0.08) / 0.35, 0, 1) * (1 - back) * (1 - br) * (1 - ready) * (1 - cross) * (1 - Math.min(1, wind)) : 0;
+    if (wS > 0) {
+      const u = ph / TAU - 0.25, Lg1 = (this.L.thigh + this.L.shin) / this.fsc, amp = 0.7 + 0.3 * clamp(pw, 0.3, 1.1);
+      const ft = (k) => { const q = this.mv(MS, k, u, true); return J((q[0] * amp + 0.06) * Lg1, q[1] * amp * Lg1, Math.max(0, q[2] - 0.012) * Lg1); };
+      fL.lerp(ft('fl'), wS); fR.lerp(ft('fr'), wS);
+    }
     if (br > 0) { fL.lerp(J(0.75 + 0.25 * bs, 0.5 + 0.1 * bs, 0), br); fR.lerp(J(0.75 - 0.25 * bs, -0.5 + 0.1 * bs, 0), br); }
     const poleL = F.clone().addScaledVector(Lv, 0.25), poleR = F.clone().addScaledVector(Lv, -0.25);
     this.legs(fL, fR, poleL, poleR, 0.15 + 0.5 * Math.max(0, -sw), -0.15 - 0.5 * Math.max(0, sw), F);
