@@ -667,8 +667,9 @@ class HModel {
     const swChk = swK && swK === SWm.check ? swW : 0, swStop = swK && swK === SWm.stop ? swF : 0;
     const drop = (swK ? (1 - swV('pz')) * 3 * swF : 0) + (down ? 0.05 : 0.45 * cLoad - 0.2 * cHit + 0.32 + 0.5 * spd * (0.75 + 0.3 * pw) + 0.4 * wind + 0.25 * ready + 0.25 * take + breathe + 0.3 * br + 0.12 * back);
     // přenos váhy nad klouzající bruslí a pohupování při každém odrazu
-    const glide = down ? 0 : spd * clamp(pw, 0.3, 1.1) * (1 - br) * (1 - back * 0.6), wx = Math.sin(ph) * 0.22 * glide, bob = (1 - Math.cos(2 * ph)) * 0.05 * glide;
-    this.root.position.set(O.x + Lv.x * wx, 0.15 - drop - bob, O.z + Lv.z * wx);
+    // výška: při každém odrazu tělo klesne do pokrčené nohy a zvedne se (asi 8 cm), s odrazem kousek vystřelí dopředu
+    const glide = down ? 0 : spd * clamp(pw, 0.3, 1.1) * (1 - br) * (1 - back * 0.6), wx = Math.sin(ph) * 0.22 * glide, bob = (1 - Math.cos(2 * ph)) * 0.14 * glide, surge = Math.sin(2 * ph) * 0.12 * glide;
+    this.root.position.set(O.x + Lv.x * wx + F.x * surge, 0.15 - drop - bob, O.z + Lv.z * wx + F.z * surge);
     this.root.updateMatrixWorld(true);
     // trup: předklon, kolébání do stran při odrazu
     const cs = this.cs, cw0 = cs ? cs.w : 0;
@@ -688,7 +689,7 @@ class HModel {
     for (const b of [B.Spine, B.Spine1, B.Spine2]) rotAxis(b, Lv, (lean + swV('ln') * swF) / 3 * (1 - cw0));
     rotAxis(B.Spine1, UPV, -Math.sin(ph) * 0.12 * spd + p.hand * wind * 0.35 * (1 - swW) + p.hand * swipe * 0.5);
     // ramena proti nohám a náklon k odrazové noze; hlava drží směr jízdy
-    if (glide > 0) { rotAxis(B.Spine2, UPV, -Math.sin(ph) * 0.14 * glide); rotAxis(B.Spine2, F, Math.sin(ph) * 0.09 * glide); rotAxis(B.Head, UPV, Math.sin(ph) * 0.2 * glide); }
+    if (glide > 0) { rotAxis(B.Hips, Lv, (1 - Math.cos(2 * ph)) * 0.07 * glide); rotAxis(B.Spine2, UPV, -Math.sin(ph) * 0.14 * glide); rotAxis(B.Spine2, F, Math.sin(ph) * 0.09 * glide); rotAxis(B.Head, UPV, Math.sin(ph) * 0.2 * glide); }
     if (swF > 0) { const tw = swS * swV('tw') * swF; rotAxis(B.Spine1, UPV, tw * 0.5); rotAxis(B.Spine2, UPV, tw * 0.5); }
     const headUp = -(0.38 + 0.32 * spd + 0.15 * wind + lean) * 0.8;
     rotAxis(B.Neck, Lv, headUp * 0.55); rotAxis(B.Head, Lv, headUp * 0.45);
