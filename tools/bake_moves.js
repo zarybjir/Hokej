@@ -117,17 +117,17 @@ if (process.argv[3] === 'falls') (async () => {
         const gl = await load(b64), sc = gl.scene, clip = gl.animations[0], mix = new THREE.AnimationMixer(sc); mix.clipAction(clip).play();
         const bo = {}; sc.traverse((o) => { if (o.isBone) bo[o.name] = o; });
         const names = [...new Set(clip.tracks.filter((t) => t.name.endsWith('.quaternion')).map((t) => t.name.split('.')[0]))].filter((n) => bo[n]);
-        // Uthana (UE5 Manny): root není kost a svět je y nahoru → pánev se převede do prostoru rootu se z nahoru jako u CMU
-        const ro = bo.root || sc.getObjectByName('root'), C = bo.root ? new THREE.Quaternion() : new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(1, 0, 0), Math.PI / 2);
+        // Uthana (UE5 Manny): root není kost, svět je y nahoru a polohy jsou v cm → pánev se převede do prostoru rootu se z nahoru jako u CMU
+        const K = bo.root ? 1 : 0.01, ro = bo.root || sc.getObjectByName('root'), C = bo.root ? new THREE.Quaternion() : new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(1, 0, 0), Math.PI / 2);
         const rq = ro.quaternion.clone(), rqi = rq.clone().invert(); mix.setTime(0); const r0 = ro.position.clone();
         const fr = [];
         for (let t = a / 24; t <= e / 24 + 1e-6; t += 1 / FPS) {
           mix.setTime(t); const q = {}; for (const n of names) q[n] = bo[n].quaternion.clone();
-          const pp = bo.pelvis.position.clone().add(ro.position.clone().sub(r0).applyQuaternion(rqi)).applyQuaternion(C); q.pelvis.premultiply(C);
+          const pp = bo.pelvis.position.clone().add(ro.position.clone().sub(r0).applyQuaternion(rqi)).applyQuaternion(C).multiplyScalar(K); q.pelvis.premultiply(C);
           fr.push({ q, pp });
         }
         mix.stopAllAction(); const restQ = bo.pelvis.quaternion.clone();
-        return { fr, names, tl: bo.thigh_l.position.clone(), tr: bo.thigh_r.position.clone(), rest: bo.pelvis.position.clone().applyQuaternion(C), C };
+        return { fr, names, tl: bo.thigh_l.position.clone(), tr: bo.thigh_r.position.clone(), rest: bo.pelvis.position.clone().applyQuaternion(C).multiplyScalar(K), C };
       };
       const F = await sample(files[0], S.fall[1], S.fall[2]), U = await sample(files[1], S.up[1], S.up[2]);
       const Z = new THREE.Vector3(0, 0, 1);
