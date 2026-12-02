@@ -155,3 +155,38 @@ if (process.argv[3] === 'falls') (async () => {
   fs.writeFileSync(ff, JSON.stringify(res));
   console.log('models/falls.json', fs.statSync(path.join(__dirname, '..', 'models', 'falls.json')).size, 'B');
 })();
+
+// ---------- švihy (střela, přihrávka): křivky trupu z klipů Uthana (models/moves.json → shot, pass) ----------
+// Použití: node tools/bake_moves.js <složka s uthana-shot.glb a uthana-pass.glb> swing
+// Ukládá natočení boků (hy), přetočení ramen proti bokům (tw), předklon (ln) a výšku pánve (pz) v 32 vzorcích;
+// uw = vrchol nápřahu, ui = úder (ruka nejníž), s = znaménko, aby dohmat mířil vždy kladně (hra ho otočí podle držení hole).
+if (process.argv[3] === 'swing') (async () => {
+  const SW = { shot: ['uthana-shot', 0.4, 3.4, 1.6, 2.1, -1], pass: ['uthana-pass', 0.4, 2.6, 0.8, 1.0, 1] };
+  const b = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
+  const p = await b.newPage(); await p.goto('http://127.0.0.1:47098/index.html?mute=1', { waitUntil: 'domcontentloaded', timeout: 120000 });
+  await p.waitForFunction(() => window.GLTFLoader && window.THREE, null, { timeout: 120000 });
+  const mvf = path.join(__dirname, '..', 'models', 'moves.json'), res = JSON.parse(fs.readFileSync(mvf, 'utf8'));
+  for (const [name, [id, a, e, tw, ti, s]] of Object.entries(SW)) {
+    const c = await p.evaluate(async ([b64, a, e]) => {
+      const bin = atob(b64), u = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) u[i] = bin.charCodeAt(i);
+      const gl = await new Promise((ok, no) => new GLTFLoader().parse(u.buffer, '', ok, no)), sc = gl.scene, clip = gl.animations[0], mix = new THREE.AnimationMixer(sc); mix.clipAction(clip).play();
+      const bo = {}; sc.traverse((o) => { if (o.isBone) bo[o.name] = o; }); const W = (k) => new THREE.Vector3().setFromMatrixPosition(bo[k].matrixWorld);
+      const d = (x) => Math.atan2(Math.sin(x), Math.cos(x)), o = { hy: [], tw: [], ln: [], pz: [] }; let h0, F0, pz0, ln0;
+      for (let i = 0; i < 32; i++) {
+        mix.setTime(a + (e - a) * i / 31); sc.updateMatrixWorld(true);
+        const tl = W('thigh_l'), tr = W('thigh_r'), sl = W('upperarm_l'), sr = W('upperarm_r'), pv = W('pelvis'), nk = W('neck_01');
+        const hy = Math.atan2(tl.z - tr.z, tl.x - tr.x), sy = Math.atan2(sl.z - sr.z, sl.x - sr.x);
+        if (h0 == null) { h0 = hy; F0 = [Math.sin(hy), -Math.cos(hy)]; pz0 = pv.y; }
+        const ln = -Math.atan2((nk.x - pv.x) * F0[0] + (nk.z - pv.z) * F0[1], nk.y - pv.y); if (ln0 == null) ln0 = ln;
+        o.hy.push(d(hy - h0)); o.tw.push(d(sy - hy)); o.ln.push(ln - ln0); o.pz.push(pv.y / pz0);
+      }
+      return o;
+    }, [fs.readFileSync(path.join(dir, id + '.glb')).toString('base64'), a, e]);
+    const r3 = (x) => Math.round(x * 1000) / 1000;
+    res[name] = { n: 32, uw: r3((tw - a) / (e - a)), ui: r3((ti - a) / (e - a)) };
+    for (const k of ['hy', 'tw', 'ln', 'pz']) res[name][k] = c[k].map((v) => r3(k === 'pz' ? v : v * s));
+    console.log(name, JSON.stringify({ uw: res[name].uw, ui: res[name].ui, hyMin: Math.min(...res[name].hy), hyMax: Math.max(...res[name].hy) }));
+  }
+  await b.close();
+  fs.writeFileSync(mvf, JSON.stringify(res)); console.log('models/moves.json', fs.statSync(mvf).size, 'B');
+})();

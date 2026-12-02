@@ -651,7 +651,17 @@ class HModel {
     const brake = spd > 0.2 ? clamp((-acc - 24) / 34, 0, 1) : 0, bs = (this.sSide || 0) >= 0 ? 1 : -1;   // prudké brzdění: zastavení hranami bokem
     this.sPush = (this.sPush == null ? push : this.sPush + (push - this.sPush) * K(5)); this.sBrake = (this.sBrake || 0) + (brake - (this.sBrake || 0)) * K(brake > (this.sBrake || 0) ? 14 : 5);
     const pw = this.sPush, br = this.sBrake;
-    const drop = down ? 0.05 : 0.45 * cLoad - 0.2 * cHit + 0.32 + 0.5 * spd * (0.75 + 0.3 * pw) + 0.4 * wind + 0.25 * ready + 0.25 * take + breathe + 0.3 * br + 0.12 * back;
+    // švih z nasnímané střely a přihrávky (Uthana přes Scenario, moves.json → shot/pass): natočení boků, přetočení ramen proti bokům, předklon a podřep
+    // nápřah při držení střely, po uvolnění rychlý úder a dohmat; dohmat se otočí podle strany hole (p.hand)
+    const SWm = this.G.moves; let swK = null, swU = 0, swW = 0, swA = 0;
+    if (SWm && SWm.shot && SWm.pass && !down && !ready) {
+      const K1 = SWm.shot, sd = p.shotSlap ? 0.5 : 0.32;
+      if (wind > 0) { swK = K1; swU = K1.uw * clamp(wind, 0, 1); swW = clamp(wind * 3, 0, 1); swA = 0.35 + 0.65 * clamp(wind, 0, 1); }
+      else if (p.shotFT > 0) { const e = clamp(1 - p.shotFT / sd, 0, 1); swK = K1; swU = e < 0.15 ? lerp(K1.uw, K1.ui, e / 0.15) : lerp(K1.ui, 1, (e - 0.15) / 0.85); swW = clamp(p.shotFT / (sd * 0.35), 0, 1); swA = p.shotSlap ? 1 : 0.55; }
+      else if (p.passFT > 0) { const e = clamp(1 - p.passFT / 0.25, 0, 1); swK = SWm.pass; swU = lerp(swK.ui, swK.ui + 0.3, e); swW = Math.sin(e * Math.PI) ** 0.5; swA = 0.4; }
+    }
+    const swV = (k) => (swK ? this.mv(swK, k, swU)[0] : k === 'pz' ? 1 : 0), swF = swW * swA, swS = p.hand;
+    const drop = (swK ? (1 - swV('pz')) * 3 * swF : 0) + (down ? 0.05 : 0.45 * cLoad - 0.2 * cHit + 0.32 + 0.5 * spd * (0.75 + 0.3 * pw) + 0.4 * wind + 0.25 * ready + 0.25 * take + breathe + 0.3 * br + 0.12 * back);
     this.root.position.set(O.x, 0.15 - drop, O.z);
     this.root.updateMatrixWorld(true);
     // trup: předklon, kolébání do stran při odrazu
@@ -659,6 +669,7 @@ class HModel {
     rotAxis(B.Hips, Lv, (down ? 0.05 : (0.38 + 0.32 * spd * (0.6 + 0.5 * pw) + 0.15 * wind + 0.18 * ready + 0.22 * take) * (1 - 0.75 * br) * (1 - 0.45 * back) - 0.12 * br) * (1 - 0.55 * cw0) * (p.scrum ? 0.45 : 1));
     rotAxis(B.Hips, UPV, Math.sin(ph) * 0.14 * spd * pw + bs * br * 0.55);   // při brzdění se boky stočí napříč jízdě
     if (br > 0) rotAxis(B.Hips, F, -bs * br * 0.3);
+    if (swF > 0) rotAxis(B.Hips, UPV, swS * swV('hy') * swF);
     const turn = down ? 0 : this.turn, cross = clamp(Math.abs(turn) * spd / 2.2, 0, 1), ts = Math.sign(turn);
     rotAxis(B.Hips, F, Math.sin(ph) * 0.06 * spd - clamp(turn * 0.09 * spd, -0.32, 0.32)); // náklon do zatáčky
     const tired = p.stamina != null ? 1 - clamp(p.stamina / 0.45, 0, 1) : 0;   // unavený hráč se hrbí
@@ -668,8 +679,9 @@ class HModel {
     if (chk > 0) rotAxis(B.Spine1, UPV, (p.hip ? 0.9 : 0.5) * p.hand * chk);
     if (cLoad + cHit > 0) { rotAxis(B.Spine1, UPV, 0.35 * p.hand * cLoad); rotAxis(B.Spine1, F, -0.3 * p.hand * cHit); rotAxis(B.Head, Lv, 0.25 * cHit); }   // nápřah ramenem, pak náklon do soupeře a hlava dolů
     if (cs) this.applyClip(cs.clip, cs.frac, cs.w);
-    for (const b of [B.Spine, B.Spine1, B.Spine2]) rotAxis(b, Lv, lean / 3 * (1 - cw0));
-    rotAxis(B.Spine1, UPV, -Math.sin(ph) * 0.12 * spd + p.hand * wind * 0.35 + p.hand * swipe * 0.5);
+    for (const b of [B.Spine, B.Spine1, B.Spine2]) rotAxis(b, Lv, (lean + swV('ln') * swF) / 3 * (1 - cw0));
+    rotAxis(B.Spine1, UPV, -Math.sin(ph) * 0.12 * spd + p.hand * wind * 0.35 * (1 - swW) + p.hand * swipe * 0.5);
+    if (swF > 0) { const tw = swS * swV('tw') * swF; rotAxis(B.Spine1, UPV, tw * 0.5); rotAxis(B.Spine2, UPV, tw * 0.5); }
     const headUp = -(0.38 + 0.32 * spd + 0.15 * wind + lean) * 0.8;
     rotAxis(B.Neck, Lv, headUp * 0.55); rotAxis(B.Head, Lv, headUp * 0.45);
     // nohy: střídavé odrazy do stran
