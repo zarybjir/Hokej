@@ -625,10 +625,10 @@ class HModel {
   poseSkater(p, t, O, F, Lv, J, down) {
     this.bh = p.hand;
     const B = this.b, spd = Math.min(1, (p.spdN || 0) / 26), wind = p.windT || 0, poke = p.pokeA || 0;
-    // takt kroků: vlastní rytmus (asi 1 cyklus levá + pravá za sekundu, ve sprintu rychleji), ne z ujeté dráhy jako při běhu – brusle klouže
-    this.skPh = (this.skPh || 0) + (this.dtp || 0) * (1.6 + 4.6 * spd) * (0.75 + 0.25 * clamp(this.sPush == null ? 0.5 : this.sPush, 0.3, 1.1));
+    // takt kroků podle skutečné rychlosti: pomalu dlouhé klouzavé oblouky, rychle častější odrazy (při rozjezdu ještě častější)
+    this.skPh = (this.skPh || 0) + (this.dtp || 0) * (1.0 + 0.19 * (p.spdN || 0)) * (0.8 + 0.2 * clamp(this.sPush == null ? 0.5 : this.sPush, 0.3, 1.1));
     // každý půlkrok: rychlé zaříznutí a odraz, pak pomalé klouzání a návrat nohy (plynulé zrychlení a zpomalení fáze)
-    const hp = Math.floor(this.skPh / Math.PI), u0 = this.skPh - hp * Math.PI, ph = hp * Math.PI + u0 + 0.6 * (1 - Math.cos(2 * u0)) / 2;
+    const hp = Math.floor(this.skPh / Math.PI), u0 = this.skPh - hp * Math.PI, ph = hp * Math.PI + u0 + 0.3 * (1 - Math.cos(2 * u0)) / 2;
     const chk = !down && p.checkT > 0 ? Math.sin(clamp(p.checkT / 0.4, 0, 1) * Math.PI) : 0;   // bodyček: rameno dopředu
     // bodyček ve dvou fázích: podřep a natočení (nápřah), pak výbušné vytažení z nohou do soupeře ramenem
     const cu = !down && p.checkT > 0 ? 1 - clamp(p.checkT / (p.hip ? 0.35 : 0.4), 0, 1) : -1, cLoad = cu < 0 ? 0 : Math.sin(clamp(cu / 0.4, 0, 1) * Math.PI / 2) * (1 - clamp((cu - 0.4) / 0.2, 0, 1)), cHit = cu < 0.35 ? 0 : Math.sin(clamp((cu - 0.35) / 0.65, 0, 1) * Math.PI);
@@ -673,12 +673,14 @@ class HModel {
     // přenos váhy nad klouzající bruslí a pohupování při každém odrazu
     // výška: při každém odrazu tělo klesne do pokrčené nohy a zvedne se (asi 5 cm), s odrazem kousek vystřelí dopředu
     const glide = down ? 0 : spd * clamp(pw, 0.3, 1.1) * (1 - br) * (1 - back * 0.6), wx = Math.sin(ph) * 0.16 * glide, bob = (1 - Math.cos(2 * ph)) * 0.09 * glide, surge = Math.sin(2 * ph) * 0.07 * glide;
-    this.root.position.set(O.x + Lv.x * wx + F.x * surge, 0.15 - drop - bob, O.z + Lv.z * wx + F.z * surge);
+    // vlnovka: s každým krokem se tělo i brusle přenesou kus do strany a brusle se natočí po oblouku (ne v zatáčce, vzad ani při brzdění)
+    const wk = glide * (1 - back) * (1 - clamp(Math.abs(this.turn || 0) * spd / 1.5, 0, 1)), weave = Math.sin(ph - 0.6) * 0.32 * wk, wYaw = Math.cos(ph - 0.6) * 0.14 * wk;
+    this.root.position.set(O.x + Lv.x * (wx + weave) + F.x * surge, 0.15 - drop - bob, O.z + Lv.z * (wx + weave) + F.z * surge);
     this.root.updateMatrixWorld(true);
     // trup: předklon, kolébání do stran při odrazu
     const cs = this.cs, cw0 = cs ? cs.w : 0;
     rotAxis(B.Hips, Lv, (down ? 0.05 : (0.38 + 0.32 * spd * (0.6 + 0.5 * pw) + 0.15 * wind + 0.18 * ready + 0.22 * take) * (1 - 0.75 * br) * (1 - 0.45 * back) - 0.12 * br) * (1 - 0.55 * cw0) * (p.scrum ? 0.45 : 1));
-    rotAxis(B.Hips, UPV, Math.sin(ph) * 0.1 * spd * pw + bs * br * 0.55 * (1 - swStop));   // při brzdění se boky stočí napříč jízdě
+    rotAxis(B.Hips, UPV, Math.sin(ph) * 0.1 * spd * pw + bs * br * 0.55 * (1 - swStop) + wYaw * 0.7);   // při brzdění se boky stočí napříč jízdě
     if (br > 0) rotAxis(B.Hips, F, -bs * br * 0.3);
     if (swF > 0) rotAxis(B.Hips, UPV, swS * swV('hy') * swF);
     const turn = down ? 0 : this.turn, cross = clamp(Math.abs(turn) * spd / 2.2, 0, 1), ts = Math.sign(turn);
@@ -718,8 +720,9 @@ class HModel {
     if (back > 0) { latL += 0.35 * back * Math.max(0, cw) * spd; latR -= 0.35 * back * Math.max(0, -cw) * spd; }
     const fL = J(0.15 + 0.45 * sw * fw, latL, Math.max(0, cw) * lift), fR = J(0.15 - 0.45 * sw * fw, latR, Math.max(0, -cw) * lift);   // odrazová noha jde ven a dozadu, zvedá se až při návratu dopředu
     if (br > 0) { fL.lerp(J(0.75 + 0.25 * bs, 0.5 + 0.1 * bs, 0), br); fR.lerp(J(0.75 - 0.25 * bs, -0.5 + 0.1 * bs, 0), br); }
-    const poleL = F.clone().addScaledVector(Lv, 0.25), poleR = F.clone().addScaledVector(Lv, -0.25);
-    this.legs(fL, fR, poleL, poleR, 0.15 + 0.5 * Math.max(0, -sw), -0.15 - 0.5 * Math.max(0, sw), F);
+    if (weave) { fL.addScaledVector(Lv, weave * this.fsc); fR.addScaledVector(Lv, weave * this.fsc); }
+    const Fw = wYaw ? F.clone().applyAxisAngle(UPV, wYaw) : F, poleL = Fw.clone().addScaledVector(Lv, 0.25), poleR = Fw.clone().addScaledVector(Lv, -0.25);
+    this.legs(fL, fR, poleL, poleR, 0.15 + 0.5 * Math.max(0, -sw), -0.15 - 0.5 * Math.max(0, sw), Fw);
     // hůl a ruce
     const bo = bladeOffset(p.dir, p.hand, p.carry && !wind, t, wind, poke, p.reach || (p.ref && p.ref.reach) || 1, p.stk);
     if (p.carry && p.pkOff && !wind) { bo[0] = p.pkOff[0]; bo[1] = p.pkOff[1]; }   // čepel přesně u puku
