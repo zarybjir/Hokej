@@ -919,9 +919,7 @@ class HModel {
     this.gT = (this.gT || 0) + (trk - (this.gT || 0)) * Math.min(1, dts * 6); this.gN = (this.gN == null ? near : this.gN + (near - this.gN) * Math.min(1, dts * 3));
     const tr = this.gT, nr = this.gN, sway = Math.sin((p.stride || 0) * 0.8) * 0.05 + Math.sin(t * 2.2 + this.phase) * 0.012;
     const drop = lerp(0.8 + 0.3 * nr, 1.7, bf);
-    // přenos váhy nad klouzající bruslí a pohupování při každém odrazu
-    const glide = down ? 0 : spd * clamp(pw, 0.3, 1.1) * (1 - br) * (1 - back * 0.6), wx = Math.sin(ph) * 0.22 * glide, bob = (1 - Math.cos(2 * ph)) * 0.05 * glide;
-    this.root.position.set(O.x + Lv.x * wx, 0.15 - drop - bob, O.z + Lv.z * wx);
+    this.root.position.set(O.x, 0.15 - drop, O.z);
     this.root.updateMatrixWorld(true);
     rotAxis(B.Hips, Lv, lerp(0.32 + 0.16 * nr, 0.15, bf));
     rotAxis(B.Hips, F, sway - tr * 0.1 * (1 - bf) - ks * kick * 0.22);
