@@ -106,35 +106,57 @@ if (process.argv[3] === 'falls') (async () => {
   const b = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
   const p = await b.newPage(); p.on('pageerror', (e) => console.log('ERR', e.message));
   await p.goto('http://127.0.0.1:47098/index.html?mute=1', { waitUntil: 'domcontentloaded', timeout: 120000 });
-  await p.waitForFunction(() => window.GLTFLoader && window.THREE, null, { timeout: 120000 });
+  await p.waitForFunction(() => window.GLTFLoader && window.THREE && (typeof G3 !== 'undefined' && G3.base), null, { timeout: 120000 });
   const res = {};
   for (const [kind, S] of Object.entries(SRC)) {
     const files = [S.fall[0], S.up[0]].map((id) => fs.readFileSync(path.join(dir, id + '.glb')).toString('base64'));
-    res[kind] = await p.evaluate(async ([files, S, FPS]) => {
+    res[kind] = await p.evaluate(async ([files, S, FPS, UT]) => {
       const load = async (b64) => { const bin = atob(b64), u = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) u[i] = bin.charCodeAt(i); const L = new GLTFLoader(); if (window.MeshoptDecoder) L.setMeshoptDecoder(MeshoptDecoder); return new Promise((ok, no) => L.parse(u.buffer, '', ok, no)); };
       // vzorky: lokální rotace všech animovaných kostí, poloha pánve v prostoru kosti root (z nahoru) včetně posunu rootu
+      // Uthana (UE5 Manny) má kosti jinak natočené než herní kostra (CMU): přenese se změna natočení každé kosti proti základní póze ve světě
+      const T = UT && G3.base.scene, tb = {}; if (T) { T.updateMatrixWorld(true); T.traverse((o) => { if (o.isBone) tb[o.name] = o; }); }
+      const wq = (o) => o.getWorldQuaternion(new THREE.Quaternion()), wp = (o) => o.getWorldPosition(new THREE.Vector3());
       const sample = async (b64, a, e) => {
-        const gl = await load(b64), sc = gl.scene, clip = gl.animations[0], mix = new THREE.AnimationMixer(sc); mix.clipAction(clip).play();
+        const gl = await load(b64), sc = gl.scene, clip = gl.animations[0];
         const bo = {}; sc.traverse((o) => { if (o.isBone) bo[o.name] = o; });
-        const names = [...new Set(clip.tracks.filter((t) => t.name.endsWith('.quaternion')).map((t) => t.name.split('.')[0]))].filter((n) => bo[n]);
-        // Uthana (UE5 Manny): root není kost, svět je y nahoru a polohy jsou v cm → pánev se převede do prostoru rootu se z nahoru jako u CMU
-        const K = bo.root ? 1 : 0.01, ro = bo.root || sc.getObjectByName('root'), C = bo.root ? new THREE.Quaternion() : new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(1, 0, 0), Math.PI / 2);
-        const rq = ro.quaternion.clone(), rqi = rq.clone().invert(); mix.setTime(0); const r0 = ro.position.clone();
+        if (!bo.root) {
+          sc.updateMatrixWorld(true); const sb = (n) => bo[n] || bo[n.toLowerCase()];
+          const names = Object.keys(tb).filter((n) => n !== 'root' && sb(n)), Wsr = {}, Wtr = {};
+          for (const n of names) { Wsr[n] = wq(sb(n)); Wtr[n] = wq(tb[n]); }
+          const yaw = (o) => { const l = wp(o.thigh_l || o.thigh_L).sub(wp(o.thigh_r || o.thigh_R)); return Math.atan2(-l.z, l.x); };
+          const R = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), yaw(tb) - yaw(bo)), Ri = R.clone().invert();
+          const Mri = tb.root.matrixWorld.clone().invert(), Wroot = wq(tb.root);
+          const mix = new THREE.AnimationMixer(sc); mix.clipAction(clip).play();
+          const order = []; tb.root.traverse((o) => { if (o.isBone && names.includes(o.name)) order.push(o.name); });
+          const fr = [];
+          for (let t = a / 24; t <= e / 24 + 1e-6; t += 1 / FPS) {
+            mix.setTime(t); sc.updateMatrixWorld(true); const Wt = {}, q = {};
+            for (const n of order) {
+              const D = wq(sb(n)).multiply(Wsr[n].clone().invert()); Wt[n] = R.clone().multiply(D).multiply(Ri).multiply(Wtr[n]);
+              const pn = tb[n].parent.name, Pw = Wt[pn] || (pn === 'root' ? Wroot : Wtr[pn] || wq(tb[n].parent));
+              q[n] = Pw.clone().invert().multiply(Wt[n]);
+            }
+            fr.push({ q, pp: wp(bo.pelvis).applyQuaternion(R).applyMatrix4(Mri) });
+          }
+          return { fr, names: order, tl: tb.thigh_l.position.clone(), tr: tb.thigh_r.position.clone(), rest: tb.pelvis.position.clone(), restQ: tb.pelvis.quaternion.clone() };
+        }
+        const mix = new THREE.AnimationMixer(sc); mix.clipAction(clip).play();
+        const names = [...new Set(clip.tracks.filter((t) => t.name.endsWith('.quaternion')).map((t) => t.name.split('.')[0]))];
+        const rq = bo.root.quaternion.clone(), rqi = rq.clone().invert(); mix.setTime(0); const r0 = bo.root.position.clone();
         const fr = [];
         for (let t = a / 24; t <= e / 24 + 1e-6; t += 1 / FPS) {
           mix.setTime(t); const q = {}; for (const n of names) q[n] = bo[n].quaternion.clone();
-          const pp = bo.pelvis.position.clone().add(ro.position.clone().sub(r0).applyQuaternion(rqi)).applyQuaternion(C).multiplyScalar(K); q.pelvis.premultiply(C);
+          const pp = bo.pelvis.position.clone().add(bo.root.position.clone().sub(r0).applyQuaternion(rqi));
           fr.push({ q, pp });
         }
-        mix.stopAllAction(); const restQ = bo.pelvis.quaternion.clone();
-        return { fr, names, tl: bo.thigh_l.position.clone(), tr: bo.thigh_r.position.clone(), rest: bo.pelvis.position.clone().applyQuaternion(C).multiplyScalar(K), C };
+        return { fr, names, tl: bo.thigh_l.position.clone(), tr: bo.thigh_r.position.clone(), rest: bo.pelvis.position.clone() };
       };
       const F = await sample(files[0], S.fall[1], S.fall[2]), U = await sample(files[1], S.up[1], S.up[2]);
       const Z = new THREE.Vector3(0, 0, 1);
       const head = (f, C) => { const l = C.tl.clone().sub(C.tr).applyQuaternion(f.q.pelvis); return Math.atan2(l.y, l.x); };
       const rot = (f, ang, piv, to) => { const qz = new THREE.Quaternion().setFromAxisAngle(Z, ang); f.q.pelvis.premultiply(qz); const d = f.pp.clone().sub(piv); d.z = 0; d.applyQuaternion(qz); f.pp.set(to.x + d.x, to.y + d.y, f.pp.z); };
       const rest = F.rest, hRest = Math.atan2(F.tl.y - F.tr.y, F.tl.x - F.tr.x);   // klid: pánev bez rotace v klidovém postoji
-      { const gl0 = await load(files[0]); const bo = {}; gl0.scene.traverse((o) => { if (o.isBone) bo[o.name] = o; }); var hR = head({ q: { pelvis: bo.pelvis.quaternion.clone().premultiply(F.C) } }, F); }
+      { const gl0 = await load(files[0]); const bo = {}; gl0.scene.traverse((o) => { if (o.isBone) bo[o.name] = o; }); var hR = head({ q: { pelvis: F.restQ || bo.pelvis.quaternion } }, F); }
       // pád: na začátku čelem jako v klidu a na místě
       const d0 = hR - head(F.fr[0], F), p0 = F.fr[0].pp.clone();
       for (const f of F.fr) { rot(f, d0, p0, rest); if (S.fall[3]) f.pp.z = Math.min(f.pp.z, rest.z); }
@@ -146,12 +168,12 @@ if (process.argv[3] === 'falls') (async () => {
       const names = F.names.filter((n) => U.names.includes(n)), fr = F.fr.concat(U.fr), r4 = (x) => Math.round(x * 1e4) / 1e4;
       const bones = {}; for (const n of names) bones[n] = fr.flatMap((f) => f.q[n].toArray().map(r4));
       return { fps: FPS, nf: F.fr.length, nu: U.fr.length, bones, pp: fr.flatMap((f) => f.pp.toArray().map(r4)), gap: gap.map(r4) };
-    }, [files, S, FPS]);
+    }, [files, S, FPS, UT]);
     console.log(kind, 'pád', res[kind].nf, 'vstávání', res[kind].nu, 'snímků, kostí', Object.keys(res[kind].bones).length, 'ležení: posun a pootočení', res[kind].gap);
   }
   await b.close();
   const ff = path.join(__dirname, '..', 'models', 'falls.json');
-  if (UT) { const old = JSON.parse(fs.readFileSync(ff, 'utf8')), keep = Object.keys(old.B.bones); for (const r of Object.values(res)) r.bones = Object.fromEntries(Object.entries(r.bones).map(([n, v]) => [n === 'head' ? 'Head' : n, v]).filter(([n]) => keep.includes(n))); Object.assign(old, res); Object.assign(res, old); }   // jen kosti, které hra u pádů používá
+  if (UT) { const old = JSON.parse(fs.readFileSync(ff, 'utf8')), keep = Object.keys(old.B.bones); for (const r of Object.values(res)) r.bones = Object.fromEntries(Object.entries(r.bones).filter(([n]) => keep.includes(n))); Object.assign(old, res); Object.assign(res, old); }   // jen kosti, které hra u pádů používá
   fs.writeFileSync(ff, JSON.stringify(res));
   console.log('models/falls.json', fs.statSync(path.join(__dirname, '..', 'models', 'falls.json')).size, 'B');
 })();
