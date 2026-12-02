@@ -624,7 +624,10 @@ class HModel {
   }
   poseSkater(p, t, O, F, Lv, J, down) {
     this.bh = p.hand;
-    const B = this.b, spd = Math.min(1, (p.spdN || 0) / 26), ph = p.stride || 0, wind = p.windT || 0, poke = p.pokeA || 0;
+    const B = this.b, spd = Math.min(1, (p.spdN || 0) / 26), wind = p.windT || 0, poke = p.pokeA || 0;
+    // takt kroků: vlastní rytmus (asi 1 cyklus levá + pravá za sekundu, ve sprintu rychleji), ne z ujeté dráhy jako při běhu – brusle klouže
+    this.skPh = (this.skPh || 0) + (this.dtp || 0) * (1.6 + 4.6 * spd) * (0.75 + 0.25 * clamp(this.sPush == null ? 0.5 : this.sPush, 0.3, 1.1));
+    const ph = this.skPh;
     const chk = !down && p.checkT > 0 ? Math.sin(clamp(p.checkT / 0.4, 0, 1) * Math.PI) : 0;   // bodyček: rameno dopředu
     // bodyček ve dvou fázích: podřep a natočení (nápřah), pak výbušné vytažení z nohou do soupeře ramenem
     const cu = !down && p.checkT > 0 ? 1 - clamp(p.checkT / (p.hip ? 0.35 : 0.4), 0, 1) : -1, cLoad = cu < 0 ? 0 : Math.sin(clamp(cu / 0.4, 0, 1) * Math.PI / 2) * (1 - clamp((cu - 0.4) / 0.2, 0, 1)), cHit = cu < 0.35 ? 0 : Math.sin(clamp((cu - 0.35) / 0.65, 0, 1) * Math.PI);
@@ -703,16 +706,16 @@ class HModel {
     // nohy: střídavé odrazy do stran
     const sw = Math.sin(ph) * spd * clamp(pw, 0.2, 1.1), cw = Math.cos(ph);
     // odraz do strany a dozadu, návrat pod tělo; v zatáčce vnější brusle překračuje vnitřní
-    let latL = 0.48 + 0.75 * Math.max(0, -sw) + 0.22 * ready + 0.15 * take, latR = -0.48 - 0.75 * Math.max(0, sw) - 0.22 * ready - 0.15 * take;
+    let latL = 0.46 + 1.0 * Math.max(0, -sw) + 0.22 * ready + 0.15 * take, latR = -0.46 - 1.0 * Math.max(0, sw) - 0.22 * ready - 0.15 * take;
     if (cross > 0) {
       const outerUp = Math.max(0, ts > 0 ? sw : -sw), innerPush = Math.max(0, ts > 0 ? -sw : sw);
       if (ts > 0) { latR = lerp(latR, 0.55 * outerUp - 0.3, cross); latL = lerp(latL, 0.35 - 0.9 * innerPush, cross); }
       else { latL = lerp(latL, -0.55 * outerUp + 0.3, cross); latR = lerp(latR, -0.35 + 0.9 * innerPush, cross); }
     }
     // jízda vzad: brusle kreslí střídavé obloučky do stran bez zvedání; brzdění: obě brusle napříč před tělem
-    const fw = 1 - 0.85 * back, lift = 0.45 * spd * clamp(pw, 0.2, 1) * (1 - back) * (1 - br);
+    const fw = 1 - 0.85 * back, lift = 0.18 * spd * clamp(pw, 0.2, 1) * (1 - back) * (1 - br);
     if (back > 0) { latL += 0.35 * back * Math.max(0, cw) * spd; latR -= 0.35 * back * Math.max(0, -cw) * spd; }
-    const fL = J(0.15 + 1.0 * sw * fw, latL, Math.max(0, cw) * lift), fR = J(0.15 - 1.0 * sw * fw, latR, Math.max(0, -cw) * lift);   // odrazová noha jde ven a dozadu, zvedá se až při návratu dopředu
+    const fL = J(0.15 + 0.45 * sw * fw, latL, Math.max(0, cw) * lift), fR = J(0.15 - 0.45 * sw * fw, latR, Math.max(0, -cw) * lift);   // odrazová noha jde ven a dozadu, zvedá se až při návratu dopředu
     if (br > 0) { fL.lerp(J(0.75 + 0.25 * bs, 0.5 + 0.1 * bs, 0), br); fR.lerp(J(0.75 - 0.25 * bs, -0.5 + 0.1 * bs, 0), br); }
     const poleL = F.clone().addScaledVector(Lv, 0.25), poleR = F.clone().addScaledVector(Lv, -0.25);
     this.legs(fL, fR, poleL, poleR, 0.15 + 0.5 * Math.max(0, -sw), -0.15 - 0.5 * Math.max(0, sw), F);
