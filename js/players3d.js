@@ -666,7 +666,9 @@ class HModel {
     const swV = (k) => (swK ? this.mv(swK, k, swU)[0] : k === 'pz' ? 1 : 0), swF = swW * swA, swS = swK && swK === (SWm && SWm.stop) ? bs : p.hand;
     const swChk = swK && swK === SWm.check ? swW : 0, swStop = swK && swK === SWm.stop ? swF : 0;
     const drop = (swK ? (1 - swV('pz')) * 3 * swF : 0) + (down ? 0.05 : 0.45 * cLoad - 0.2 * cHit + 0.32 + 0.5 * spd * (0.75 + 0.3 * pw) + 0.4 * wind + 0.25 * ready + 0.25 * take + breathe + 0.3 * br + 0.12 * back);
-    this.root.position.set(O.x, 0.15 - drop, O.z);
+    // přenos váhy nad klouzající bruslí a pohupování při každém odrazu
+    const glide = down ? 0 : spd * clamp(pw, 0.3, 1.1) * (1 - br) * (1 - back * 0.6), wx = Math.sin(ph) * 0.22 * glide, bob = (1 - Math.cos(2 * ph)) * 0.05 * glide;
+    this.root.position.set(O.x + Lv.x * wx, 0.15 - drop - bob, O.z + Lv.z * wx);
     this.root.updateMatrixWorld(true);
     // trup: předklon, kolébání do stran při odrazu
     const cs = this.cs, cw0 = cs ? cs.w : 0;
@@ -685,6 +687,8 @@ class HModel {
     if (cs) this.applyClip(cs.clip, cs.frac, cs.w);
     for (const b of [B.Spine, B.Spine1, B.Spine2]) rotAxis(b, Lv, (lean + swV('ln') * swF) / 3 * (1 - cw0));
     rotAxis(B.Spine1, UPV, -Math.sin(ph) * 0.12 * spd + p.hand * wind * 0.35 * (1 - swW) + p.hand * swipe * 0.5);
+    // ramena proti nohám a náklon k odrazové noze; hlava drží směr jízdy
+    if (glide > 0) { rotAxis(B.Spine2, UPV, -Math.sin(ph) * 0.14 * glide); rotAxis(B.Spine2, F, Math.sin(ph) * 0.09 * glide); rotAxis(B.Head, UPV, Math.sin(ph) * 0.2 * glide); }
     if (swF > 0) { const tw = swS * swV('tw') * swF; rotAxis(B.Spine1, UPV, tw * 0.5); rotAxis(B.Spine2, UPV, tw * 0.5); }
     const headUp = -(0.38 + 0.32 * spd + 0.15 * wind + lean) * 0.8;
     rotAxis(B.Neck, Lv, headUp * 0.55); rotAxis(B.Head, Lv, headUp * 0.45);
@@ -701,13 +705,6 @@ class HModel {
     const fw = 1 - 0.85 * back, lift = 0.45 * spd * clamp(pw, 0.2, 1) * (1 - back) * (1 - br);
     if (back > 0) { latL += 0.35 * back * Math.max(0, cw) * spd; latR -= 0.35 * back * Math.max(0, -cw) * spd; }
     const fL = J(0.15 - 1.0 * sw * fw, latL, Math.max(0, cw) * lift), fR = J(0.15 + 1.0 * sw * fw, latR, Math.max(0, -cw) * lift);
-    // jízda vpřed: chodidla po drahách z nasnímaného bruslení (Uthana přes Scenario, models/moves.json → skate), klouby dopočítá IK
-    const MS = this.G.moves && this.G.moves.skate, wS = MS && !down ? clamp((spd - 0.08) / 0.35, 0, 1) * (1 - back) * (1 - br) * (1 - ready) * (1 - cross) * (1 - Math.min(1, wind)) : 0;
-    if (wS > 0) {
-      const u = ph / TAU - 0.25, Lg1 = (this.L.thigh + this.L.shin) / this.fsc, amp = 0.7 + 0.3 * clamp(pw, 0.3, 1.1);
-      const ft = (k) => { const q = this.mv(MS, k, u, true); return J((q[0] * amp + 0.06) * Lg1, q[1] * amp * Lg1, Math.max(0, q[2] - 0.012) * Lg1); };
-      fL.lerp(ft('fl'), wS); fR.lerp(ft('fr'), wS);
-    }
     if (br > 0) { fL.lerp(J(0.75 + 0.25 * bs, 0.5 + 0.1 * bs, 0), br); fR.lerp(J(0.75 - 0.25 * bs, -0.5 + 0.1 * bs, 0), br); }
     const poleL = F.clone().addScaledVector(Lv, 0.25), poleR = F.clone().addScaledVector(Lv, -0.25);
     this.legs(fL, fR, poleL, poleR, 0.15 + 0.5 * Math.max(0, -sw), -0.15 - 0.5 * Math.max(0, sw), F);
@@ -763,7 +760,7 @@ class HModel {
     ik2(tA, tF, tH, topT, dn.clone().addScaledVector(Lv, topSide * 0.9).addScaledVector(F, -0.3), this.L.upper, this.L.fore);
     const top = wpos(tH);
     const sdir = new THREE.Vector3().subVectors(heel, top), slen = sdir.length(); sdir.divideScalar(slen);
-    const freeArm = !p.carry && spd > 0.85 && pw > 0.6 && br < 0.1 && wind === 0 && poke === 0 && ftk === 0;   // jednou rukou jen v plném sprintu
+    const freeArm = !p.carry && spd > 0.7 && pw > 0.45 && br < 0.1 && wind === 0 && poke === 0 && ftk === 0;   // jednou rukou jen v plném sprintu
     const sh = wpos(bA);
     if (pk1 > 0.15 && !p.scrum) {
       // spodní ruka pustí hůl a jde dozadu do strany pro rovnováhu
@@ -775,7 +772,7 @@ class HModel {
       ik2(bA, bF, bH, tg, dn.clone().addScaledVector(Lv, -topSide * 0.9), this.L.upper, this.L.fore);
     } else if (freeArm) {
       const sw2 = Math.sin(ph + Math.PI) * spd;
-      const tgt = sh.clone().addScaledVector(Lv, -topSide * 0.45).addScaledVector(F, sw2 * 1.1).add(new THREE.Vector3(0, -1.6 + Math.abs(sw2) * 0.5, 0));
+      const tgt = sh.clone().addScaledVector(Lv, -topSide * (0.45 + 0.25 * Math.max(0, -sw2))).addScaledVector(F, sw2 * 1.4).add(new THREE.Vector3(0, -1.6 + Math.abs(sw2) * 0.7, 0));
       ik2(bA, bF, bH, tgt, dn.clone().addScaledVector(F, -0.5).addScaledVector(Lv, -topSide * 0.6), this.L.upper, this.L.fore);
     } else {
       // dolní ruka: bod na holi nejblíž rameni (dosažitelný)
@@ -922,7 +919,9 @@ class HModel {
     this.gT = (this.gT || 0) + (trk - (this.gT || 0)) * Math.min(1, dts * 6); this.gN = (this.gN == null ? near : this.gN + (near - this.gN) * Math.min(1, dts * 3));
     const tr = this.gT, nr = this.gN, sway = Math.sin((p.stride || 0) * 0.8) * 0.05 + Math.sin(t * 2.2 + this.phase) * 0.012;
     const drop = lerp(0.8 + 0.3 * nr, 1.7, bf);
-    this.root.position.set(O.x, 0.15 - drop, O.z);
+    // přenos váhy nad klouzající bruslí a pohupování při každém odrazu
+    const glide = down ? 0 : spd * clamp(pw, 0.3, 1.1) * (1 - br) * (1 - back * 0.6), wx = Math.sin(ph) * 0.22 * glide, bob = (1 - Math.cos(2 * ph)) * 0.05 * glide;
+    this.root.position.set(O.x + Lv.x * wx, 0.15 - drop - bob, O.z + Lv.z * wx);
     this.root.updateMatrixWorld(true);
     rotAxis(B.Hips, Lv, lerp(0.32 + 0.16 * nr, 0.15, bf));
     rotAxis(B.Hips, F, sway - tr * 0.1 * (1 - bf) - ks * kick * 0.22);
