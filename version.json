@@ -1,8 +1,10 @@
 {
-  "build": 128,
-  "version": "2.28",
-  "date": "2026-12-01",
+  "build": 129,
+  "version": "2.29",
+  "date": "2026-12-02",
   "notes": [
-    "Při prudkém brzdění zůstane na ledě vějíř drceného ledu, občas i hromádka"
+    "Bruslení podle nasnímaného pohybu: delší odrazy do stran a dozadu",
+    "Střela a přihrávka s nápřahem, přetočením trupu a dohmatem",
+    "Nový pád dopředu: hráč padne na břicho a zvedne se přes ruce a kolena"
   ]
 }

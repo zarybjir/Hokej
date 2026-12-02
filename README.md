@@ -157,7 +157,9 @@ stínování v koutech a mezi hráči (ambient occlusion), měkký stín pod ka�
 přenosu, rampy světel nad ledem, které se v ledu odrážejí, stopy bruslí, které se během třetiny
 hromadí (o přestávce je smaže rolba), sníh od bruslí, pás škrábanců a vějíř drceného ledu při prudkém brzdění a v ostrých obratech.
 Hráči mají objemnější výstroj, v zatáčkách se naklánějí a překládají nohy a po střele dokončí
-švih holí. Kamera mírně odjede při rychlé akci a přiblíží se v klidné hře.
+švih holí. Bruslení, švih při střele a přihrávce a pád dopředu vycházejí z nasnímaného pohybu
+(Uthana Text to Motion): dlouhé odrazy do stran, přetočení trupu při nápřahu a dohmatu, pád na břicho
+a vstávání přes ruce a kolena. Kamera mírně odjede při rychlé akci a přiblíží se v klidné hře.
 
 ## Hra tělem a ofsajdy
 
