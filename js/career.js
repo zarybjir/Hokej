@@ -134,8 +134,10 @@ const Career = {
       return out;
     };
     const cap = this.c.teams[ti].cap;
-    for (const role of ROLES) fill(role, 3).forEach((p, i) => lines[i].push({ ...p, line: i, cap: p.id != null && p.id === cap }));
-    const goalies = fill('G', 2).map((p, i) => ({ ...p, line: i }));
+    // morálka a únava (jen tým hráče): násobí atributy v kopii pro zápas
+    const fm = (p) => { if (ti !== this.c.user || p.junior || p.mor == null) return p.at; const k = this.formOf(p), a = {}; for (const q in p.at) a[q] = clamp(Math.round(p.at[q] * k), 30, 99); return a; };
+    for (const role of ROLES) fill(role, 3).forEach((p, i) => lines[i].push({ ...p, at: fm(p), line: i, cap: p.id != null && p.id === cap }));
+    const goalies = fill('G', 2).map((p, i) => ({ ...p, at: fm(p), line: i }));
     return { lines, goalies };
   },
   junior(ti, role, k, used) {
@@ -155,6 +157,7 @@ const Career = {
   },
   injure(ti, id, I) {
     const p = this.byId(ti, id); if (!p) return;
+    if (ti === this.c.user && this.c.club && this.c.club.up) I = { ...I, games: Math.max(1, I.games - this.c.club.up.med) };   // zdravotní středisko zkracuje zranění
     p.inj = Math.max(p.inj || 0, I.games); p.injName = I.name;
     if (ti === this.c.user) {
       this.news(`ZRANĚNÍ: ${p.first} ${p.name} – ${I.name}, mimo ${I.games} ${gamesWord(I.games)}.`);
@@ -273,11 +276,11 @@ const Career = {
   advance(userRes) {
     const c = this.c, ev = this.event();
     if (ev.k === 'END') return;
-    this.day = []; this.dayInj = []; const label = this.eventLabel(ev);
+    this.day = []; this.dayInj = []; this.ures = null; const label = this.eventLabel(ev);
     const um = this.userMatch(ev);
     for (const m of this.fixtures(ev)) {
       const mine = um && m.h === um.h && m.a === um.a, res = mine && userRes ? userRes : this.sim(m);
-      this.record(m, res);
+      this.record(m, res); if (mine) this.ures = res;
       this.tickInj(m.h); this.tickInj(m.a);
       for (const q of res.inj || []) this.injure(q.ti, q.id, q);
     }
@@ -293,6 +296,7 @@ const Career = {
       if (ev.s < 2) c.cup.rounds.push([0, 1].slice(0, rd.length / 2).map((i) => ({ a: rd[i * 2].w, b: rd[i * 2 + 1].w, w: null, s: '' })));
       else { c.cup.winner = rd[0].w; c.budget[rd[0].w] = r1(c.budget[rd[0].w] + 3); this.news(`Pohár vyhrál tým ${this.teamName(rd[0].w)}!`); if (rd[0].w === c.user && typeof Ach !== 'undefined') Ach.unlock('cup'); }
     }
+    this.clubRound(um, this.ures);
     if (c.phase === 'season') {
       c.calPos++;
       if (Math.random() < 0.2) this.aiTransfer();
@@ -536,6 +540,7 @@ const Career = {
   simToEnd() {
     let guard = 0;
     while (this.c.phase !== 'offseason' && guard++ < 200) this.advance(null);
+    this.club().ev = null;
     this.view = 'summary'; this.sel = 0;
   },
 };
@@ -558,7 +563,7 @@ Object.assign(Career, {
     if (c.phase === 'offseason') it.push(['summary', 'SOUHRN SEZÓNY']);
     else if (m) it.push(['play', 'HRÁT ZÁPAS'], ['sim', 'SIMULOVAT ZÁPAS']);
     else it.push(['next', 'POKRAČOVAT (NEHRAJEME)']);
-    it.push(['table', 'TABULKA'], ['cup', 'POHÁR']);
+    it.push(['club', 'KLUB A FINANCE'], ['table', 'TABULKA'], ['cup', 'POHÁR']);
     if (c.po) it.push(['po', 'PLAY-OFF']);
     it.push(['roster', 'SOUPISKA A SESTAVA'], ['contracts', 'SMLOUVY A PLATY'], ['market', 'PŘESTUPY'], ['stats', 'STATISTIKY'], ['news', 'ZPRÁVY']);
     if (c.phase !== 'offseason') it.push(['simall', 'SIMULOVAT DO KONCE SEZÓNY']);
@@ -601,7 +606,9 @@ Object.assign(Career, {
         break;
       }
       case 'confirmSim': if (ok) this.simToEnd(); if (back) this.go('hub'); break;
-      case 'result': if (ok || back) this.go(this.c.phase === 'offseason' ? 'summary' : 'hub'); break;
+      case 'result': if (ok || back) this.go(this.c.phase === 'offseason' ? 'summary' : this.club().ev != null ? 'cevent' : 'hub'); break;
+      case 'club': this.updClub(ok, back, dt); break;
+      case 'cevent': this.updCEvent(ok, back, dt); break;
       case 'summary':
         if (ok) { if (!c.drafted) { this.draftSetup(); this.go('draft'); } else { this.nextSeason(); this.go('hub'); } }
         if (back) this.go('hub'); break;
@@ -690,7 +697,7 @@ Object.assign(Career, {
     else if (v === 'confirmSim') this.drawConfirm('SIMULOVAT SEZÓNU', 'Všechny zbývající zápasy včetně tvých se nasimulují.');
     else if (v === 'pick') this.drawPick();
     else this[{ hub: 'drawHub', table: 'drawTable', cup: 'drawCup', po: 'drawPo', roster: 'drawRosterC', market: 'drawMarket', swap: 'drawSwap',
-      stats: 'drawStats', news: 'drawNews', result: 'drawResult', summary: 'drawSummary', draft: 'drawDraft', contracts: 'drawContracts' }[v]]();
+      stats: 'drawStats', news: 'drawNews', club: 'drawClub', cevent: 'drawCEvent', result: 'drawResult', summary: 'drawSummary', draft: 'drawDraft', contracts: 'drawContracts' }[v]]();
     if (this.msgT > 0 && this.msg) { const w = Math.max(420, R.ctx.measureText(this.msg).width + 60); R.panel(R.W / 2 - w / 2, 700, w, 44, 0.95); this.T(this.msg, R.W / 2, 722, 16, ACC, 'center'); }
   },
   drawStart() {

@@ -518,7 +518,7 @@ class HModel {
     if (p.scrum && this.G.clips.wrestle) { const C = this.G.clips.wrestle; return { clip: 'wrestle', frac: ((this.lastT || 0) / C.duration + (this.phase || 0) * 0.37) % 1, w: 1, yaw: 0 }; }
     if (p.celebT > 0) {
       // oslava gólu: každý hráč má svou (pumpování pěstí, plácnutí, radost, mávání do hlediště)
-      const k = Math.min(1, p.celebT), kind = ['pump', 'highfive', 'pump', 'joy', 'wave'][(p.num || 0) % 5], C = this.G.clips[kind];   // pump = pumpování pěstí (klip z Uthany)
+      const k = Math.min(1, p.celebT), kind = (p.ref || p).celebK || ['highfive', 'joy', 'wave'][(p.num || 0) % 3], C = this.G.clips[kind];   // střelec pumpuje pěstí (celebK = 'pump', klip z Uthany)
       if (kind === 'highfive' || !C) return { clip: 'highfive', frac: 0.42 + 0.22 * (0.5 + 0.5 * Math.sin(p.celebT * 5)), w: k, yaw: 0 };
       return { clip: kind, frac: (Math.max(0, 3 - p.celebT) / C.duration) % 1, w: k, yaw: 0 };
     }

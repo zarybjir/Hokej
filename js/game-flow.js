@@ -48,7 +48,7 @@ gameMixin(class {
     const scorer = hist.length ? hist[hist.length - 1] : null;
     const assists = [];
     for (let i = hist.length - 2; i >= 0 && assists.length < 2; i--) if (hist[i] !== scorer && !assists.includes(hist[i])) assists.push(hist[i]);
-    if (scorer) { scorer.stats.g++; scorer.celebT = 3; this.note(scorer, scorer.stats.g >= 3 ? 'HATTRICK!' : 'GÓL!'); }
+    if (scorer) { scorer.stats.g++; scorer.celebT = 3; scorer.celebK = 'pump'; this.note(scorer, scorer.stats.g >= 3 ? 'HATTRICK!' : 'GÓL!'); }
     this.addMom(team, 0.6); if (!en) opp.goalie.conf = Math.max(-1, (opp.goalie.conf || 0) - 0.5);
     if (this.practice) this.practice.goals++;
     this.achGoal(team, opp, scorer, en);

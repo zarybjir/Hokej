@@ -94,6 +94,19 @@ test('oslava pumpováním pěstí: klip v models/clips.json má paže a platné 
   ok(C && C.dur > 1 && C.fps > 0 && C.bones.upperarm_r && C.bones.lowerarm_r && C.bones.spine_02, 'chybí klip nebo paže');
   const n = Math.floor(C.dur * C.fps) + 1; for (const [b, a] of Object.entries(C.bones)) { ok(a.length === n * 4, b + ': špatný počet snímků'); for (let i = 0; i < a.length; i += 4) between(Math.hypot(a[i], a[i + 1], a[i + 2], a[i + 3]), 0.98, 1.02, b + ' kvaternion'); }
 });
+test('kariéra – klub: výsledek hýbe fanoušky a morálkou, akce, vylepšení, sponzor, událost; starší uložená pozice se doplní', (G) => {
+  const C = G.Career; C.newCareer(0); const c = C.c, u = c.user; delete c.club; for (const p of c.teams[u].players) { delete p.mor; delete p.fat; delete p.lead; }
+  const K = C.club(); ok(K.fans === 60 && K.offers.length === 3 && c.teams[u].players.every((p) => p.mor === 60 && p.lead >= 20), 'výchozí hodnoty klubu chybí');
+  C.clubAct('sp:1'); ok(K.sponsor && !K.offers, 'sponzor se nepodepsal');
+  const b0 = c.budget[u], f0 = K.fans; C.clubRound({ h: u, a: 1 }, { hg: 4, ag: 1 });
+  ok(K.fans > f0 && C.teamAvg('mor') > 60 && C.teamAvg('fat') > 0 && c.budget[u] > b0 && K.last.att > 3000, 'výhra doma nezvedla náladu, morálku nebo peníze');
+  const fa = C.teamAvg('fat'); K.act = 1; C.clubAct('rest'); ok(C.teamAvg('fat') < fa && K.act === 0, 'regenerace nesnížila únavu'); C.clubAct('train'); ok(K.act === 0, 'druhá akce v kole prošla');
+  c.budget[u] = 10; C.clubAct('up:arena'); ok(K.up.arena === 1 && c.budget[u] === 8 && C.capacity() === 11500, 'vylepšení stadionu');
+  const p = c.teams[u].players.find((q) => q.line === 0 && q.role === 'C'); p.mor = 100; p.fat = 0; const hi = C.rosterFor(u).lines[0].find((q) => q.id === p.id).at.PRE; p.mor = 20; p.fat = 90; const lo = C.rosterFor(u).lines[0].find((q) => q.id === p.id).at.PRE;
+  ok(hi > lo && C.byId(u, p.id).at.PRE <= hi, 'morálka a únava nemění výkon v sestavě');
+  G.Input.merged = G.Input.merged || { nav: () => false, pressed: () => false }; K.ev = 2; C.view = 'cevent'; C.sel = 0; const b1 = c.budget[u]; C.updCEvent(true, false, 0); ok(K.ev == null && c.budget[u] > b1 && C.view === 'hub', 'událost se nevyhodnotila');
+  for (let i = 0; i < 40 && c.phase !== 'offseason'; i++) C.advance(null); ok(isFinite(K.fans) && isFinite(c.budget[u]) && c.teams[u].players.every((q) => q.fat >= 0 && q.fat <= 100), 'po sezóně jsou hodnoty klubu rozbité');
+});
 test('prodloužení 3 na 3: nejvýš 4 hráči v poli', (G) => {
   const ep = G.Game.prototype.endPeriod; G.Game.prototype.endPeriod = function () { if (this.period === 3) this.teams[1].score = this.teams[0].score; return ep.call(this); };
   let max = 0, ot = 0;

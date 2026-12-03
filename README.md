@@ -369,6 +369,11 @@ střední, nízká — pokud by hra na zařízení trhala), hlasitost, hlasový 
 
 ## Kariéra
 
+**Klub a finance (mezi zápasy):** nálada fanoušků, morálka a únava hráčů a vedení kapitána. V každém kole máš jednu akci
+(regenerace, extra trénink, porada s kapitánem, den pro fanoušky), můžeš vylepšovat stadion, tréninkové centrum, zdravotní
+středisko a marketing, nastavit cenu vstupného a vybrat sponzora. Po zápasech přicházejí události s volbou. Morálka a únava
+mění výkon hráčů v zápase i v simulaci.
+
 V hlavním menu **KARIÉRA** převezmeš jeden z 32 klubů a vedeš ho sezónu po sezóně (pozice se ukládá
 do prohlížeče, rozehranou kariéru jde kdykoli načíst).
 

@@ -3,10 +3,9 @@
   "version": "2.36",
   "date": "2026-12-03",
   "notes": [
-    "Oprava střídačky: hráči už nelétají přes celé hřiště a hokejky nezůstávají ležet na ledě",
-    "Při 2 na 1 jede spoluhráč na vzdálenou tyčku před branku, ne za ni",
-    "Počítač v úniku dojede před branku, udělá kličku a zakončí zblízka",
-    "Spoluhráči se nabízejí do průchozí přihrávky a místo drží déle",
-    "Nová oslava gólu: pumpování pěstí"
+    "Kariéra – Klub a finance: nálada fanoušků, morálka a únava hráčů, vedení kapitána, akce mezi zápasy (regenerace, extra trénink, porada, den pro fanoušky)",
+    "Vylepšování zázemí, cena vstupného, sponzoři a události s volbou",
+    "Oprava střídačky (hráči nelétají přes hřiště, hokejky neleží na ledě), střelec gólu pumpuje pěstí",
+    "Počítač: 2 na 1 na vzdálenou tyčku, únik až před branku, lepší nabízení spoluhráčů"
   ]
 }
