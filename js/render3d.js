@@ -53,7 +53,6 @@ function stripGeo(N, posFn, uvFn, filter) {
   g.setIndex(idx); g.computeVertexNormals();
   return g;
 }
-const _wv = new THREE.Vector3();
 function canvasTex(c, srgb = true, aniso = 8) {
   const t = new THREE.CanvasTexture(c);
   if (srgb) t.colorSpace = THREE.SRGBColorSpace;
@@ -610,16 +609,12 @@ const G3 = {
       W.last.set(ref, { x: p.x, y: p.y, sp, dir: p.dir, sn: prev ? prev.sn : -9 });
       if (!prev || !play) continue;
       const jump = Math.hypot(p.x - prev.x, p.y - prev.y); if (jump > 6 || jump < 0.05) continue;
-      // stopy přesně tam, kudy jede každá brusle modelu (jen když je na ledě): odrazy kreslí šikmé rýhy do stran, klouzání rovné čáry
+      // dvě stopy bruslí, šířka podle rychlosti a fáze kroku
+      const lx = -Math.sin(p.dir), ly = Math.cos(p.dir), off = 0.55 + 0.35 * Math.abs(Math.sin(p.stride || 0)) * clamp(sp / 20, 0, 1);
+      g.strokeStyle = 'rgba(236,241,247,0.24)'; g.lineWidth = Math.max(1, 0.1 * ppf); g.lineCap = 'butt';   // tenká světlá rýha (konce bez kulatých čepiček, jinak se překrývají do teček)
       this.markDirty(p.x, p.y);
-      const md = this.modelMap.get(ref), fb = md && md.b && md.b.LeftFoot && !md.foot ? [md.b.LeftFoot, md.b.RightFoot] : null, cur = W.last.get(ref);
-      g.strokeStyle = 'rgba(132,154,182,0.42)'; g.lineWidth = Math.max(1, 0.1 * ppf); g.lineCap = 'butt';   // tenká šedomodrá rýha, viditelná i z herní kamery
-      if (fb) {
-        cur.ft = fb.map((b) => { const v = b.getWorldPosition(_wv); return [v.x, -v.z, v.y < 0.6 * (md.fsc || 1)]; });
-        if (prev.ft) for (let k = 0; k < 2; k++) { const a = prev.ft[k], b = cur.ft[k]; if (a[2] && b[2] && Math.hypot(b[0] - a[0], b[1] - a[1]) < 4) { g.beginPath(); g.moveTo(X(a[0]), Y(a[1])); g.lineTo(X(b[0]), Y(b[1])); g.stroke(); } }
-      } else {
-        const lx = -Math.sin(p.dir), ly = Math.cos(p.dir);
-        for (const sd of [0.55, -0.55]) { g.beginPath(); g.moveTo(X(prev.x + lx * sd), Y(prev.y + ly * sd)); g.lineTo(X(p.x + lx * sd), Y(p.y + ly * sd)); g.stroke(); }
+      for (const sd of [1, -1]) {
+        g.beginPath(); g.moveTo(X(prev.x + lx * off * sd), Y(prev.y + ly * off * sd)); g.lineTo(X(p.x + lx * off * sd), Y(p.y + ly * off * sd)); g.stroke();
       }
       // prudké brzdění / ostrá zatáčka: sníh
       const decel = (prev.sp - sp) / Math.max(dt, 1e-3), turn = Math.abs(angDiff(prev.dir, p.dir)) / Math.max(dt, 1e-3);
