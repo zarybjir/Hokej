@@ -742,11 +742,10 @@ class HModel {
     const SC = this.G.skcap, wC = SC && !down ? clamp((spd - 0.12) / 0.3, 0, 1) * (1 - back) * (1 - br) * (1 - ready) * (1 - cross) * (1 - Math.min(1, wind * 3)) * (chk > 0 || swF > 0 ? 0 : 1) * (p.scrum ? 0 : 1) : 0;
     this.sCap = (this.sCap || 0) + (wC - (this.sCap || 0)) * K(8);
     if (this.sCap > 0.02) {
-      // pohyb z videa je přehnaný (rozjezd z místa): míchá se s klidnějším počítaným bruslením
-      const w = this.sCap * (0.5 + 0.2 * spr), n = SC.n, uu = ((this.skPh / TAU) % 1 + 1) % 1, hold = 1 - spr;
+      const w = this.sCap, n = SC.n, uu = ((this.skPh / TAU) % 1 + 1) % 1, hold = 1 - spr;
       const uw = uu - hold * 0.07 * Math.sin(4 * Math.PI * uu), x = ((uw % 1) + 1) % 1 * n, i0 = Math.floor(x) % n, i1 = (i0 + 1) % n, f = x - Math.floor(x);
       for (const bn in SC.bones) { const b = this.ue[bn], a = SC.bones[bn]; if (!b) continue; _hq3.fromArray(a, i0 * 4); _hq4.fromArray(a, i1 * 4); _hq3.slerp(_hq4, f); b.quaternion.slerp(_hq3, w); }
-      const P = SC.pp, kx = 0.45 + 0.25 * spr, px = lerp(P[i0 * 3], P[i1 * 3], f) * kx, py = lerp(P[i0 * 3 + 1], P[i1 * 3 + 1], f) * kx, pz = lerp(P[i0 * 3 + 2], P[i1 * 3 + 2], f);
+      const P = SC.pp, kx = 0.6 + 0.4 * spr, px = lerp(P[i0 * 3], P[i1 * 3], f) * kx, py = lerp(P[i0 * 3 + 1], P[i1 * 3 + 1], f) * kx, pz = lerp(P[i0 * 3 + 2], P[i1 * 3 + 2], f);
       const pv = this.ue.pelvis; if (pv) { const r0 = this.pvRest || (this.pvRest = this.bind[this.bones.indexOf(pv)][1].clone()); pv.position.lerp(_hv1.set(r0.x + px, r0.y + py, r0.z + pz), w); }
       this.root.position.set(O.x, lerp(this.root.position.y, 0, w), O.z); this.root.updateMatrixWorld(true);
       // nižší brusle na led
