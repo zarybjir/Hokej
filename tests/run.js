@@ -71,6 +71,8 @@ test('bruslení z videa: models/skate.json má uzavřený cyklus celého těla',
   for (const [b, a] of Object.entries(D.bones)) { ok(a.length === D.n * 4, b + ': špatný počet vzorků'); for (let i = 0; i < a.length; i += 4) between(Math.hypot(a[i], a[i + 1], a[i + 2], a[i + 3]), 0.98, 1.02, b + ' kvaternion'); }
   for (let i = 0; i < D.n; i++) between(D.pp[i * 3 + 2], -0.6, 0.1, 'výška pánve vůči stoji');
   ok(D.cruise && D.cruise.bones.pelvis && D.cruise.pp.length === D.cruise.n * 3, 'chybí cyklus běžné jízdy');
+  ok(D.turn && D.turn.bones.pelvis && D.turn.bonesM.thigh_l && Math.abs(D.turn.s) === 1, 'chybí póza zatáčky nebo její zrcadlo');
+  for (const B of [D.turn.bones, D.turn.bonesM]) for (const [b, q] of Object.entries(B)) between(Math.hypot(...q), 0.98, 1.02, 'zatáčka ' + b);
 });
 test('prodloužení 3 na 3: nejvýš 4 hráči v poli', (G) => {
   const ep = G.Game.prototype.endPeriod; G.Game.prototype.endPeriod = function () { if (this.period === 3) this.teams[1].score = this.teams[0].score; return ep.call(this); };

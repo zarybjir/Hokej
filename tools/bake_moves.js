@@ -271,3 +271,46 @@ if (process.argv[3] === 'skatecap') (async () => {
   const f = path.join(__dirname, '..', 'models', 'skate.json'); fs.writeFileSync(f, JSON.stringify(CR ? { ...JSON.parse(fs.readFileSync(f, 'utf8')), cruise: res.out } : { ...res.out, cruise: fs.existsSync(f) ? JSON.parse(fs.readFileSync(f, 'utf8')).cruise : undefined }));
   console.log(JSON.stringify(res.info), 'cyklus', res.out.secs.toFixed(2), 's →', f, fs.statSync(f).size, 'B');
 })();
+
+// ---------- ostrá zatáčka ze skutečného videa (Cartwheel) → models/skate.json, klíč turn ----------
+// Použití: node tools/bake_moves.js <složka s cartwheel-turn.glb> skateturn
+// Jedna držená póza z nejhlubšího místa oblouku (celé tělo) + její zrcadlový obraz pro druhý směr; s = směr nasnímané zatáčky (+1 vlevo).
+if (process.argv[3] === 'skateturn') (async () => {
+  const b = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
+  const p = await b.newPage(); p.on('pageerror', (e) => console.log('ERR', e.message));
+  await p.goto('http://127.0.0.1:47098/index.html?mute=1', { waitUntil: 'domcontentloaded', timeout: 120000 });
+  await p.waitForFunction(() => window.GLTFLoader && window.THREE && typeof G3 !== 'undefined' && G3.base, null, { timeout: 120000 });
+  const f = path.join(__dirname, '..', 'models', 'skate.json'), all = JSON.parse(fs.readFileSync(f, 'utf8')), KEEP = Object.keys(all.bones);
+  const res = await p.evaluate(async ([b64, KEEP]) => {
+    const bin = atob(b64), u = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) u[i] = bin.charCodeAt(i);
+    const gl = await new Promise((ok, no) => new GLTFLoader().parse(u.buffer, '', ok, no)), sc = gl.scene, clip = gl.animations[0];
+    const bo = {}; sc.traverse((o) => { if (o.name) bo[o.name] = bo[o.name] || o; });
+    const T = G3.base.scene, tb = {}; T.updateMatrixWorld(true); T.traverse((o) => { if (o.isBone) tb[o.name] = o; });
+    const wq = (o) => o.getWorldQuaternion(new THREE.Quaternion()), wp = (o) => o.getWorldPosition(new THREE.Vector3()), sb = (n) => bo[n] || bo[n.toLowerCase()];
+    sc.updateMatrixWorld(true);
+    const names = KEEP.filter((n) => tb[n] && sb(n)), Wsr = {}, Wtr = {}; for (const n of names) { Wsr[n] = wq(sb(n)); Wtr[n] = wq(tb[n]); }
+    const yawOf = (g) => { const l = wp(g('thigh_l')).sub(wp(g('thigh_r'))); return Math.atan2(-l.z, l.x); };
+    const R = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), yawOf((n) => tb[n]) - yawOf(sb)), Ri = R.clone().invert();
+    const Wroot = wq(tb.root), k = wp(tb.pelvis).y / wp(sb('pelvis')).y, order = []; tb.root.traverse((o) => { if (o.isBone && names.includes(o.name)) order.push(o.name); });
+    const mix = new THREE.AnimationMixer(sc); mix.clipAction(clip).play();
+    // nejhlubší místo oblouku (pánev nejníž) ve střední části klipu; směr zatáčky = změna natočení boků za klip
+    const N = Math.floor(clip.duration * 30); let bi = 0, lo = 1e9, yaw0 = null, acc = 0, py = null;
+    for (let i = 1; i <= N; i++) { mix.setTime(i / 30); sc.updateMatrixWorld(true); const y = yawOf(sb); if (py != null) acc += Math.atan2(Math.sin(y - py), Math.cos(y - py)); py = y; const h = wp(sb('pelvis')).y; if (i > N * 0.3 && i < N * 0.75 && h < lo) { lo = h; bi = i; } }
+    mix.setTime(bi / 30); sc.updateMatrixWorld(true);
+    const nx = wp(tb.thigh_l).sub(wp(tb.thigh_r)).setY(0).normalize();   // osa levá–pravá herní kostry: zrcadlí se podle roviny kolmé na ni
+    const mir = (q) => { const v = new THREE.Vector3(q.x, q.y, q.z), d = v.dot(nx); v.multiplyScalar(-1).addScaledVector(nx, 2 * d); return new THREE.Quaternion(v.x, v.y, v.z, q.w); };
+    const sw = (n) => (/_l$/.test(n) ? n.replace(/_l$/, '_r') : /_r$/.test(n) ? n.replace(/_r$/, '_l') : n);
+    const Dt = {}; for (const n of order) Dt[n] = R.clone().multiply(wq(sb(n)).multiply(Wsr[n].clone().invert())).multiply(Ri);
+    const tl = tb.thigh_l.position.clone(), tr = tb.thigh_r.position.clone(), restQ = tb.pelvis.quaternion, hx = (q) => { const l = tl.clone().sub(tr).applyQuaternion(q); return Math.atan2(l.y, l.x); }, hRest = hx(restQ);
+    const r4 = (x) => Math.round(x * 1e4) / 1e4;
+    const build = (m) => { const Wt = {}, out = {};
+      for (const n of order) { Wt[n] = (m ? mir(Dt[sw(n)] || Dt[n]) : Dt[n].clone()).multiply(Wtr[n]); const pn = tb[n].parent.name, Pw = Wt[pn] || (pn === 'root' ? Wroot : wq(tb[n].parent)); const q = Pw.clone().invert().multiply(Wt[n]);
+        if (n === 'pelvis') q.premultiply(new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 0, 1), hRest - hx(q)));   // čelem dopředu jako základní póza, náklon zůstane
+        out[n] = q.toArray().map(r4); }
+      return out; };
+    return { bones: build(false), bonesM: build(true), dz: r4(lo * k - wp(tb.pelvis).y), s: acc > 0 ? 1 : -1, info: { frame: bi, of: N, yaw: r4(acc) } };
+  }, [fs.readFileSync(path.join(dir, 'cartwheel-turn.glb')).toString('base64'), KEEP]);
+  await b.close();
+  console.log(JSON.stringify(res.info), 'směr', res.s, 'pokles pánve', res.dz); delete res.info;
+  all.turn = res; fs.writeFileSync(f, JSON.stringify(all)); console.log(f, fs.statSync(f).size, 'B');
+})();

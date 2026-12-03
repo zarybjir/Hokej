@@ -754,6 +754,17 @@ class HModel {
       const yl = wpos(B.LeftFoot).y, yr = wpos(B.RightFoot).y, ah = (this.G.hgeo.skBoot ? 0.485 : 0.42) * this.fsc;
       this.root.position.y += (ah - Math.min(yl, yr)) * w; this.root.updateMatrixWorld(true);
     }
+    // ostrá zatáčka ze skutečného videa (SC.turn): hluboký podřep, široký postoj a náklon dovnitř oblouku; pro druhý směr zrcadlová póza
+    const TP = SC && SC.turn, wT = TP && !down ? cross * ts * (1 - back) * (1 - br) * (wind > 0 || chk > 0 || swF > 0 || p.scrum ? 0 : 1) : 0;
+    this.sTurn = (this.sTurn || 0) + (wT - (this.sTurn || 0)) * K(6);
+    if (TP && Math.abs(this.sTurn) > 0.03) {
+      const w = Math.min(1, Math.abs(this.sTurn)) * 0.85, Bn = (this.sTurn > 0) === (TP.s > 0) ? TP.bones : TP.bonesM;
+      for (const bn in Bn) { const b = this.ue[bn]; if (b) b.quaternion.slerp(_hq3.fromArray(Bn[bn]), w); }
+      const pv = this.ue.pelvis; if (pv) { const r0 = this.pvRest || (this.pvRest = this.bind[this.bones.indexOf(pv)][1].clone()); pv.position.lerp(_hv1.set(r0.x, r0.y, r0.z + TP.dz), w); }
+      this.root.position.set(O.x, lerp(this.root.position.y, 0, w), O.z); this.root.updateMatrixWorld(true);
+      const yl = wpos(B.LeftFoot).y, yr = wpos(B.RightFoot).y, ah = (this.G.hgeo.skBoot ? 0.485 : 0.42) * this.fsc;
+      this.root.position.y += (ah - Math.min(yl, yr)) * w; this.root.updateMatrixWorld(true);
+    }
     // hůl a ruce
     const bo = bladeOffset(p.dir, p.hand, p.carry && !wind, t, wind, poke, p.reach || (p.ref && p.ref.reach) || 1, p.stk);
     if (p.carry && p.pkOff && !wind) { bo[0] = p.pkOff[0]; bo[1] = p.pkOff[1]; }   // čepel přesně u puku
