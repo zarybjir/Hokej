@@ -49,17 +49,17 @@ float torsoM0(vec3 p);
 float torsoM(vec3 p) { return (1.0 - uFoot) * torsoM0(p); }   // fotbalista nemá chrániče
 float torsoM0(vec3 p) {
   float armM = aArm;
-  return (1.0 - armM) * smoothstep(0.9, 0.99, p.y) * (1.0 - smoothstep(1.43, 1.5, p.y));
+  return (1.0 - armM) * smoothstep(0.87, 0.96, p.y) * (1.0 - smoothstep(1.43, 1.5, p.y));
 }
-vec2 torsoR(float y) { return vec2(mix(0.2, 0.215, smoothstep(1.05, 1.38, y)), mix(0.13, 0.15, smoothstep(1.05, 1.32, y))); }
+vec2 torsoR(float y) { return vec2(mix(0.225, 0.235, smoothstep(1.05, 1.38, y)), mix(0.15, 0.165, smoothstep(1.05, 1.32, y))); }   // volný dres přes chrániče: skoro rovný od ramen k bokům
 `;
 const LEG_FN = `
 // nohy: hokejové kalhoty ke kolenům, chránič kolene a holeně pod štulpnou (válec kolem osy nohy)
 float legM(vec3 p) { return (1.0 - uFoot) * (1.0 - aArm) * smoothstep(0.1, 0.16, p.y) * (1.0 - smoothstep(0.93, 0.99, p.y)); }
 vec2 legC(vec3 p) { return vec2(sign(p.x + 1e-5) * 0.105, mix(-0.045, -0.02, smoothstep(0.1, 0.9, p.y))); }
 float legR(float y) {
-  float r = mix(0.066, 0.08, smoothstep(0.44, 0.53, y));             // holeň → koleno
-  r = mix(r, 0.122 + 0.02 * smoothstep(0.65, 0.92, y), smoothstep(0.56, 0.64, y)); // kalhoty
+  float r = mix(0.078, 0.093, smoothstep(0.44, 0.53, y));             // holeň → koleno
+  r = mix(r, 0.14 + 0.02 * smoothstep(0.65, 0.92, y), smoothstep(0.56, 0.64, y)); // kalhoty
   return r * (1.0 + 0.25 * (uInfl - 1.0));
 }
 `;
@@ -116,9 +116,10 @@ vPos = position; vArm = aArm;
   inf += bodyM * smoothstep(0.56, 0.62, y) * (1.0 - smoothstep(0.9, 0.97, y)) * 0.0; // kalhoty: tvar řeší válec kolem osy nohy
   inf += bodyM * smoothstep(0.97, 1.04, y) * (1.0 - smoothstep(1.46, 1.5, y)) * (0.012 + 0.02 * smoothstep(1.25, 1.42, y)); // dres
   // chrániče holení: tvar řeší válec kolem osy nohy
-  inf += armM * (1.0 - smoothstep(0.64, 0.68, ax)) * (0.03 + 0.03 * (1.0 - smoothstep(0.2, 0.34, ax)));   // rukávy, ramenní chrániče
-  inf += armM * exp(-pow((ax - 0.45) / 0.035, 2.0)) * 0.018;                                         // loketní chránič
+  inf += armM * (1.0 - smoothstep(0.64, 0.68, ax)) * (0.036 + 0.042 * (1.0 - smoothstep(0.2, 0.34, ax)));   // rukávy, ramenní chrániče
+  inf += armM * exp(-pow((ax - 0.45) / 0.04, 2.0)) * 0.024;                                         // loketní chránič
   inf += armM * smoothstep(0.64, 0.68, ax) * 0.02;                                                   // rukavice
+  inf += (1.0 - uFoot) * bodyM * smoothstep(1.4, 1.47, y) * (1.0 - smoothstep(1.52, 1.57, y)) * 0.03;   // límec ramenních chráničů kolem krku
   transformed += normal * inf * uInfl;
 }
 `;
@@ -152,6 +153,7 @@ vec3 band(vec3 base, float t) {
 const BODY_FRAG = `
 {
   float ax = abs(vPos.x), y = vPos.y;
+  float hemY = uKit > 0.5 ? 0.99 : 0.9;   // hokejový dres splývá přes pas kalhot
   vec3 c;
   float fab = 1.0;
   if (vArm > 0.5 && uRef > 0.5) {
@@ -189,13 +191,13 @@ const BODY_FRAG = `
     }
   }
   else if (y > 1.5 && ax < 0.08) c = vec3(0.06);     // chránič krku
-  else if (y > 0.99 && uRef > 0.5) {
+  else if (y > hemY && uRef > 0.5) {
     c = fract(atan(vPos.x, vPos.z) / 6.2832 * 14.0) < 0.5 ? uJersey : uStripe;
     if (y > 1.44) c = uStripe;
-  } else if (y > 0.99) {
+  } else if (y > hemY) {
     // dres: lem s pruhy, sedlo s lemovkou, límec do V se šněrováním, znak, záda se jménem a číslem
-    c = band(uJersey, y - 0.99);
-    if (uHem > 0.5 && y < 1.012) c = uTrim;                                 // spodní lem v barvě lemovky
+    c = band(uJersey, y - hemY);
+    if (uHem > 0.5 && y < hemY + 0.022) c = uTrim;                                 // spodní lem v barvě lemovky
     if (uYoke > 0.5) {
       float yk = 1.425 + (vPos.z > 0.0 ? 0.02 : 0.0) - ax * 0.12;
       if (y > yk) c = uStripe; else if (y > yk - 0.009) c = uTrim;
@@ -297,7 +299,7 @@ function bodyMaterialFinish(T, p, c, ref) {
     sh.vertexShader = BODY_VERT_HEAD + LEG_FN + sh.vertexShader.replace('#include <beginnormal_vertex>', BODY_NORMAL).replace('#include <begin_vertex>', BODY_VERT);
     sh.fragmentShader = BODY_FRAG_HEAD + sh.fragmentShader.replace('#include <color_fragment>', '#include <color_fragment>\n' + BODY_FRAG);
   };
-  m.customProgramCacheKey = () => 'hokej-body7';
+  m.customProgramCacheKey = () => 'hokej-body9';
   m.userData.tex = tex;
   return m;
 }
@@ -393,6 +395,7 @@ class HModel {
     });
     this.root.updateMatrixWorld(true);
     this.bones = Object.values(U).length ? Object.values(U) : Object.values(B);
+    if (SPORT === 'hockey' && B.Head && B.Neck) { B.Head.scale.setScalar(1.1); B.Neck.position.multiplyScalar(0.8); }   // helma sedí níž mezi ramenními chrániči (kratší krk, o něco větší hlava)
     this.bind = this.bones.map((b) => [b.quaternion.clone(), b.position.clone()]);
     // výstroj (v metrech, v bind póze) připnutá ke kostem
     const bname = new Map(Object.entries(B).map(([k, v]) => [v, k]));
