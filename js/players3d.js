@@ -786,14 +786,19 @@ class HModel {
     const freeArm = !p.carry && !down && spd > 0.3 && pw > 0.75 && br < 0.1 && wind === 0 && poke === 0 && ftk === 0 && !ready;
     this.sFree = (this.sFree || 0) + ((freeArm ? clamp((pw - 0.6) / 0.4, 0.4, 1) : 0) - (this.sFree || 0)) * K(freeArm ? 5 : 9); const fa = this.sFree;
     const soT = Math.max(0, Math.sin(ph) * topSide) * fa, snT = Math.sin(ph) * topSide * fa;
-    const topT = H.clone().addScaledVector(F, 0.75 + 0.7 * mvk + 0.55 * spd + (p.carry ? 0.2 : 0) + poke * 0.9 + pk1 * 0.9 - wind * 0.3 + ftk * 0.9 + Math.sin(ph) * 0.22 * glide + 0.5 * snT)
-      .addScaledVector(Lv, topSide * (0.45 - ftk * 0.4 + 0.8 * soT) + Math.sin(ph) * 0.3 * glide * p.hand * (1 - fa)).add(new THREE.Vector3(0, 0.22 + wind * 0.9 + ftk * 0.6 + (1 - Math.cos(2 * ph)) * 0.05 * glide + 1.1 * soT, 0));   // při nápřahu a dohmatu zůstává horní ruka u pasu, zvedá se hlavně spodní s holí
+    const topT = H.clone().addScaledVector(F, 0.5 + (p.carry ? 0.1 : 0.45 * mvk + 0.35 * spd) + poke * 0.9 + pk1 * 0.9 - wind * 0.3 + ftk * 0.9 + Math.sin(ph) * 0.22 * glide + 0.5 * snT)
+      .addScaledVector(Lv, topSide * (0.32 - ftk * 0.3 + 0.9 * soT) + Math.sin(ph) * 0.3 * glide * p.hand * (1 - fa)).add(new THREE.Vector3(0, 0.95 - 0.23 * mvk + wind * 0.6 + ftk * 0.4 + (1 - Math.cos(2 * ph)) * 0.05 * glide + 1.1 * soT, 0));   // při nápřahu a dohmatu zůstává horní ruka u pasu, zvedá se hlavně spodní s holí
     const [tA, tF, tH, tM] = topSide > 0 ? [B.LeftArm, B.LeftForeArm, B.LeftHand, B.LeftHandMiddle1] : [B.RightArm, B.RightForeArm, B.RightHand, B.RightHandMiddle1];
     const [bA, bF, bH, bM] = topSide > 0 ? [B.RightArm, B.RightForeArm, B.RightHand, B.RightHandMiddle1] : [B.LeftArm, B.LeftForeArm, B.LeftHand, B.LeftHandMiddle1];
     const dn = new THREE.Vector3(0, -1, 0);
     if (cs && cs.w > 0.5) { this.placeStick(J(0.5, p.hand * 1.1, 0.1), wpos(bH), F.clone(), F); return; }   // oslava: ruce podle klipu, hůl opřená o led u ruky (jinak by zůstala ležet tam, kde byla naposled)
     ik2(tA, tF, tH, topT, dn.clone().addScaledVector(Lv, topSide * 0.9).addScaledVector(F, -0.3), this.L.upper, this.L.fore);
     const top = wpos(tH);
+    // hokejka má stálou délku: při volné jízdě bez puku se čepel na ledě odsune tak daleko, aby hůl nevycházela krátká a strmá
+    if (!p.carry && !down && !wind && !poke && !ftk && !take && !ready && !chk && !(swipe > 0) && !(p.passFT > 0) && !p.scrum) {
+      const Ls = 4.6 * this.fsc, dy = top.y - heel.y, hx = heel.x - top.x, hz = heel.z - top.z, hd = Math.hypot(hx, hz), need = Math.sqrt(Math.max(0, Ls * Ls - dy * dy));
+      if (hd > 1e-3 && hd < need) { heel.x = top.x + hx / hd * need; heel.z = top.z + hz / hd * need; }
+    }
     const sdir = new THREE.Vector3().subVectors(heel, top), slen = sdir.length(); sdir.divideScalar(slen);
     const sh = wpos(bA);
     if (pk1 > 0.15 && !p.scrum) {
@@ -806,8 +811,11 @@ class HModel {
       ik2(bA, bF, bH, tg, dn.clone().addScaledVector(Lv, -topSide * 0.9), this.L.upper, this.L.fore);
     } else {
       // dolní ruka: bod na holi nejblíž rameni (dosažitelný); při sprintu hůl pustí a máchá (váha fa)
-      const tt = clamp(new THREE.Vector3().subVectors(sh, top).dot(sdir) / slen, 0.3, 0.46);   // spodní ruka zhruba ve třetině až polovině hole
-      const tgt = top.clone().addScaledVector(sdir, slen * tt), pole = dn.clone().addScaledVector(Lv, -topSide * 0.8).addScaledVector(F, -0.2);
+      // spodní ruka drží hůl 40–55 cm pod horní (nikdy ne u ní): nejdál, kam paže z ramene dosáhne
+      // (kost ruky je zápěstí, úchop je o délku rukavice dál – zápěstí proto míří kousek před hůl směrem k rameni)
+      const gl = 0.3 * this.fsc, rchA = (this.L.upper + this.L.fore) * 0.97 + gl; let td = Math.min(1.9 * this.fsc, slen * 0.46);
+      while (td > 1.2 * this.fsc && sh.distanceTo(top.clone().addScaledVector(sdir, td)) > rchA) td -= 0.08;
+      const grip = top.clone().addScaledVector(sdir, td), tgt = grip.clone().addScaledVector(sh.clone().sub(grip).normalize(), gl), pole = dn.clone().addScaledVector(Lv, -topSide * 0.8).addScaledVector(F, -0.2);
       if (fa > 0.01) {
         const sdB = -topSide, sn = Math.sin(ph) * sdB, so = Math.max(0, sn);
         tgt.lerp(sh.clone().addScaledVector(Lv, sdB * (0.35 + 0.8 * so)).addScaledVector(F, 0.3 + 0.5 * sn).add(new THREE.Vector3(0, -1.55 + 1.1 * so, 0)), Math.min(1, fa * 1.6));
