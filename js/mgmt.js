@@ -28,6 +28,7 @@ Object.assign(Career, {
   },
   jobStart() {
     const c = this.c, J = this.job(); J.goal = this.goalFor(c.user); J.eval = null; J.offers = null; J.done = false; J.warn = false; c.streak = 0;
+    for (const p of c.teams[c.user].players) if (p.chem) p.chem = Math.round(p.chem * 0.6);   // přes léto část sehranosti vyprchá
     this.news(`Vedení klubu určilo cíl sezóny: ${GOALS[J.goal].toLowerCase()}.`);
   },
   // kam až tým došel: 0 bez play-off, 1 čtvrtfinále, 2 semifinále, 3 finále, 4 titul
@@ -42,10 +43,11 @@ Object.assign(Career, {
   // konec sezóny (volá seasonEnd): vyhodnocení cíle, důvěra a pověst, nabídky jiných klubů, ocenění, rekordy
   jobEnd() {
     const c = this.c, u = c.user, J = this.job(), S = c.summary, lv = this.poLevel(u), g = J.goal, K = this.club();
-    const diff = g === 0 ? (S.rank <= 12 ? (lv >= 1 ? 1 : 0) : -1) : lv - g, dT = diff >= 1 ? 22 : diff === 0 ? 12 : diff === -1 ? -18 : -28;
+    const diff = g === 0 ? (S.rank <= 12 ? (lv >= 1 ? 1 : 0) : -1) : lv - g, dT = diff >= 1 ? 22 : diff === 0 ? 12 : diff === -1 ? -14 : -26;
     J.trust = clamp(J.trust + dT, 0, 100);
     J.rep = clamp(J.rep + (diff >= 0 ? 6 + 3 * diff : -4) + (S.champ === u ? 10 : 0) + (S.cup === u ? 5 : 0), 0, 100);
-    const fired = J.trust < 20; if (fired) J.rep = clamp(J.rep - 8, 0, 100);
+    J.yrs = (J.yrs || 0) + 1;
+    const fired = J.trust < 20 && J.yrs >= 2; if (fired) J.rep = clamp(J.rep - 8, 0, 100);   // první sezónu v klubu vedení neodvolává
     const Pw = this.powers(), P = this.prestiges(Pw), cand = TEAMS.map((_, i) => i).filter((i) => i !== u), can = (i) => P[i] * 85 <= J.rep + 5;
     let off = [];   // po odvolání se ozvou jen slabší kluby, po splněném cíli silnější (podle pověsti)
     if (fired) { off = cand.filter((i) => can(i) && P[i] < P[u]).sort((a, b) => P[b] - P[a]).slice(0, 3); for (const i of cand.slice().sort((a, b) => P[a] - P[b])) if (off.length < 2 && !off.includes(i)) off.push(i); }
@@ -60,15 +62,19 @@ Object.assign(Career, {
     const Rc = c.rec = c.rec || {}, up = (k, v, n) => { if (v > 0 && (!Rc[k] || v > Rc[k].v)) Rc[k] = { v, n, s: this.seasonStr() }; };
     for (const p of c.teams[u].players) { up('pts', p.st.g + p.st.a, p.first + ' ' + p.name); up('g', p.st.g, p.first + ' ' + p.name); }
     up('tpts', c.table[u].pts, TEAMS[u].abbr);
+    const cost = this.yearCost(); c.budget[u] = r1(c.budget[u] - cost.sum); S.cost = cost.sum;
+    this.news(`Roční náklady klubu: provoz zázemí ${money(cost.up)}, platy nad základ ${money(cost.pay)}.`);
     this.news(fired ? 'Vedení klubu tě po nesplněném cíli odvolalo.' : `Vedení hodnotí sezónu: cíl ${diff >= 0 ? 'splněn' : 'nesplněn'}, důvěra ${Math.round(J.trust)} %.`);
   },
+  // roční náklady, které se na konci sezóny strhnou z rozpočtu: provoz vylepšeného zázemí a platy nad 24 mil.
+  yearCost() { const K = this.club(), up = r1(0.6 * CLUB_UP.reduce((a, [k]) => a + K.up[k], 0)), pay = r1(Math.max(0, this.payroll(this.c.user) - 24) * 0.35); return { up, pay, sum: r1(up + pay) }; },
   // přestup manažera: nový klub, jeho konference jako liga, zázemí podle prestiže klubu
   changeClub(ti) {
     const c = this.c, J = this.job(), lv = Math.round(this.prestiges()[ti] * 2);
     c.user = ti; c.league = TEAMS.map((t, i) => i).filter((i) => TEAMS[i].conf === TEAMS[ti].conf);
     c.club = { fans: 55, up: { arena: lv, gym: lv, med: Math.max(0, lv - 1), mkt: Math.max(0, lv - 1) } };
     for (const p of c.teams[ti].players) if ((p.yrs || 0) <= 1) p.yrs = 2;   // nikdo ti neodejde hned první léto
-    this.normLines(ti); this.club(); J.trust = 55; J.goal = this.goalFor(ti);
+    this.normLines(ti); this.club(); J.trust = 55; J.yrs = 0; J.goal = this.goalFor(ti);
     this.news(`Nové angažmá: přebíráš klub ${this.teamName(ti)}.`);
   },
   jobItems() { const J = this.job(), E = J.eval || {}; return [...(E.fired ? [] : [['stay']]), ...(J.offers || []).map((o, i) => ['o' + i, o])]; },
@@ -91,12 +97,12 @@ Object.assign(Career, {
     // sehranost: roste, když formace hraje ve stejném složení; změna ji srazí podle toho, kolik spoluhráčů zůstalo
     for (let L = 0; L < 3; L++) {
       const m = ps.filter((p) => p.role !== 'G' && p.line === L && !(p.inj > 0) && p.plan !== 0), ids = m.map((p) => p.id), full = Math.max(1, ids.length - 1);
-      for (const p of m) { const s = (p.cw || []).filter((id) => id !== p.id && ids.includes(id)).length; p.chem = clamp(s >= full ? (p.chem || 0) + 6 : (p.chem || 0) * s / full + 2, 0, 100); p.cw = ids; p.cp = 1; }
+      for (const p of m) { const s = (p.cw || []).filter((id) => id !== p.id && ids.includes(id)).length; p.chem = clamp(s >= full ? (p.chem || 0) + 3 : (p.chem || 0) * s / full + 1, 0, 100); p.cw = ids; p.cp = 1; }
     }
     for (const p of ps) { if (!p.cp) p.chem = Math.max(0, (p.chem || 0) - 4); delete p.cp; }
     if (K.style === 'heavy') for (const p of ps) if (p.line <= 2) p.fat = clamp(p.fat + 2, 0, 100);
     const home = um.h === u, o = home ? um.a : um.h, won = home ? res.hg > res.ag : res.ag > res.hg, derby = this.rivalOf(u) === o;
-    J.trust = clamp(J.trust + (won ? 0.7 : -0.7) * (derby ? 2 : 1), 0, 100);
+    J.trust = clamp(J.trust + (won ? 0.6 : -0.4) * (derby ? 2 : 1), 0, 100);
     if (derby) {
       K.fans = clamp(K.fans + (won ? 4 : -4), 0, 100); for (const p of ps) p.mor = clamp(p.mor + (won ? 3 : -3), 0, 100);
       this.news(won ? `DERBY je naše! Fanoušci slaví výhru nad rivalem ${this.teamName(o)}.` : `Prohra v derby s rivalem ${this.teamName(o)} fanoušky bolí.`);
@@ -150,7 +156,7 @@ Object.assign(Career, {
     this.cbar(x0 + 28, 200, 544, J.trust, this.trustCol(J.trust), 'DŮVĚRA VEDENÍ'); this.cbar(x0 + 28, 246, 544, J.rep, '#3ec8ff', 'POVĚST MANAŽERA');
     const mine = c.history, my = (h) => (h.team == null ? u : h.team);
     const L = [`Rival: ${this.teamName(this.rivalOf(u))}`, s ? `Série: ${Math.abs(s)}× ${s > 0 ? 'výhra' : 'prohra'} v řadě` : 'Série: žádná',
-      J.trust < 20 ? 'Když důvěra na konci sezóny zůstane pod 20 %, vedení tě odvolá.' : 'S vyšší pověstí přijdou nabídky od lepších klubů.'];
+      J.trust < 20 ? 'Když důvěra na konci sezóny zůstane pod 20 %, vedení tě odvolá (první sezónu v klubu ne).' : 'S vyšší pověstí přijdou nabídky od lepších klubů.'];
     L.forEach((t, i) => this.T(t, x0 + 28, 304 + i * 26, 14, i === 2 ? '#8fa6c8' : '#cfd8ea'));
     this.T('TROFEJE', x0 + 28, 400, 13, '#8fa6c8');
     this.T(`Tituly: ${mine.filter((h) => h.champ === my(h)).length}     Poháry: ${mine.filter((h) => h.cup === my(h)).length}     Sezón: ${mine.length}`, x0 + 28, 428, 17, '#fff');

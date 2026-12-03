@@ -7,6 +7,7 @@ gameMixin(class {
     const hadPuck = this.puck.owner === victim;   // zjistit dřív, než mu případné zranění puk vezme
     if (this.state === 'play' && Math.random() < (INJ_FOUL[type] || 0.05) * (1.6 - victim.stamina * 0.6)) this.hurt(victim, 'foul');
     if (!this.penOn || this.state !== 'play' || this.pending || off.isGoalie || off.inBox) return;
+    if (off.ctrl < 0 && type !== 'back' && type !== 'board' && Math.random() < 0.35) return;   // rozhodčí nepíská každý drobný faul
     // spoluhráči řízení počítačem hrají v týmu člověka opatrně: většinu jejich faulů rozhodčí nechá být
     if (off.ctrl < 0 && off.team.humans.length && Math.random() < 0.75) return;
     const t = off.team;

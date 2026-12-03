@@ -376,7 +376,7 @@ const App = {
     ctx.fillStyle = ACC; ctx.fillRect(x0 + 4, y + size * 0.56, 90, 5);
     ctx.fillStyle = '#ff3c5a'; ctx.fillRect(x0 + 100, y + size * 0.56, 30, 5);
     ctx.font = font(15, '600'); ctx.fillStyle = 'rgba(255,255,255,0.6)'; ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
-    ctx.fillText('4   S P O R T Y   V   J E D N É   H Ř E', x0 + 150, y + size * 0.56 + 3);
+    ctx.fillText('H O K E J   A   C U R L I N G', x0 + 150, y + size * 0.56 + 3);
   },
   // nabídka: na střed, nebo zarovnaná vlevo od x
   drawList(items, y0, sel = this.sel, x, step = 56) {
@@ -412,8 +412,7 @@ const App = {
     }
     R.chromeText(T.city.toUpperCase(), x, y + 200, 28);
     ctx.font = font(18, 'bold'); ctx.fillStyle = '#fff'; ctx.textAlign = 'center'; ctx.fillText(T.name.toUpperCase(), x, y + 226);
-    ctx.font = font(10, 'bold'); ctx.fillStyle = '#8a93a6'; ctx.fillText((T.conf ? 'ZÁPAD' : 'VÝCHOD') + ' • ' + ({ ATLANTIC: 'ATLANTICKÁ', METRO: 'METROPOLITNÍ', CENTRAL: 'CENTRÁLNÍ', PACIFIC: 'PACIFICKÁ' }[T.div] || '') + ' DIVIZE', x, y + 240);
-    ctx.font = font(11, 'bold'); ctx.fillStyle = ACC; ctx.textAlign = 'center'; ctx.fillText('STYL: ' + STYLES[teamStyle(TEAMS.indexOf(T))], x, y + 44);
+    ctx.font = font(10, 'bold'); ctx.fillStyle = '#8a93a6'; ctx.fillText((T.conf ? 'ZÁPAD' : 'VÝCHOD') + ' • ' + ({ ATLANTIC: 'ATLANTICKÁ', METRO: 'METROPOLITNÍ', CENTRAL: 'CENTRÁLNÍ', PACIFIC: 'PACIFICKÁ' }[T.div] || '') + ' DIVIZE • ' + STYLES[teamStyle(TEAMS.indexOf(T))], x, y + 240);
     const RT = teamRatings(TEAMS.indexOf(T));
     const bars = [['SÍLA', RT.SIL], ['RYCHLOST', RT.RYC], ['PŘESNOST', RT.PRE], ['STAMINA', RT.STA], ['BRANKÁŘ', RT.REF]];
     bars.forEach(([n, v], i) => {
@@ -811,7 +810,7 @@ const App = {
       ['LB', 'střídání formace (při ručním střídání)'], ['VIEW (BACK)', 'zoom kamery'], ['MENU / START', 'pauza'],
     ];
     L.forEach(([a, b], i) => {
-      const y = 112 + i * 28;
+      const y = 108 + i * 26;
       if (!a && !b) return;
       if (!b) { ctx.font = font(18); ctx.fillStyle = ACC; ctx.textAlign = 'center'; ctx.fillText(a, R.W / 2, y); return; }
       ctx.font = font(16); ctx.textBaseline = 'middle'; ctx.textAlign = 'right'; ctx.fillStyle = '#8fa6c8'; ctx.fillText(a, R.W / 2 - 20, y);

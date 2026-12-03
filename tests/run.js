@@ -101,7 +101,7 @@ test('kariéra – klub: fanoušci, akce, vylepšení, sponzor, událost a vytí
   const b0 = c.budget[u], f0 = K.fans; C.clubRound({ h: u, a: 1 }, { hg: 4, ag: 1 });
   ok(K.fans > f0 && C.teamAvg('mor') > 60 && C.teamAvg('fat') > 0 && c.budget[u] > b0 && K.last.att > 3000, 'výhra doma nezvedla náladu, morálku nebo peníze');
   const fa = C.teamAvg('fat'); K.act = 1; C.clubAct('rest'); ok(C.teamAvg('fat') < fa && K.act === 0, 'regenerace nesnížila únavu'); C.clubAct('train'); ok(K.act === 0, 'druhá akce v kole prošla');
-  c.budget[u] = 10; C.clubAct('up:arena'); ok(K.up.arena === 1 && c.budget[u] === 8 && C.capacity() === 11500, 'vylepšení stadionu');
+  c.budget[u] = 10; C.clubAct('up:arena'); ok(K.up.arena === 1 && c.budget[u] === 7 && C.capacity() === 11500, 'vylepšení stadionu');
   const p = c.teams[u].players.find((q) => q.line === 0 && q.role === 'C'); p.mor = 100; p.fat = 0; const hi = C.rosterFor(u).lines[0].find((q) => q.id === p.id).at.PRE; p.mor = 20; p.fat = 90; const lo = C.rosterFor(u).lines[0].find((q) => q.id === p.id).at.PRE;
   ok(hi > lo && C.byId(u, p.id).at.PRE <= hi, 'morálka a únava nemění výkon v sestavě');
   G.Input.merged = G.Input.merged || { nav: () => false, pressed: () => false }; K.ev = 2; C.view = 'cevent'; C.sel = 0; const b1 = c.budget[u]; C.updCEvent(true, false, 0); ok(K.ev == null && c.budget[u] > b1 && C.view === 'hub', 'událost se nevyhodnotila');
@@ -517,7 +517,7 @@ test('kariéra – skauting draftu, sehranost formací, styl hry a derby', (G) =
   // sehranost: stejné složení ji zvedá, výměna hráče ji srazí; zvedá formu
   const m = { h: u, a: (u + 9) % 32 }, w = { hg: 3, ag: 1 }; for (let i = 0; i < 5; i++) C.mgmtRound(m, w);
   const a = ps.find((p) => p.role === 'C' && p.line === 0), b = ps.find((p) => p.role === 'C' && p.line === 1), ch = a.chem;
-  ok(ch >= 20 && C.lineChem(0) >= 20 && C.formOf({ ...a, chem: 100 }) > C.formOf({ ...a, chem: 0 }) + 0.03, 'sehranost neroste: ' + ch);
+  ok(ch >= 12 && C.lineChem(0) >= 12 && C.formOf({ ...a, chem: 100 }) > C.formOf({ ...a, chem: 0 }) + 0.03, 'sehranost neroste: ' + ch);
   a.line = 1; b.line = 0; C.mgmtRound(m, w); ok(a.chem < ch * 0.5 && ps.find((p) => p.role === 'LW' && p.line === 0).chem < ch, 'výměna centra sehranost nesrazila');
   ok(c.streak === 6 && c.rec.streak.v === 6, 'série výher: ' + c.streak);
   // styl hry: v simulaci mění útok a obranu, do zápasu se předá

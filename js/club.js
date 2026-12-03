@@ -3,7 +3,7 @@
 // Rozšiřuje objekt Career (career.js). Data jsou v c.club a u hráčů (mor = morálka, fat = únava, lead = vedení); chybějící se doplní (starší uložené pozice).
 const CLUB_UP = [['arena', 'STADION', 'větší kapacita = víc peněz ze vstupného'], ['gym', 'TRÉNINKOVÉ CENTRUM', 'extra trénink zlepší víc hráčů'],
   ['med', 'ZDRAVOTNÍ STŘEDISKO', 'kratší zranění, účinnější regenerace'], ['mkt', 'MARKETING', 'lepší sponzoři, fanoušci se vracejí rychleji']];
-const CLUB_COST = [2, 4, 7], TICKET = [['NÍZKÉ', 180], ['BĚŽNÉ', 260], ['VYSOKÉ', 360]];
+const CLUB_COST = [3, 6, 10], TICKET = [['NÍZKÉ', 180], ['BĚŽNÉ', 260], ['VYSOKÉ', 360]];
 const r2 = (v) => Math.round(v * 100) / 100, kc = (v) => (Math.abs(v) < 1 ? Math.round(v * 1000) + ' tis. Kč' : money(v));   // malé částky v tisících
 const CLUB_GFX = ['club', 'fans', 'media', 'sponsor', 'training', 'medical'];   // obrázky v gfx/career/<název>.jpg, které jsou v repu (club, fans, media, sponsor, training, medical); bez nich se kreslí jen panely
 const SPONSORS = ['Pivovar Hradiště', 'Stavby Kovář', 'Autodoprava Šíp', 'Pekárny Klas', 'Banka Sever', 'Elektro Jiskra', 'Minerálka Pramen', 'Pojišťovna Štít'];
@@ -88,7 +88,7 @@ Object.assign(Career, {
   // jedno kolo jednoho hráče: vytížení → únava a rozehranost, zařazení → morálka, plán → volno / trénink navíc
   playerRound(p, match, won, tight) {
     const w = match ? this.iceW(p) : 0, K = this.c.club, far = p.line > (p.role === 'G' ? 1 : 2);
-    p.fat = clamp(p.fat + (match ? w * 13 - 5 : -8) + (p.plan === 2 ? 5 : 0) - (p.plan === 0 ? 12 : 0), 0, 100);
+    p.fat = clamp(p.fat + (match ? w * 16 - 4 : -8) + (p.plan === 2 ? 5 : 0) - (p.plan === 0 ? 12 : 0), 0, 100);
     if (match) p.shp = clamp(p.shp + ((w > 0 ? 55 + w * 45 : far ? 45 : 30) - p.shp) * 0.2, 0, 100);
     // spokojenost se zařazením: hraje výš, než si zaslouží = spokojený, níž = nespokojený (mladíkovi do 21 let farma nevadí)
     const want = this.expLine(p), tgt = clamp(60 + (want - p.line) * 13 + (far && p.age <= 21 ? 12 : 0) + (p.fat > 75 ? -10 : 0), 15, 90);
@@ -108,7 +108,7 @@ Object.assign(Career, {
   clubAct(k) {
     const c = this.c, u = c.user, K = this.club();
     const use = (cost) => { if (K.act <= 0) { this.flash('V tomto kole už jsi akci využil. Další bude po zápase.'); return false; } if (cost > c.budget[u]) { this.flash('Na to nemáš peníze.'); return false; } K.act--; c.budget[u] = r1(c.budget[u] - cost); return true; };
-    if (k === 'rest') { if (use(0)) { this.clubFx({ fat: -(22 + 8 * K.up.med), mor: 1 }); this.flash('Regenerace: únava týmu klesla.'); } }
+    if (k === 'rest') { if (use(0)) { this.clubFx({ fat: -(12 + 5 * K.up.med), mor: 1 }); this.flash('Regenerace: únava týmu klesla.'); } }
     else if (k === 'train') { if (use(0)) this.flash('Extra trénink. ' + this.clubFx({ fat: 12, mor: -2, dev: 2 })); }
     else if (k === 'talk') { if (use(0)) { const cp = this.capOf(), g = cp ? Math.round(3 + cp.lead / 14) : 2; this.clubFx({ mor: g }); this.flash(cp ? `${cp.name} promluvil ke kabině: morálka +${g}.` : 'Tým nemá kapitána: morálka +2.'); } }
     else if (k === 'fanday') { if (use(0.3)) { this.clubFx({ fans: 9 + K.up.mkt, fat: 3 }); this.flash('Den pro fanoušky se povedl: nálada fanoušků stoupla.'); } }
@@ -167,7 +167,7 @@ Object.assign(Career, {
         `Vstupné ${TICKET[K.ticket][1]} Kč  →  asi ${kc(r2(this.attendance() * TICKET[K.ticket][1] / 1e6 * 0.12 + 0.05))} za domácí zápas`,
         K.sponsor ? `Sponzor: ${K.sponsor.name}` : 'Sponzor: žádný – vyber si z nabídek vpravo', K.sponsor ? `${kc(K.sponsor.base)} za zápas, ${kc(K.sponsor.win)} za výhru, ještě ${K.sponsor.left} zápasů` : '',
         K.last ? `Poslední zápas: ${K.last.home ? `návštěva ${K.last.att.toLocaleString('cs-CZ')}, vstupné ${kc(K.last.inc)}` : 'venku'}${K.last.sp ? ', sponzor ' + kc(K.last.sp) : ''}` : '',
-        `Výplaty hráčů: ${money(this.payroll(u))} za sezónu`];
+        `Výplaty hráčů: ${money(this.payroll(u))} za sezónu`, `Na konci sezóny zaplatíš ${money(this.yearCost().sum)} (provoz zázemí ${money(this.yearCost().up)}, platy nad 24 mil. ${money(this.yearCost().pay)})`];
       y += 60;
     } else {
       this.cbar(x0 + 28, y, 544, K.fans, col3(K.fans, 65, 40), 'NÁLADA FANOUŠKŮ');

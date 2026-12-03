@@ -352,8 +352,9 @@ const Career = {
       t.players = t.players.map((p) => {
         p.age++; p.inj = 0; delete p.injName; this.ensureContract(p);
         let d = p.age <= 22 ? [1, 5] : p.age <= 26 ? [0, 3] : p.age <= 30 ? [-1, 1] : p.age <= 33 ? [-3, 0] : [-5, -1];
-        if (p.age <= 25) d = plOvr(p) < p.pot ? [d[0] + 1, d[1] + 1] : [d[0] - 1, Math.max(0, d[1] - 2)];   // růst k potenciálu
-        for (const k in p.at) p.at[k] = Math.round(clamp(p.at[k] + d[0] + Math.random() * (d[1] - d[0] + 1), 40, 99));
+        const gap = p.pot - plOvr(p);
+        if (p.age <= 25) d = gap > 0 ? [Math.min(d[0] + 1, gap), Math.min(d[1] + 1, gap + 1)] : [-1, 1];   // růst k potenciálu (ne přes něj), na něm už jen kolísá
+        for (const k in p.at) p.at[k] = Math.round(clamp(p.at[k] + d[0] + Math.random() * (d[1] - d[0]), 40, 99));
         if (p.age >= 35 && Math.random() < 0.35 + (p.age - 35) * 0.2) {
           retired++;
           const y = this.genPlayer(p.role, 18 + Math.floor(Math.random() * 3), 56 + Math.random() * 12);
