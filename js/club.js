@@ -5,7 +5,7 @@ const CLUB_UP = [['arena', 'STADION', 'větší kapacita = víc peněz ze vstupn
   ['med', 'ZDRAVOTNÍ STŘEDISKO', 'kratší zranění, účinnější regenerace'], ['mkt', 'MARKETING', 'lepší sponzoři, fanoušci se vracejí rychleji']];
 const CLUB_COST = [2, 4, 7], TICKET = [['NÍZKÉ', 180], ['BĚŽNÉ', 260], ['VYSOKÉ', 360]];
 const r2 = (v) => Math.round(v * 100) / 100, kc = (v) => (Math.abs(v) < 1 ? Math.round(v * 1000) + ' tis. Kč' : money(v));   // malé částky v tisících
-const CLUB_GFX = [];   // obrázky v gfx/career/<název>.jpg, které jsou v repu (club, fans, media, sponsor, training, medical); bez nich se kreslí jen panely
+const CLUB_GFX = ['club', 'fans', 'media', 'sponsor', 'training', 'medical'];   // obrázky v gfx/career/<název>.jpg, které jsou v repu (club, fans, media, sponsor, training, medical); bez nich se kreslí jen panely
 const SPONSORS = ['Pivovar Hradiště', 'Stavby Kovář', 'Autodoprava Šíp', 'Pekárny Klas', 'Banka Sever', 'Elektro Jiskra', 'Minerálka Pramen', 'Pojišťovna Štít'];
 // události: k = obrázek, t = titulek, d = popis, o = volby [text, účinek]; účinek: cash (mil.), fans, mor, fat, dev (zlepšení mladých), lead (rozhodne vedení kapitána)
 const CLUB_EV = [
@@ -142,6 +142,8 @@ Object.assign(Career, {
     if (ok) { const [t, fx] = E.o[this.sel], r = this.clubFx(fx); K.ev = null; this.save(); this.go('hub'); this.flash(r || t.replace(/ \(.*/, '') + '.'); }
   },
   cimg(k) { if (!CLUB_GFX.includes(k)) return null; const C = this.cimgs || (this.cimgs = {}); if (!C[k]) { C[k] = new Image(); C[k].src = 'gfx/career/' + k + '.jpg'; } return C[k].complete && C[k].naturalWidth ? C[k] : null; },
+  // obrázek oříznutý na střed, ať se nedeformuje
+  cdraw(im, x, y, w, h) { const sh = Math.min(im.naturalHeight, im.naturalWidth * h / w); R.ctx.drawImage(im, 0, (im.naturalHeight - sh) / 2, im.naturalWidth, sh, x, y, w, h); },
   cbar(x, y, w, v, col, label) {
     const ctx = R.ctx; this.T(label, x, y, 14, '#cfd8ea'); this.T(Math.round(v) + ' %', x + w, y, 14, '#fff', 'right');
     ctx.fillStyle = 'rgba(255,255,255,0.12)'; ctx.fillRect(x, y + 12, w, 10); ctx.fillStyle = col; ctx.fillRect(x, y + 12, w * clamp(v / 100, 0, 1), 10);
@@ -155,7 +157,7 @@ Object.assign(Career, {
     // vlevo přehled (podle podmenu), vpravo položky
     R.panel(x0, 104, 600, 656, 0.9);
     const im = this.cimg({ club: 'club', cteam: 'training', cfac: 'club', cfin: 'sponsor' }[v]); let y = 126;
-    if (im) { ctx.drawImage(im, x0 + 16, 118, 568, 220); y = 362; }
+    if (im) { this.cdraw(im, x0 + 16, 118, 568, 220); y = 362; }
     const mo = this.teamAvg('mor'), fa = this.teamAvg('fat'), cp = this.capOf(), col3 = (q, hi, lo) => (q > hi ? '#4fd67a' : q > lo ? ACC : '#ff7a5a');
     let L = [];
     if (v === 'cfin') {
@@ -219,7 +221,7 @@ Object.assign(Career, {
     const ctx = R.ctx, x = R.W / 2 - 420, im = this.cimg(E.k);
     R.chromeText('UDÁLOST V KLUBU', R.W / 2, 60, 34);
     R.panel(x, 110, 840, 600, 0.93);
-    if (im) ctx.drawImage(im, x + 20, 126, 800, 300);
+    if (im) this.cdraw(im, x + 20, 126, 800, 300);
     const y = im ? 460 : 200;
     this.T(E.t, R.W / 2, y, 26, ACC, 'center', '800'); this.T(E.d, R.W / 2, y + 44, 17, '#cfd8ea', 'center');
     E.o.forEach(([t], i) => { const yy = y + 100 + i * 56; if (i === this.sel) this.hl(x + 40, yy - 20, 760, 44); this.T(t, R.W / 2, yy, 17, '#fff', 'center'); });
