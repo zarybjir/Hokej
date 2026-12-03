@@ -1,11 +1,9 @@
 {
-  "build": 130,
-  "version": "2.30",
+  "build": 131,
+  "version": "2.31",
   "date": "2026-12-03",
   "notes": [
-    "Setrvačnost na ledě (jde vypnout v Nastavení → Hra): hráč klouže, pozvolněji se rozjíždí a zatáčí",
-    "Nastavení → Obraz: stíny, zrcadlení ledu, stínování v koutech, záři a stopy jde vypnout zvlášť",
-    "Tělo se při bruslení přenáší ze strany na stranu a s odrazem vyrazí dopředu; úchop hokejky s rukama od sebe",
-    "Zastavení smykem s bruslemi napříč, jízda vzad v podřepu, větší náklon do zatáčky"
+    "Užší postoj a kratší odraz do strany – hráči nohy tolik neroztahují",
+    "Svižnější ovládání: setrvačnost na ledě zmírněna na polovinu"
   ]
 }

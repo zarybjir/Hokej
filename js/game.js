@@ -10,7 +10,7 @@ const DIFF = [
 // rozhodčí: bílo-černé pruhy, hlavní má oranžové pásky
 const REF_TEAM = { jersey: '#f2f2f2', stripe: '#111111', numCol: '#111111', helmet: '#121212', pants: '#111111',
   def: { c1: '#111111', c2: '#f2f2f2', c3: '#111111', abbr: '', pants: '#111111' } };
-const PH = { GRIP: 84, BRAKE: 70, ACC: 30, MAXV: 25, TURBO: 1.27, GLIDE: 0.22, PF: 0.2, G: 32, PR: 0.3, PLR: 1.2, GR: 1.6, BE: 0.6 };
+const PH = { GRIP: 98, BRAKE: 78, ACC: 35, MAXV: 25, TURBO: 1.27, GLIDE: 0.22, PF: 0.2, G: 32, PR: 0.3, PLR: 1.2, GR: 1.6, BE: 0.6 };
 // ---------- sport: hokej (výchozí) nebo malá kopaná ----------
 // Fotbal používá stejné jádro: mění jen fyziku pohybu a míče a velikost branky (viz football.js).
 const PH_HOCKEY = { ...PH, BZ: 0.3 };
