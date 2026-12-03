@@ -37,8 +37,8 @@ Object.assign(Career, {
   },
   capOf() { const t = this.c.teams[this.c.user]; return this.byId(this.c.user, t.cap); },
   teamAvg(k) { const ps = this.c.teams[this.c.user].players.filter((p) => p.line <= 2); return ps.reduce((a, p) => a + (p[k] == null ? (k === 'mor' ? 60 : 0) : p[k]), 0) / Math.max(1, ps.length); },
-  // forma hráče (násobí atributy v sestavě pro zápas i simulaci): morálka ±2,5 %, rozehranost ±2,5 %, únava až −9 %
-  formOf(p) { return 1 + ((p.mor == null ? 60 : p.mor) - 60) / 100 * 0.06 + ((p.shp == null ? 60 : p.shp) - 60) / 100 * 0.06 - (p.fat || 0) / 100 * 0.09; },
+  // forma hráče (násobí atributy v sestavě pro zápas i simulaci): morálka ±2,5 %, rozehranost ±2,5 %, únava až −9 %, sehranost formace až +4 %
+  formOf(p) { return 1 + ((p.mor == null ? 60 : p.mor) - 60) / 100 * 0.06 + ((p.shp == null ? 60 : p.shp) - 60) / 100 * 0.06 - (p.fat || 0) / 100 * 0.09 + (p.chem || 0) / 100 * 0.04; },
   // kolik hráč hraje: 1. formace nejvíc, farma nic; brankář jednička / náhradník
   iceW(p) { return p.inj > 0 || p.plan === 0 ? 0 : p.role === 'G' ? [1, 0.12][p.line] || 0 : [1, 0.75, 0.5][p.line] || 0; },
   // jakou formaci si hráč podle kvality zaslouží (pořadí mezi hráči stejného postu)
@@ -54,7 +54,7 @@ Object.assign(Career, {
     p.line = Math.max(farm, ...ps.filter((q) => q !== p).map((q) => q.line + 1)); return true;
   },
   capacity() { return 9000 + 2500 * this.club().up.arena; },
-  attendance() { const K = this.club(); return Math.round(this.capacity() * clamp(0.42 + K.fans / 100 * 0.62 + [0.1, 0, -0.13][K.ticket], 0.25, 1)); },
+  attendance(derby) { const K = this.club(); return Math.round(this.capacity() * clamp(0.42 + K.fans / 100 * 0.62 + [0.1, 0, -0.13][K.ticket] + (derby ? 0.15 : 0), 0.25, 1)); },   // na derby chodí víc lidí
   clubFx(o) {
     const c = this.c, K = this.club(), ps = c.teams[c.user].players, out = [];
     if (o.cash) { c.budget[c.user] = r1(c.budget[c.user] + o.cash); }
@@ -77,7 +77,7 @@ Object.assign(Career, {
       for (const p of ps) this.playerRound(p, true, won, tight);
       K.fans = clamp(K.fans + (won ? 2.5 : -2) + (home ? [1, 0, -1][K.ticket] : 0) + (55 - K.fans) * (0.02 + 0.01 * K.up.mkt), 0, 100);
       let inc = 0, att = 0;
-      if (home) { att = this.attendance(); inc = att * TICKET[K.ticket][1] / 1e6 * 0.12 - 0.3; }   // základní příjem z domácího zápasu (0,35) už připsal record()
+      if (home) { att = this.attendance(this.rivalOf(u) === um.a); inc = att * TICKET[K.ticket][1] / 1e6 * 0.12 - 0.3; }   // základní příjem z domácího zápasu (0,35) už připsal record()
       const S = K.sponsor; let sp = 0;
       if (S) { sp = S.base + (won ? S.win : 0); if (--S.left <= 0) { this.news(`Smlouva se sponzorem ${S.name} skončila. V klubu čekají nové nabídky.`); K.sponsor = null; K.offers = this.sponsorOffers(); } }
       c.budget[u] = r2(c.budget[u] + inc + sp);
@@ -99,7 +99,7 @@ Object.assign(Career, {
   // podmenu klubu: club = rozcestník, cteam = týmové akce, cfac = zázemí, cfin = finance a sponzoři (cplayers má vlastní tabulku)
   clubItems(v = this.view) {
     const K = this.club();
-    if (v === 'cteam') return [['rest', 'REGENERACE'], ['train', 'EXTRA TRÉNINK'], ['talk', 'PORADA S KAPITÁNEM'], ['fanday', 'DEN PRO FANOUŠKY'], ['back', 'ZPĚT']];
+    if (v === 'cteam') return [['style', 'STYL HRY'], ['rest', 'REGENERACE'], ['train', 'EXTRA TRÉNINK'], ['talk', 'PORADA S KAPITÁNEM'], ['fanday', 'DEN PRO FANOUŠKY'], ['back', 'ZPĚT']];
     if (v === 'cfac') return [...CLUB_UP.map(([k]) => ['up:' + k]), ['back', 'ZPĚT']];
     if (v === 'cfin') return [['ticket', 'VSTUPNÉ'], ...(K.offers ? K.offers.map((o, i) => ['sp:' + i]) : []), ['back', 'ZPĚT']];
     return [['cplayers', 'HRÁČI A VYTÍŽENÍ'], ['cteam', 'TÝMOVÉ AKCE'], ['cfac', 'ZÁZEMÍ KLUBU'], ['cfin', 'FINANCE A SPONZOŘI'], ['back', 'ZPĚT']];
@@ -133,6 +133,7 @@ Object.assign(Career, {
     }
     const it = this.clubItems(); this.navN(it.length, dt); const k = it[this.sel][0];
     if (k === 'ticket' && (d || ok)) { K.ticket = (K.ticket + (d || 1) + 3) % 3; Sfx.stick(0.4); this.save(); }
+    else if (k === 'style' && (d || ok)) { const i = PLAY_STYLES.findIndex((q) => q[0] === (K.style || '')); K.style = PLAY_STYLES[(i + (d || 1) + PLAY_STYLES.length) % PLAY_STYLES.length][0]; Sfx.stick(0.4); this.save(); }
     else if (ok) { if (k === 'back') this.go(home ? 'hub' : 'club'); else if (home) this.go(k); else this.clubAct(k); }
     if (back) this.go(home ? 'hub' : 'club');
   },
@@ -174,7 +175,8 @@ Object.assign(Career, {
       this.cbar(x0 + 28, y + 88, 544, fa, fa < 35 ? '#4fd67a' : fa < 60 ? '#ffd21f' : '#ff7a5a', 'ÚNAVA TÝMU');
       const ps = c.teams[u].players, sad = ps.filter((p) => p.mor < 40).length, tired = ps.filter((p) => p.fat > 65 && p.line <= 2).length;
       L = [`Kapitán: ${cp ? cp.first + ' ' + cp.name + ' – vedení ' + cp.lead : 'není'}`, `Nespokojení hráči: ${sad}     Přetažení hráči v sestavě: ${tired}`,
-        K.sponsor ? `Sponzor: ${K.sponsor.name}, ještě ${K.sponsor.left} zápasů` : 'Sponzor: žádný – nabídky čekají ve Financích'];
+        K.sponsor ? `Sponzor: ${K.sponsor.name}, ještě ${K.sponsor.left} zápasů` : 'Sponzor: žádný – nabídky čekají ve Financích',
+        `Sehranost formací: ${[0, 1, 2].map((q) => `${q + 1}. ${Math.round(this.lineChem(q))} %`).join('   ')}`, `Cíl vedení: ${GOALS[this.job().goal].toLowerCase()}, důvěra ${Math.round(this.job().trust)} %`];
       y += 150;
     }
     L.forEach((t, i) => this.T(t, x0 + 28, y + i * 28, 14, /žádný/.test(t) ? '#ffd21f' : '#cfd8ea'));
@@ -185,6 +187,7 @@ Object.assign(Career, {
       if (k === 'cfac') return ['ZÁZEMÍ KLUBU', 'stadion, tréninkové centrum, zdravotní středisko, marketing'];
       if (k === 'cfin') return ['FINANCE A SPONZOŘI' + (K.offers ? '   ●' : ''), 'vstupné, sponzorské smlouvy, příjmy'];
       if (k === 'ticket') return [`VSTUPNÉ   ◄ ${TICKET[K.ticket][0]} ►`, 'vyšší cena = víc peněz, ale méně lidí a horší nálada'];
+      if (k === 'style') { const P = PLAY_STYLES.find((q) => q[0] === (K.style || '')); return [`STYL HRY   ◄ ${P[1]} ►`, P[2] + ' (taktiku formací měníš v pauze zápasu)']; }
       if (k === 'rest') return ['REGENERACE', 'sníží únavu celého týmu'];
       if (k === 'train') return ['EXTRA TRÉNINK', 'mladí se mohou zlepšit, únava stoupne'];
       if (k === 'talk') return ['PORADA S KAPITÁNEM', 'zvedne morálku podle vedení kapitána'];
@@ -194,25 +197,25 @@ Object.assign(Career, {
       return [it.find((q) => q[0] === k)[1], ''];
     };
     it.forEach(([k], i) => { const yy = 124 + i * 64, [a, b] = txt(k); if (i === this.sel) this.hl(x1 + 10, yy - 6, 570, 56); this.T(a, x1 + 26, yy + 14, 18, k.startsWith('sp:') ? '#ffd21f' : '#fff'); if (b) this.T(b, x1 + 26, yy + 36, 13, '#8fa6c8'); });
-    this.footer(v === 'cfin' ? '↑↓ výběr   A potvrdit   ◄► vstupné   B zpět' : '↑↓ výběr   A potvrdit   B zpět');
+    this.footer(v === 'cfin' ? '↑↓ výběr   A potvrdit   ◄► vstupné   B zpět' : v === 'cteam' ? '↑↓ výběr   A potvrdit   ◄► styl hry   B zpět' : '↑↓ výběr   A potvrdit   B zpět');
   },
   // tabulka hráčů: forma = výsledný vliv na výkon; rozehranost roste hraním, únava taky; morálka podle zařazení a výsledků
   drawCPlayers() {
     const rows = this.clubRows(), x = R.W / 2 - 610, w = 1220, n = 14, top = clamp(this.sel - 6, 0, Math.max(0, rows.length - n));
     R.panel(x, 104, w, 656, 0.9);
-    const C = [[24, 'HRÁČ'], [300, 'POST'], [370, 'FORMACE'], [490, 'CELK'], [560, 'FORMA'], [650, 'MORÁLKA'], [790, 'ÚNAVA'], [930, 'ROZEHR.'], [1060, 'PLÁN']];
+    const C = [[24, 'HRÁČ'], [270, 'POST'], [325, 'FORMACE'], [435, 'CELK'], [490, 'FORMA'], [565, 'MORÁLKA'], [685, 'ÚNAVA'], [805, 'ROZEHR.'], [925, 'SEHR.'], [1045, 'PLÁN']];
     for (const [cx, t] of C) this.T(t, x + cx, 126, 13, '#8fa6c8');
-    const bar = (bx, y, v, col) => { const ctx = R.ctx; ctx.fillStyle = 'rgba(255,255,255,0.12)'; ctx.fillRect(bx, y - 5, 90, 9); ctx.fillStyle = col; ctx.fillRect(bx, y - 5, 90 * clamp(v / 100, 0, 1), 9); this.T(String(Math.round(v)), bx + 98, y, 13, '#cfd8ea'); };
+    const bar = (bx, y, v, col) => { const ctx = R.ctx; ctx.fillStyle = 'rgba(255,255,255,0.12)'; ctx.fillRect(bx, y - 5, 72, 9); ctx.fillStyle = col; ctx.fillRect(bx, y - 5, 72 * clamp(v / 100, 0, 1), 9); this.T(String(Math.round(v)), bx + 80, y, 13, '#cfd8ea'); };
     rows.slice(top, top + n).forEach((p, i) => {
       const y = 162 + i * 40, me = top + i === this.sel, far = p.line > (p.role === 'G' ? 1 : 2), f = Math.round(this.formOf(p) * 100);
       if (me) this.hl(x + 10, y - 18, w - 20, 36);
-      this.T(`${p.first} ${p.name}`, x + 24, y, 15, p.inj > 0 ? '#ff9a7a' : '#fff'); this.T(`${p.age} let`, x + 228, y, 12, '#8fa6c8');
-      this.T(p.role, x + 300, y, 14, '#cfd8ea');
-      this.T(p.inj > 0 ? `zraněn (${p.inj})` : far ? 'farma' : p.role === 'G' ? ['jednička', 'náhradník'][p.line] : (p.line + 1) + '. formace', x + 370, y, 14, far ? '#8fa6c8' : '#fff');
-      this.T(String(plOvr(p)), x + 490, y, 15, '#fff');
-      this.T((f >= 100 ? '+' : '−') + Math.abs(f - 100) + ' %', x + 560, y, 15, f >= 101 ? '#4fd67a' : f >= 97 ? '#cfd8ea' : '#ff7a5a');
-      bar(x + 650, y, p.mor, p.mor > 65 ? '#4fd67a' : p.mor > 40 ? ACC : '#ff7a5a'); bar(x + 790, y, p.fat, p.fat < 35 ? '#4fd67a' : p.fat < 65 ? '#ffd21f' : '#ff7a5a'); bar(x + 930, y, p.shp, p.shp > 65 ? '#4fd67a' : p.shp > 45 ? ACC : '#ff7a5a');
-      this.T((me ? '◄ ' : '') + ['VOLNO', 'NORMÁLNĚ', 'TRÉNINK NAVÍC'][p.plan] + (me ? ' ►' : ''), x + 1060, y, 14, p.plan === 1 ? '#cfd8ea' : '#ffd21f');
+      this.T(`${p.first} ${p.name}`, x + 24, y, 15, p.inj > 0 ? '#ff9a7a' : '#fff'); this.T(`${p.age} let`, x + 205, y, 12, '#8fa6c8');
+      this.T(p.role, x + 270, y, 14, '#cfd8ea');
+      this.T(p.inj > 0 ? `zraněn (${p.inj})` : far ? 'farma' : p.role === 'G' ? ['jednička', 'náhradník'][p.line] : (p.line + 1) + '. formace', x + 325, y, 14, far ? '#8fa6c8' : '#fff');
+      this.T(String(plOvr(p)), x + 435, y, 15, '#fff');
+      this.T((f >= 100 ? '+' : '−') + Math.abs(f - 100) + ' %', x + 490, y, 15, f >= 101 ? '#4fd67a' : f >= 97 ? '#cfd8ea' : '#ff7a5a');
+      bar(x + 565, y, p.mor, p.mor > 65 ? '#4fd67a' : p.mor > 40 ? ACC : '#ff7a5a'); bar(x + 685, y, p.fat, p.fat < 35 ? '#4fd67a' : p.fat < 65 ? '#ffd21f' : '#ff7a5a'); bar(x + 805, y, p.shp, p.shp > 65 ? '#4fd67a' : p.shp > 45 ? ACC : '#ff7a5a'); if (p.role !== 'G') bar(x + 925, y, p.chem || 0, '#3ec8ff');
+      this.T((me ? '◄ ' : '') + ['VOLNO', 'NORMÁLNĚ', 'TRÉNINK NAVÍC'][p.plan] + (me ? ' ►' : ''), x + 1045, y, 14, p.plan === 1 ? '#cfd8ea' : '#ffd21f');
     });
     this.footer('↑↓ hráč   ◄► plán   X o formaci výš   Y o formaci níž / na farmu   B zpět');
   },

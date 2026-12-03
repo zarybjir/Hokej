@@ -1,11 +1,11 @@
 {
-  "build": 136,
-  "version": "2.36",
+  "build": 137,
+  "version": "2.37",
   "date": "2026-12-03",
   "notes": [
-    "Kariéra – Klub: správa po hráčích (forma, morálka, únava, rozehranost podle vytížení; formace, farma, volno, trénink navíc)",
-    "Klub v podmenu: týmové akce, zázemí, finance a sponzoři, nálada fanoušků, události s volbou a obrázky",
-    "Oprava střídačky (hráči nelétají přes hřiště, hokejky neleží na ledě), střelec gólu pumpuje pěstí",
-    "Počítač: 2 na 1 na vzdálenou tyčku, únik až před branku, lepší nabízení spoluhráčů"
+    "Kariéra začíná ve slabém klubu: vedení zadá cíl sezóny, podle výsledků roste důvěra a pověst, přijdou nabídky lepších klubů (nebo odvolání)",
+    "Ocenění ligy po sezóně, historie sezón, trofeje a klubové rekordy na obrazovce Vedení a historie",
+    "Draft se skautingem: atributy jsou jen odhad, skaut je zpřesní a jeho zpráva napoví, jak hráč poroste",
+    "Sehranost formací, styl hry týmu, derby s rivalem a série výher a proher"
   ]
 }

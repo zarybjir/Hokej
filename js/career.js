@@ -112,6 +112,7 @@ const Career = {
     c.cup = { rounds: [[0, 1, 2, 3].map((i) => ({ a: cupTeams[i * 2], b: cupTeams[i * 2 + 1], w: null, s: '' }))], winner: null };
     c.po = null; c.summary = null; c.results = [];
     for (const t of c.teams) for (const p of t.players) p.st = blankSt();
+    this.jobStart();
   },
   news(t) { this.c.news.unshift(`${this.c.year}/${String((this.c.year + 1) % 100).padStart(2, '0')}: ${t}`); if (this.c.news.length > 60) this.c.news.pop(); },
   teamName(i) { return TEAMS[i].city + ' ' + TEAMS[i].name; },
@@ -213,7 +214,7 @@ const Career = {
   },
   userMatch(ev = this.event()) { const u = this.c.user; return this.fixtures(ev).find((m) => m.h === u || m.a === u) || null; },
   sim(m) {
-    const H = this.strength(m.h), A = this.strength(m.a);
+    const H = this.styleFx(m.h, this.strength(m.h)), A = this.styleFx(m.a, this.strength(m.a));
     // stejně mírný vliv síly jako v hraném zápase (silnější vyhraje zhruba 60 %)
     const lh = clamp(2.9 + (H.att - (A.def * 0.45 + A.gk * 0.55)) * 0.05 + 0.15, 1, 5.5);
     const la = clamp(2.9 + (A.att - (H.def * 0.45 + H.gk * 0.55)) * 0.05, 1, 5.5);
@@ -296,7 +297,7 @@ const Career = {
       if (ev.s < 2) c.cup.rounds.push([0, 1].slice(0, rd.length / 2).map((i) => ({ a: rd[i * 2].w, b: rd[i * 2 + 1].w, w: null, s: '' })));
       else { c.cup.winner = rd[0].w; c.budget[rd[0].w] = r1(c.budget[rd[0].w] + 3); this.news(`Pohár vyhrál tým ${this.teamName(rd[0].w)}!`); if (rd[0].w === c.user && typeof Ach !== 'undefined') Ach.unlock('cup'); }
     }
-    this.clubRound(um, this.ures);
+    this.mgmtRound(um, this.ures); this.clubRound(um, this.ures);
     if (c.phase === 'season') {
       c.calPos++;
       if (Math.random() < 0.2) this.aiTransfer();
@@ -342,6 +343,7 @@ const Career = {
     c.phase = 'offseason';
     if (champ === c.user && typeof Ach !== 'undefined') Ach.unlock('champ');
     this.news(`Mistrem ligy je ${this.teamName(champ)}!${champ === c.user ? ' TO JSME MY!' : ''}`);
+    this.jobEnd();
   },
   // nová sezóna: stárnutí, vývoj, konec kariér, odchovanci
   nextSeason() {
@@ -408,7 +410,7 @@ const Career = {
     const pool = [];
     for (let i = 0; i < 40; i++) {
       const role = POS_ORDER[i % 6], p = this.genPlayer(role, 18 + Math.floor(Math.random() * 2), 52 + Math.random() * 12);
-      p.pot = Math.round(clamp(plOvr(p) + rand(6, 26), 60, 95)); p.sal = 0.6; p.yrs = 3; p.line = 3;
+      p.pot = Math.round(clamp(plOvr(p) + rand(6, 26), 60, 95)); p.sal = 0.6; p.yrs = 3; p.line = 3; this.fogInit(p);
       pool.push(p);
     }
     // pořadí: tým s nejméně body vybírá první (týmy mimo ligu náhodně mezi nimi)
@@ -420,7 +422,7 @@ const Career = {
   draftRun() {
     const c = this.c, D = c.draft;
     while (D.pos < D.order.length && D.order[D.pos] !== c.user) {
-      const ti = D.order[D.pos], best = D.pool.reduce((a, b) => (b.pot + plOvr(b) * 0.3 > a.pot + plOvr(a) * 0.3 ? b : a));
+      const ti = D.order[D.pos], best = D.pool.reduce((a, b) => (this.draftVal(b) > this.draftVal(a) ? b : a));
       this.draftTake(ti, best);
     }
   },
@@ -443,7 +445,7 @@ const Career = {
     if (D) { if (p) this.draftTake(c.user, p); else D.pos++; this.draftRunRest(); }
     c.draft = null; c.drafted = true; this.save();
   },
-  draftRunRest() { const c = this.c, D = c.draft; while (D.pos < D.order.length && D.pool.length) { const ti = D.order[D.pos]; if (ti === c.user) { D.pos++; continue; } this.draftTake(ti, D.pool.reduce((a, b) => (b.pot > a.pot ? b : a))); } },
+  draftRunRest() { const c = this.c, D = c.draft; while (D.pos < D.order.length && D.pool.length) { const ti = D.order[D.pos]; if (ti === c.user) { D.pos++; continue; } this.draftTake(ti, D.pool.reduce((a, b) => (this.draftVal(b) > this.draftVal(a) ? b : a))); } },
   // ---------- smlouvy ----------
   askSal(p) { return r1(salOf(p) * (1.05 + (p.age < 25 ? 0.15 : 0)) + 0.1); },
   extend(p, yrs) {
@@ -510,7 +512,7 @@ const Career = {
     const humans = devs.slice(0, 4).map((d, i) => ({ dev: d, team: side, assist: App.assistFor(d, i) }));
     Sfx.init(); Sfx.resume();
     // kariéra: zápas vždy končí vítězstvím (prodloužení, nájezdy)
-    App.game = new Game({ home: m.h, away: m.a, humans, ...App.ruleCfg(), shootout: true, rosters: [this.rosterFor(m.h), this.rosterFor(m.a)], career: true });
+    App.game = new Game({ home: m.h, away: m.a, humans, ...App.ruleCfg(), styles: side ? [null, this.club().style || ''] : [this.club().style || '', null], shootout: true, rosters: [this.rosterFor(m.h), this.rosterFor(m.a)], career: true });
     App.careerMatch = m; App.screen = 'game'; App.sel = 0;
   },
   finishPlayed(g) {
@@ -563,7 +565,7 @@ Object.assign(Career, {
     if (c.phase === 'offseason') it.push(['summary', 'SOUHRN SEZÓNY']);
     else if (m) it.push(['play', 'HRÁT ZÁPAS'], ['sim', 'SIMULOVAT ZÁPAS']);
     else it.push(['next', 'POKRAČOVAT (NEHRAJEME)']);
-    it.push(['club', 'KLUB'], ['table', 'TABULKA'], ['cup', 'POHÁR']);
+    it.push(['club', 'KLUB'], ['office', 'VEDENÍ A HISTORIE'], ['table', 'TABULKA'], ['cup', 'POHÁR']);
     if (c.po) it.push(['po', 'PLAY-OFF']);
     it.push(['roster', 'SOUPISKA A SESTAVA'], ['contracts', 'SMLOUVY A PLATY'], ['market', 'PŘESTUPY'], ['stats', 'STATISTIKY'], ['news', 'ZPRÁVY']);
     if (c.phase !== 'offseason') it.push(['simall', 'SIMULOVAT DO KONCE SEZÓNY']);
@@ -584,8 +586,9 @@ Object.assign(Career, {
       }
       case 'confirmNew': if (ok) this.go('pick'); if (back) this.go('start'); break;
       case 'pick': {
-        const d = App.lr(dt);
-        if (d) { this.pick = (this.pick + d + TEAMS.length) % TEAMS.length; Sfx.stick(0.4); }
+        const d = App.lr(dt), L = this.startTeams(); let k = L.indexOf(this.pick);   // začíná se v jednom z nejslabších klubů
+        if (k < 0) { k = 0; this.pick = L[0]; }
+        if (d) { this.pick = L[(k + d + L.length) % L.length]; Sfx.stick(0.4); }
         if (ok) { this.newCareer(this.pick); this.draftSetup(); this.c.draft.first = true; this.go('draft'); }   // kariéra začíná draftem mladíků
         if (back) { if (this.exists()) this.go('start'); else App.go('title', 2); }
         break;
@@ -609,14 +612,16 @@ Object.assign(Career, {
       case 'result': if (ok || back) this.go(this.c.phase === 'offseason' ? 'summary' : this.club().ev != null ? 'cevent' : 'hub'); break;
       case 'club': case 'cplayers': case 'cteam': case 'cfac': case 'cfin': this.updClub(ok, back, dt); break;
       case 'cevent': this.updCEvent(ok, back, dt); break;
+      case 'job': this.updJob(ok, back, dt); break;
       case 'summary':
-        if (ok) { if (!c.drafted) { this.draftSetup(); this.go('draft'); } else { this.nextSeason(); this.go('hub'); } }
+        if (ok) this.afterSummary();
         if (back) this.go('hub'); break;
       case 'draft': {
-        const pool = c.draft ? c.draft.pool.slice().sort((a, b) => b.pot - a.pot) : [];
-        this.navN(Math.max(1, Math.min(14, pool.length)), dt);
+        const pool = this.draftList();
+        this.navN(Math.max(1, pool.length), dt);
         const first = c.draft && c.draft.first, done = (p) => { this.draftFinish(p); if (first) { c.drafted = false; this.save(); } else this.nextSeason(); this.go('hub'); };   // vstupní draft sezónu neposouvá
         if (ok && pool[this.sel]) { done(pool[this.sel]); this.flash(first ? 'Draft hotový, sezóna začíná!' : 'Draft hotový, začíná nová sezóna!'); }
+        else if (M.pressed('x') && pool[this.sel]) { const err = this.scout(pool[this.sel]); if (err) this.flash(err); else Sfx.stick(0.7); }
         else if (M.pressed('y')) done(null);
         else if (back && !first) this.go('summary');
         break;
@@ -628,7 +633,7 @@ Object.assign(Career, {
         if (ok || back) this.go('hub', this.hubItems().findIndex((i) => i[0] === 'contracts'));
         break;
       }
-      case 'table': case 'cup': case 'po': case 'stats': case 'news': if (ok || back) this.go('hub'); break;
+      case 'table': case 'cup': case 'po': case 'stats': case 'news': case 'office': if (ok || back) this.go('hub'); break;
       case 'roster': {
         const rows = this.rosterRows();
         this.navN(rows.length, dt);
@@ -697,7 +702,7 @@ Object.assign(Career, {
     else if (v === 'confirmSim') this.drawConfirm('SIMULOVAT SEZÓNU', 'Všechny zbývající zápasy včetně tvých se nasimulují.');
     else if (v === 'pick') this.drawPick();
     else this[{ hub: 'drawHub', table: 'drawTable', cup: 'drawCup', po: 'drawPo', roster: 'drawRosterC', market: 'drawMarket', swap: 'drawSwap',
-      stats: 'drawStats', news: 'drawNews', club: 'drawClub', cplayers: 'drawClub', cteam: 'drawClub', cfac: 'drawClub', cfin: 'drawClub', cevent: 'drawCEvent', result: 'drawResult', summary: 'drawSummary', draft: 'drawDraft', contracts: 'drawContracts' }[v]]();
+      stats: 'drawStats', news: 'drawNews', club: 'drawClub', cplayers: 'drawClub', cteam: 'drawClub', cfac: 'drawClub', cfin: 'drawClub', cevent: 'drawCEvent', office: 'drawOffice', job: 'drawJob', result: 'drawResult', summary: 'drawSummary', draft: 'drawDraft', contracts: 'drawContracts' }[v]]();
     if (this.msgT > 0 && this.msg) { const w = Math.max(420, R.ctx.measureText(this.msg).width + 60); R.panel(R.W / 2 - w / 2, 700, w, 44, 0.95); this.T(this.msg, R.W / 2, 722, 16, ACC, 'center'); }
   },
   drawStart() {
@@ -718,7 +723,8 @@ Object.assign(Career, {
     App.teamCard(TEAMS[this.pick], R.W / 2, 120, 'TVŮJ KLUB', true);
     const RT = teamRatings(this.pick);
     this.T(`Celkové hodnocení ${RT.OVR}  •  rozpočet na přestupy ${money(r1(4 + (RT.OVR - 74) * 0.7))}`, R.W / 2, 500, 17, '#8fa6c8', 'center');
-    R.chromeText('A = ZAČÍT KARIÉRU', R.W / 2, 580, 34, '#fff8d0', ACC);
+    this.T('Začínáš v jednom z osmi nejslabších klubů. Za splněné cíle roste tvoje pověst a přijdou nabídky od lepších.', R.W / 2, 532, 15, '#cfd8ea', 'center');
+    R.chromeText('A = ZAČÍT KARIÉRU', R.W / 2, 600, 34, '#fff8d0', ACC);
     this.footer('◄► jiný klub   A potvrdit   B zpět');
   },
   myPos() { return this.standings().indexOf(this.c.user) + 1; },
@@ -735,7 +741,8 @@ Object.assign(Career, {
       App.teamLogo(TEAMS[m.h], x0 + 150, 250, 0.75); App.teamLogo(TEAMS[m.a], x0 + 450, 250, 0.75);
       R.chromeText('VS', x0 + 300, 250, 44, '#fff', '#ff5a3c');
       this.T(this.teamName(m.h), x0 + 150, 340, 16, '#fff', 'center'); this.T(this.teamName(m.a), x0 + 450, 340, 16, '#fff', 'center');
-      this.T(m.h === u ? 'DOMA' : 'VENKU', x0 + 300, 372, 16, '#8fa6c8', 'center');
+      const derby = this.rivalOf(u) === (m.h === u ? m.a : m.h);
+      this.T((m.h === u ? 'DOMA' : 'VENKU') + (derby ? '   •   DERBY S RIVALEM' : ''), x0 + 300, 372, 16, derby ? '#ffd21f' : '#8fa6c8', 'center');
       if (m.comp === 'P') { const s = c.po.rounds[c.po.round][m.ref]; this.T(`Série ${TEAMS[s.a].abbr} ${s.wa}:${s.wb} ${TEAMS[s.b].abbr}  (hraje se na 2 vítězství)`, x0 + 300, 404, 15, '#cfd8ea', 'center'); }
       else { const o = m.h === u ? m.a : m.h, k = this.standings().indexOf(o); this.T(k >= 0 ? `Soupeř: ${k + 1}. místo, ${c.table[o].pts} b.` : `Soupeř z ${TEAMS[o].conf ? 'Západní' : 'Východní'} konference`, x0 + 300, 400, 15, '#cfd8ea', 'center'); }
       const inj = this.injured(u);
@@ -747,6 +754,7 @@ Object.assign(Career, {
     // poslední zápasy
     R.panel(x0, 448, 600, 312, 0.85);
     this.T('POSLEDNÍ ZÁPASY', x0 + 20, 474, 16, ACC);
+    const J = this.job(); this.T(`CÍL: ${GOALS[J.goal]}   •   DŮVĚRA VEDENÍ ${Math.round(J.trust)} %`, x0 + 580, 474, 13, this.trustCol(J.trust), 'right');
     c.results.filter((r) => r.h === u || r.a === u).slice(0, 8).forEach((r, i) => {
       const my = r.h === u ? r.hg : r.ag, op = r.h === u ? r.ag : r.hg, col = my > op ? '#7dff8a' : '#ff7a5a', y = 506 + i * 31;
       this.T(r.comp === 'L' ? 'LIGA' : r.comp === 'C' ? 'POHÁR' : 'PLAY-OFF', x0 + 20, y, 13, '#8a93a6');
@@ -758,8 +766,8 @@ Object.assign(Career, {
     const it = this.hubItems();
     R.panel(x1, 104, 590, 656, 0.85);
     it.forEach(([, label], i) => {
-      const y = 140 + i * 48;
-      if (i === this.sel) this.hl(x1 + 14, y - 21, 562, 42);
+      const y = 138 + i * 44;
+      if (i === this.sel) this.hl(x1 + 14, y - 20, 562, 40);
       this.T(label, x1 + 34, y, i === this.sel ? 20 : 18, i === this.sel ? ACC : '#fff', 'left', '800');
     });
     if (c.phase === 'season') this.T(this.windowOpen() ? 'Přestupní okno je otevřené' : 'Přestupní okno je zavřené', x1 + 295, 740, 13, this.windowOpen() ? '#7dff8a' : '#ff9a7a', 'center');
@@ -980,22 +988,30 @@ Object.assign(Career, {
     if (!D) return;
     this.T(`Vybíráš ${D.pos + 1}. volbou (slabší tým vybírá dřív). Vybraný hráč jde na farmu, do sestavy ho dostaneš prohozením na soupisce.`, R.W / 2, 72, 14, '#8fa6c8', 'center');
     R.panel(x0, 88, 820, 672, 0.9);
-    const cols = [40, 85, 120, 382, 448, 520, 580, 640, 700, 770];
-    ['POZ', '#', 'JMÉNO', 'VĚK', 'CM / KG', 'SÍL/REF', 'RYC', 'PŘE', 'STA', 'CELK'].forEach((h, k) => this.T(h, x0 + cols[k], 106, 12, '#8fa6c8', k === 2 ? 'left' : 'center'));
+    const cols = [40, 85, 120, 360, 430, 505, 580, 655, 730];
+    ['POZ', '#', 'JMÉNO', 'VĚK', 'SÍL/REF', 'RYC', 'PŘE', 'STA', 'CELK'].forEach((h, k) => this.T(h, x0 + cols[k], 106, 12, '#8fa6c8', k === 2 ? 'left' : 'center'));
     this.T('POT.', x0 + 808, 106, 12, '#8fa6c8', 'right');
-    const pool = D.pool.slice().sort((a, b) => b.pot - a.pot).slice(0, 14);
+    const pool = this.draftList(), F = (p, k) => this.fogT(p, k);
     pool.forEach((p, i) => {
       const y = 134 + i * 44;
       if (i === this.sel) this.hl(x0 + 8, y - 19, 804, 38);
       const a = p.at, G = p.role === 'G'; this.ensureBody(p);
       drawFlag(R.ctx, natOf(p), x0 + cols[2], y - 7, 20, 13);
-      [p.role, p.num, p.first + ' ' + p.name, p.age, p.cm + ' / ' + p.kg, G ? a.REF : a.SIL, a.RYC, G ? '–' : a.PRE, a.STA, plOvr(p)].forEach((v, k) => this.T(v, x0 + cols[k] + (k === 2 ? 26 : 0), y, k === 4 ? 13 : 15, k === 9 ? ACC : '#fff', k === 2 ? 'left' : 'center'));
-      this.T(potName(p.pot), x0 + 806, y, 20, { A: '#4cff7a', B: '#b6ff5a', C: ACC, D: '#ff9a3a' }[potName(p.pot)], 'right', '800');
+      [p.role, p.num, p.first + ' ' + p.name, p.age, F(p, G ? 'REF' : 'SIL'), F(p, 'RYC'), G ? '–' : F(p, 'PRE'), F(p, 'STA'), this.ovrT(p)].forEach((v, k) => this.T(v, x0 + cols[k] + (k === 2 ? 26 : 0), y, k >= 4 ? 14 : 15, k === 8 ? ACC : k >= 4 && p.sc < 2 ? '#cfd8ea' : '#fff', k === 2 ? 'left' : 'center'));
+      const pt = this.potT(p); this.T(pt, x0 + 806, y, pt.length > 1 ? 16 : 20, { A: '#4cff7a', B: '#b6ff5a', C: ACC, D: '#ff9a3a' }[pt[0]], 'right', '800');
     });
     R.panel(x0 + 840, 88, 360, 672, 0.85);
-    this.T('JIŽ VYBRÁNO', x0 + 860, 112, 15, ACC);
-    D.picks.slice(-18).forEach((q, i) => this.T(`${q.pos}. ${TEAMS[q.ti].abbr}  ${q.name} (${q.role})`, x0 + 860, 144 + i * 33, 14, q.ti === c.user ? ACC : '#fff'));
-    this.footer('↑↓ hráč   A vybrat   Y nevybírat nikoho   B zpět   •   Potenciál A–D: kam až může hráč vyrůst');
+    const sp = pool[this.sel];
+    this.T('ZPRÁVA SKAUTA', x0 + 860, 112, 15, ACC);
+    if (sp) {
+      this.T(`${sp.first} ${sp.name}, ${sp.cm} cm / ${sp.kg} kg`, x0 + 860, 142, 15, '#fff');
+      let yy = this.wrap(sp.bio || 'O hráči nemáme žádné zprávy.', x0 + 860, 172, 320, 14, '#cfd8ea', 21) + 8;
+      this.T(sp.sc == null || sp.sc >= 2 ? 'Skauti ho znají dokonale.' : `Znalost hráče: ${['hrubý odhad', 'dobrý odhad'][sp.sc]}`, x0 + 860, yy, 13, '#8fa6c8');
+      if (sp.sc < 2) this.T(`X = poslat skauta (${kc(SCOUT_COST)}), rozpočet ${money(c.budget[c.user])}`, x0 + 860, yy + 22, 13, '#ffd21f');
+    }
+    this.T('JIŽ VYBRÁNO', x0 + 860, 372, 15, ACC);
+    D.picks.slice(-11).forEach((q, i) => this.T(`${q.pos}. ${TEAMS[q.ti].abbr}  ${q.name} (${q.role})`, x0 + 860, 402 + i * 32, 14, q.ti === c.user ? ACC : '#fff'));
+    this.footer('↑↓ hráč   A vybrat   X poslat skauta   Y nevybírat nikoho   B zpět   •   Čísla jsou odhad skautů, potenciál A–D říká, kam může vyrůst');
   },
   drawContracts() {
     const c = this.c, rows = this.contractRows(), x0 = R.W / 2 - 560, pay = this.payroll(c.user);
@@ -1029,9 +1045,10 @@ Object.assign(Career, {
       `Tvůj tým: ${S.rank}. místo v základní části${S.champ === c.user ? ' a MISTROVSKÝ TITUL!' : ''}${S.cup === c.user ? ' • VÍTĚZ POHÁRU!' : ''}`,
       S.scorer ? `Nejproduktivnější hráč: ${S.scorer.name} (${TEAMS[S.scorer.t].abbr}) ${S.scorer.g}+${S.scorer.a} = ${S.scorer.pts} b.` : '',
       S.goalie ? `Nejlepší brankář: ${S.goalie.name} (${TEAMS[S.goalie.t].abbr}) ${S.goalie.pct.replace('.', ',')} %` : '',
+      ...(S.aw || []).map((a) => `${a.k}: ${a.name} (${TEAMS[a.t].abbr}) ${a.txt}`),
       `Rozpočet na příští sezónu: ${money(c.budget[c.user])}`,
-    ];
-    lines.forEach((l, i) => this.T(l, R.W / 2, 376 + i * 40, 18, i === 2 ? '#7dff8a' : '#fff', 'center'));
+    ].filter(Boolean);
+    lines.forEach((l, i) => this.T(l, R.W / 2, 362 + i * 30, 16, i === 2 ? '#7dff8a' : '#fff', 'center'));
     R.chromeText(c.drafted ? 'A = DALŠÍ SEZÓNA' : 'A = DRAFT A DALŠÍ SEZÓNA', R.W / 2, 700, 32, '#fff8d0', ACC);
     this.footer('Hráči zestárnou o rok: mladí se zlepší, starší zpomalí, nejstarší mohou ukončit kariéru.   B zpět');
   },

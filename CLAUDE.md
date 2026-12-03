@@ -23,7 +23,7 @@ Cíl: Steam Deck / Legion Go S (SteamOS, Chromium v kiosku), funguje i na mobilu
 - `index.html` – jen canvasy a importmap; `js/boot.js` načte Three.js (ES moduly → `window.THREE`,
   `window.PP`…) a pak **klasické skripty v pořadí**:
   `util, data, audio, input, game, game-lines, game-rules, game-actions, game-physics, game-ai, game-flow,
-  football, waterpolo, curling, led, render, touch, render3d, players3d, career, club, ach, update, app`.
+  football, waterpolo, curling, led, render, touch, render3d, players3d, career, club, mgmt, ach, update, app`.
   Skripty nejsou moduly: všechno je globální (`'use strict'`, top-level `const`/`function`).
   Nový soubor = přidat ho do pole `files` v `boot.js` na správné místo.
 - `js/game.js` – jádro hry: konstanty (`DIFF`, `PH`), `class Player`, `class Game` (konstruktor, hlavní
@@ -45,6 +45,8 @@ Cíl: Steam Deck / Legion Go S (SteamOS, Chromium v kiosku), funguje i na mobilu
 - `js/career.js` – objekt `Career`: liga, pohár, play-off, přestupy, smlouvy, draft, vývoj; obrazovky kariéry od sekce „obrazovky kariéry“.
 - `js/club.js` – klub mezi zápasy (rozšiřuje `Career`): `c.club` (fanoušci, vstupné, sponzor, vylepšení, akce, událost), u hráčů `mor`/`fat`/`lead`;
   `clubRound` po každém kole, `formOf` násobí atributy v `rosterFor`, události v `CLUB_EV`, obrázky podle `CLUB_GFX` z `gfx/career/`.
+- `js/mgmt.js` – vedení klubu (rozšiřuje `Career`): `c.job` (cíl sezóny, důvěra, pověst; `jobStart`/`jobEnd`, nabídky a `changeClub`), ocenění a rekordy (`c.aw`, `c.rec`),
+  skauting draftu (`fogInit`, `fogR`, `scout`), sehranost formací (`chem` u hráčů, `mgmtRound` po každém kole), styl hry (`PLAY_STYLES`, `styleFx`), rivalové (`rivalOf`).
 - `js/render3d.js` – `G3`: Three.js scéna, kluziště, kamera (`ZOOMS`), grafika (`GFX`).
 - `js/players3d.js` – 3D modely hráčů, výstroj, IK a procedurální animace.
 - `js/render.js` – 2D vrstva (HUD, menu, popisky); `js/led.js` – LED font a displej.

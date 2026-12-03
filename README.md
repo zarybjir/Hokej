@@ -378,7 +378,20 @@ střední, nízká — pokud by hra na zařízení trhala), hlasitost, hlasový 
 - *Finance a sponzoři* – cena vstupného, nálada fanoušků a návštěvnost, sponzorské nabídky.
 Po zápasech přicházejí události s volbou. Forma hráče mění jeho výkon v zápase i v simulaci.
 
-V hlavním menu **KARIÉRA** převezmeš jeden z 32 klubů a vedeš ho sezónu po sezóně (pozice se ukládá
+**Vedení a historie:**
+- Kariéru začínáš v jednom z osmi nejslabších klubů. Vedení zadá **cíl sezóny** (podle síly týmu od „skončit do 12. místa“ po finále).
+  Výhry, prohry a hlavně splnění cíle mění **důvěru vedení** a tvou **pověst**. S vyšší pověstí přijdou po sezóně nabídky od lepších
+  klubů (i z druhé konference); když důvěra spadne pod 20 %, vedení tě odvolá a vybereš si angažmá ve slabším klubu.
+- Po sezóně se udělují **ocenění ligy** (nejužitečnější hráč, střelec, obránce, nováček). Obrazovka *Vedení a historie* ukazuje
+  historii sezón, trofeje a klubové rekordy za tvého působení.
+- **Skauting draftu:** atributy a potenciál mladíků vidíš jen jako odhad. Skaut (X, 100 tis. Kč) odhad zpřesní, po druhém poslání
+  znáš hráče přesně. Zpráva skauta o minulosti hráče napoví, jak moc ještě poroste (ne vždy spolehlivě).
+- **Sehranost formací:** formace, která hraje ve stejném složení, se sehrává (až +4 % k výkonu); výměna hráče sehranost srazí.
+- **Styl hry** (Klub → Týmové akce): vyvážený, útok, obrana a brejky, kombinace, tvrdá hra. Platí v simulaci i pro spoluhráče v zápase.
+- **Derby:** každý klub má rivala z divize. Na derby přijde víc lidí a výsledek víc pohne fanoušky, morálkou i důvěrou vedení.
+  Série výher a proher se objevují ve zprávách.
+
+V hlavním menu **KARIÉRA** převezmeš klub a vedeš ho sezónu po sezóně (pozice se ukládá
 do prohlížeče, rozehranou kariéru jde kdykoli načíst).
 
 - **Liga:** tvoje konference — 16 týmů, dvoukolově každý s každým (30 kol). Výhra 3 body, výhra po prodloužení

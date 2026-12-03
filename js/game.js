@@ -146,7 +146,7 @@ class Game {
   // ---------- pomocné ----------
   makeTeam(idx, side) {
     const def = TEAMS[idx];
-    const t = { style: teamStyle(idx), mom: 0, idx, def, side, dir: 1, players: [], skaters: [], goalie: null, score: 0, shots: 0, hits: 0, humans: [],
+    const t = { style: this.cfg.styles && this.cfg.styles[side] != null ? this.cfg.styles[side] : teamStyle(idx), mom: 0, idx, def, side, dir: 1, players: [], skaters: [], goalie: null, score: 0, shots: 0, hits: 0, humans: [],
       chaser: null, presser: null, presser2: null, marks: new Map(), tactics: ((this.cfg.tactics && this.cfg.tactics[side]) || [1, 1, 1]).slice(), thinkT: Math.random() * 0.15, cpu: true, spdMod: 1, line: 0, change: null, pim: 0, ppg: 0, ppOpp: 0 };
     const R = (this.cfg.rosters && this.cfg.rosters[side]) || buildRoster(idx);
     t.lines = R.lines.map((l) => l.map((r) => new Player(t, r, this.cfg.arcade)));

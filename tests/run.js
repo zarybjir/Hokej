@@ -483,6 +483,52 @@ test('vyloučení: hráč jede na lavici dvířky a po trestu se na led vrátí 
   ok(t.skaters.filter((q) => q.role === p.role).length === 1, 'na stejném postu jsou dva hráči');
 });
 
+test('kariéra – vedení: start ve slabém klubu, cíl a důvěra, ocenění, nabídky, odvolání a změna klubu', (G) => {
+  const C = G.Career, L = C.startTeams(), ovr = (i) => G.teamRatings(i).OVR, rest = G.TEAMS.map((_, i) => i).filter((i) => !L.includes(i));
+  ok(L.length === 8 && Math.max(...L.map(ovr)) <= Math.min(...rest.map(ovr)), 'startovní kluby nejsou osm nejslabších');
+  C.newCareer(L[0]); const c = C.c, J = C.job(), u0 = c.user;
+  ok(J.goal >= 0 && J.goal <= 4 && J.trust === 55 && J.rep <= 30, 'cíl / důvěra / pověst na začátku: ' + JSON.stringify(J));
+  const rv = C.rivalOf(u0); ok(rv !== u0 && G.TEAMS[rv].div === G.TEAMS[u0].div && C.rivalOf(rv) === u0, 'rival není ze stejné divize');
+  C.simToEnd(); const E = J.eval, H = c.history[c.history.length - 1];
+  ok(E && E.goal === J.goal && E.dT !== 0 && H.team === u0 && H.lv >= 0 && typeof H.ok === 'boolean', 'sezóna se nevyhodnotila');
+  ok(c.summary.aw.length >= 3 && c.summary.aw.every((a) => a.name && a.txt) && c.rec.pts.v > 0 && c.rec.tpts.v > 0, 'chybí ocenění nebo rekordy');
+  // dobrá pověst a splněný cíl → nabídka od silnějšího klubu; přestup změní klub i ligu
+  J.rep = 100; J.trust = 60; J.goal = 0; c.summary.rank = 1; C.jobEnd();
+  const P = C.prestiges(); ok(!J.eval.fired && J.offers.length >= 1 && J.offers.every((o) => P[o.ti] > P[u0]), 'nepřišla nabídka od lepšího klubu');
+  const nt = J.offers[0].ti; C.changeClub(nt);
+  ok(c.user === nt && c.league.includes(nt) && c.league.length === 16 && c.teams[nt].players.every((p) => p.yrs >= 2 && p.mor != null) && J.trust === 55, 'změna klubu');
+  C.draftSetup(); C.draftFinish(null); C.nextSeason();
+  ok(c.schedule.every((rd) => rd.some(([h, a]) => h === nt || a === nt)) && C.userMatch(), 'nový klub nemá rozpis zápasů');
+  // nízká důvěra → odvolání, nabídky existují a zůstat nejde
+  C.simToEnd(); J.trust = 5; J.goal = 4; C.jobEnd();
+  ok(J.eval.fired && J.offers.length >= 2 && C.jobItems().every((q) => q[1]), 'odvolání bez nabídek nebo s možností zůstat');
+  J.rep = 100; J.trust = 5; C.jobEnd(); const P2 = C.prestiges(); ok(J.offers.some((o) => P2[o.ti] < P2[c.user]), 'po odvolání chybí nabídka slabšího klubu');
+  // starší uložená kariéra bez vedení
+  delete c.job; delete c.rec; const J2 = C.job(); ok(J2.trust === 55 && J2.goal != null && J2.rep >= 10, 'vedení se do starší kariéry nedoplnilo');
+});
+test('kariéra – skauting draftu, sehranost formací, styl hry a derby', (G) => {
+  const C = G.Career; C.newCareer(3); const c = C.c, u = c.user, K = C.club(), ps = c.teams[u].players;
+  // skauting: odhad vždy obsahuje skutečnou hodnotu, skaut ho za peníze zpřesní
+  C.draftSetup(); const D = c.draft;
+  for (const p of D.pool) { ok(p.bio && p.sc === 0, 'chybí zpráva skauta'); for (const k of [...Object.keys(p.at), 'pot']) { const [a, b] = C.fogR(p, k), v = k === 'pot' ? p.pot : p.at[k]; ok(a <= v && v <= b && b - a >= 10, 'odhad ' + k + ' neobsahuje skutečnost'); } }
+  const p0 = C.draftList()[0], b0 = c.budget[u]; ok(!C.scout(p0) && !C.scout(p0) && C.scout(p0), 'skaut jde poslat právě dvakrát');
+  ok(Math.abs(c.budget[u] - (b0 - 0.2)) < 0.01 && C.fogT(p0, 'pot') === String(p0.pot) && C.ovrT(p0) === String(G.plOvr(p0)), 'plný skauting neukáže přesné hodnoty');
+  C.draftFinish(p0);
+  // sehranost: stejné složení ji zvedá, výměna hráče ji srazí; zvedá formu
+  const m = { h: u, a: (u + 9) % 32 }, w = { hg: 3, ag: 1 }; for (let i = 0; i < 5; i++) C.mgmtRound(m, w);
+  const a = ps.find((p) => p.role === 'C' && p.line === 0), b = ps.find((p) => p.role === 'C' && p.line === 1), ch = a.chem;
+  ok(ch >= 20 && C.lineChem(0) >= 20 && C.formOf({ ...a, chem: 100 }) > C.formOf({ ...a, chem: 0 }) + 0.03, 'sehranost neroste: ' + ch);
+  a.line = 1; b.line = 0; C.mgmtRound(m, w); ok(a.chem < ch * 0.5 && ps.find((p) => p.role === 'LW' && p.line === 0).chem < ch, 'výměna centra sehranost nesrazila');
+  ok(c.streak === 6 && c.rec.streak.v === 6, 'série výher: ' + c.streak);
+  // styl hry: v simulaci mění útok a obranu, do zápasu se předá
+  const S0 = C.strength(u), at = (st) => { K.style = st; return C.styleFx(u, C.strength(u)); };
+  ok(at('gun').att > S0.att + 1 && at('gun').def < S0.def - 1 && at('trap').def > S0.def + 2 && C.styleFx(5, C.strength(5)).att === C.strength(5).att, 'styl hry nemění sílu');
+  const g = new G.Game({ home: u, away: 5, humans: [], silent: true, styles: ['trap', null], rosters: [C.rosterFor(u), C.rosterFor(5)] });
+  ok(g.teams[0].style === 'trap' && g.teams[1].style === G.teamStyle(5), 'styl se do zápasu nepředal');
+  // derby: výhra nad rivalem zvedne fanoušky i důvěru víc, na stadion přijde víc lidí
+  const rv = C.rivalOf(u), J = C.job(), run = (o) => { K.fans = 50; J.trust = 50; c.streak = 0; C.mgmtRound({ h: u, a: o }, w); return [K.fans, J.trust]; };
+  const d1 = run(rv), d0 = run((u + 9) % 32); ok(d1[0] > d0[0] + 3 && d1[1] > d0[1] && C.attendance(true) > C.attendance(false), 'derby nemá větší váhu');
+});
 test('kariéra: dvě sezóny s draftem a smlouvami', (G) => {
   const C = G.Career; C.newCareer(4); const c = C.c;
   for (let s = 0; s < 2; s++) {
