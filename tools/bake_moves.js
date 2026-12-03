@@ -216,7 +216,9 @@ if (process.argv[3] === 'swing') (async () => {
 // ---------- bruslení ze skutečného videa (Cartwheel Video to Motion přes Scenario) → models/skate.json ----------
 // Použití: node tools/bake_moves.js <složka s cartwheel-skate.glb> skatecap
 // Jeden cyklus (levý + pravý odraz) celého těla: rotace kostí přenesené na herní kostru (rozdíl od základní pózy) a výchylka pánve.
+// … skatecap cruise: ustálená jízda (cartwheel-cruise.glb) se uloží do téhož souboru pod klíč cruise
 if (process.argv[3] === 'skatecap') (async () => {
+  const CR = process.argv[4] === 'cruise';
   const b = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
   const p = await b.newPage(); p.on('pageerror', (e) => console.log('ERR', e.message));
   await p.goto('http://127.0.0.1:47098/index.html?mute=1', { waitUntil: 'domcontentloaded', timeout: 120000 });
@@ -264,8 +266,8 @@ if (process.argv[3] === 'skatecap') (async () => {
       const z = fr[i0].pp.z + (fr[i1].pp.z - fr[i0].pp.z) * t - (fr[e].pp.z - fr[a].pp.z) * s / M; out.pp.push(r4(pp.x), r4(pp.y), r4(z - rest.z));
     }
     return { out, info: { a, e, best: r4(best), spd: r4(spd), names: order.length, rest: rest.toArray().map(r4) } };
-  }, [fs.readFileSync(path.join(dir, 'cartwheel-skate.glb')).toString('base64'), KEEP]);
+  }, [fs.readFileSync(path.join(dir, CR ? 'cartwheel-cruise.glb' : 'cartwheel-skate.glb')).toString('base64'), KEEP]);
   await b.close();
-  const f = path.join(__dirname, '..', 'models', 'skate.json'); fs.writeFileSync(f, JSON.stringify(res.out));
+  const f = path.join(__dirname, '..', 'models', 'skate.json'); fs.writeFileSync(f, JSON.stringify(CR ? { ...JSON.parse(fs.readFileSync(f, 'utf8')), cruise: res.out } : { ...res.out, cruise: fs.existsSync(f) ? JSON.parse(fs.readFileSync(f, 'utf8')).cruise : undefined }));
   console.log(JSON.stringify(res.info), 'cyklus', res.out.secs.toFixed(2), 's →', f, fs.statSync(f).size, 'B');
 })();

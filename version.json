@@ -1,9 +1,9 @@
 {
-  "build": 133,
-  "version": "2.33",
+  "build": 134,
+  "version": "2.34",
   "date": "2026-12-03",
   "notes": [
-    "Bruslení z videa skutečného hráče zase v plné síle (zmírnění vráceno)",
-    "Volná paže při sprintu dál máchá jen k hrudi"
+    "Běžná jízda podle videa skutečného hráče: dlouhé kroky s napnutou nohou a přenosem váhy místo nepatrného pohybu",
+    "Mezi běžnou jízdou a sprintem je plynulý přechod podle síly odrazu"
   ]
 }
