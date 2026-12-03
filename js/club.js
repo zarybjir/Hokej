@@ -202,7 +202,7 @@ Object.assign(Career, {
     for (const [cx, t] of C) this.T(t, x + cx, 126, 13, '#8fa6c8');
     const bar = (bx, y, v, col) => { const ctx = R.ctx; ctx.fillStyle = 'rgba(255,255,255,0.12)'; ctx.fillRect(bx, y - 5, 90, 9); ctx.fillStyle = col; ctx.fillRect(bx, y - 5, 90 * clamp(v / 100, 0, 1), 9); this.T(String(Math.round(v)), bx + 98, y, 13, '#cfd8ea'); };
     rows.slice(top, top + n).forEach((p, i) => {
-      const y = 162 + i * 40, me = top + i === this.sel, far = p.line > (p.role === 'G' ? 1 : 2), f = Math.round(this.formOf(p) * 100), want = this.expLine(p);
+      const y = 162 + i * 40, me = top + i === this.sel, far = p.line > (p.role === 'G' ? 1 : 2), f = Math.round(this.formOf(p) * 100);
       if (me) this.hl(x + 10, y - 18, w - 20, 36);
       this.T(`${p.first} ${p.name}`, x + 24, y, 15, p.inj > 0 ? '#ff9a7a' : '#fff'); this.T(`${p.age} let`, x + 228, y, 12, '#8fa6c8');
       this.T(p.role, x + 300, y, 14, '#cfd8ea');
@@ -211,9 +211,7 @@ Object.assign(Career, {
       this.T((f >= 100 ? '+' : '−') + Math.abs(f - 100) + ' %', x + 560, y, 15, f >= 101 ? '#4fd67a' : f >= 97 ? '#cfd8ea' : '#ff7a5a');
       bar(x + 650, y, p.mor, p.mor > 65 ? '#4fd67a' : p.mor > 40 ? ACC : '#ff7a5a'); bar(x + 790, y, p.fat, p.fat < 35 ? '#4fd67a' : p.fat < 65 ? '#ffd21f' : '#ff7a5a'); bar(x + 930, y, p.shp, p.shp > 65 ? '#4fd67a' : p.shp > 45 ? ACC : '#ff7a5a');
       this.T((me ? '◄ ' : '') + ['VOLNO', 'NORMÁLNĚ', 'TRÉNINK NAVÍC'][p.plan] + (me ? ' ►' : ''), x + 1060, y, 14, p.plan === 1 ? '#cfd8ea' : '#ffd21f');
-      if (me && want !== p.line && !(p.inj > 0)) this.msgLine = want < p.line ? `${p.name} by podle kvality měl hrát výš – je nespokojený se zařazením.` : `${p.name} hraje výš, než odpovídá jeho kvalitě – váží si toho.`; else if (me) this.msgLine = '';
     });
-    this.T(this.msgLine || 'Kdo hraje hodně, je rozehraný, ale unaví se. Volno = vynechá příští zápas a odpočine si. Trénink navíc = může se zlepšit, víc se unaví.', R.W / 2, 742, 13, 'rgba(255,255,255,0.7)', 'center');
     this.footer('↑↓ hráč   ◄► plán   X o formaci výš   Y o formaci níž / na farmu   B zpět');
   },
   drawCEvent() {
