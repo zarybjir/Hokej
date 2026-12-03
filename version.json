@@ -1,11 +1,11 @@
 {
-  "build": 135,
-  "version": "2.35",
+  "build": 136,
+  "version": "2.36",
   "date": "2026-12-03",
   "notes": [
-    "Střídačka a trestná lavice se skutečnými hráči: sedí, při gólu vstanou a fandí",
-    "Střídání bez mizení: hráč přeskočí mantinel na střídačku a nový z ní naskočí na led",
-    "Strkanice po odpískání zrušeny",
-    "Fotbal a vodní pólo odstraněny ze hry (zůstává hokej a curling)"
+    "Oprava střídačky: hráči už nelétají přes celé hřiště a hokejky nezůstávají ležet na ledě",
+    "Při 2 na 1 jede spoluhráč na vzdálenou tyčku před branku, ne za ni",
+    "Počítač v úniku dojede před branku, udělá kličku a zakončí zblízka",
+    "Spoluhráči se nabízejí do průchozí přihrávky a místo drží déle"
   ]
 }

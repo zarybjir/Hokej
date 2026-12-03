@@ -74,6 +74,21 @@ test('bruslení z videa: models/skate.json má uzavřený cyklus celého těla',
   ok(D.turn && D.turn.bones.pelvis && D.turn.bonesM.thigh_l && Math.abs(D.turn.s) === 1, 'chybí póza zatáčky nebo její zrcadlo');
   for (const B of [D.turn.bones, D.turn.bonesM]) for (const [b, q] of Object.entries(B)) between(Math.hypot(...q), 0.98, 1.02, 'zatáčka ' + b);
 });
+test('počítač: při 2 na 1 jede spoluhráč na vzdálenou tyčku před branku, ne za ni; v úniku nestřílí z dálky', (G) => {
+  const g = new G.Game({ home: 0, away: 1, humans: [], silent: true, offside: false });
+  for (let i = 0; i < 600 && g.state !== 'play'; i++) g.update(1 / 60);
+  const t = g.teams[0], opp = g.teams[1], s = t.dir, c = t.skaters.find((q) => q.role === 'C'), w = t.skaters.find((q) => q.role === 'LW'), pk = g.puck;
+  for (const q of t.skaters) Object.assign(q, { x: s * -40, y: 0, vx: 0, vy: 0, downT: 0 });
+  opp.skaters.forEach((o, i) => Object.assign(o, { x: s * (i ? -50 : 62), y: i ? i * 5 : 0, downT: 0 }));   // jediný obránce před nimi
+  Object.assign(c, { x: s * 45, y: s * 10, vx: s * 20, vy: 0 }); Object.assign(w, { x: s * 40, y: s * -6, vx: s * 20, vy: 0 }); pk.owner = c; pk.held = null;
+  ok(g.rushOn(c), 'přečíslení nepoznáno');
+  w.ai.spotT = 0; const [x, y] = g.spotFor(w), u = s * x, v = s * y;
+  ok(u < 80 && u > 40, 'spoluhráč míří za branku nebo zůstal vzadu: ' + u.toFixed(0)); ok(v < -1, 'spoluhráč nejede na vzdálenou stranu: ' + v.toFixed(0));
+  // únik: před nosičem nikdo → z dálky nevystřelí
+  opp.skaters.forEach((o) => { o.x = s * -50; }); Object.assign(c, { x: s * 50, y: 0 }); let shots = 0; const sh = g.shoot; g.shoot = () => { shots++; };
+  for (let i = 0; i < 300; i++) { c.ai.t = 0; c.winding = false; pk.owner = c; g.aiCarrier(c, 1 / 60); }
+  g.shoot = sh; ok(shots === 0 && !c.winding, 'v úniku střílí z dálky (' + shots + '×)');
+});
 test('prodloužení 3 na 3: nejvýš 4 hráči v poli', (G) => {
   const ep = G.Game.prototype.endPeriod; G.Game.prototype.endPeriod = function () { if (this.period === 3) this.teams[1].score = this.teams[0].score; return ep.call(this); };
   let max = 0, ot = 0;

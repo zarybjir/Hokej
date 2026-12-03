@@ -1702,9 +1702,9 @@ float wH(vec2 p) {
         if (p.inBox) seat = [sg * (9 + (nb++) * 2.6), -RINK.HW - 3.2, 0.5, Math.PI / 2];
         else { if (!st.has(p)) { let i = 0; while (used.has(i)) i++; st.set(p, i); used.add(i); } const i = st.get(p); if (i > 10) continue; seat = [cx - 13.5 + i * 2.7, RINK.HW + 3.4, 2.0, -Math.PI / 2]; }
         const m = this.modelFor(p); if (!m || vis.has(m)) continue;
-        m.seat = seat; m.bk = m.bk == null ? 1 : Math.min(1, m.bk + dt / 0.8);
+        m.seat = seat; m.bk = m.bk == null || !m.iceP || Math.hypot(m.iceP[0] - seat[0], m.iceP[1] - seat[1]) > 22 ? 1 : Math.min(1, m.bk + dt / 1.1);   // z dálky (konec třetiny, vyloučení ze středu) si rovnou sedne
         const ch = !p.inBox && g.state === 'goal' && lg && lg.team === T ? 1 : 0; m.chK = (m.chK || 0) + (ch - (m.chK || 0)) * Math.min(1, dt * 5);
-        m.setVisible(true); vis.add(m);
+        m.setVisible(true); if (m.stick) m.stick.visible = false; vis.add(m);   // hokejku sedící nemá (jinak by zůstala ležet tam, kde ji měl naposled na ledě)
         // sedící se přepočítává jen občas (šetří výkon), při přesunu a fandění každý snímek
         if (m.bk < 1 || m.chK > 0.02 || !m.sat || (this.frameN + Math.floor((m.phase || 0) * 10)) % 8 === 0) { this.poseBench(m, p, t); m.sat = m.bk >= 1 && m.chK <= 0.02; }
       }
@@ -1750,7 +1750,8 @@ float wH(vec2 p) {
       // právě naskočil ze střídačky: přesun z místa na lavici přes mantinel na led
       if (m.bk == null) m.bk = 0;
       if (!p.isRef) m.iceP = [p.x, p.y, p.dir];
-      if (m.bk > 0 && m.seat && !p.isRef && this.benchOn) { m.bk = Math.max(0, m.bk - dt / 0.7); this.poseBench(m, p, t); } else { m.bk = 0; m.pose(p, t); }
+      // přeskok jen když je hráč u střídačky (běžné střídání); po přerušení nebo na začátku třetiny stojí rovnou na ledě
+      if (m.bk > 0 && m.seat && !p.isRef && this.benchOn && Math.hypot(p.x - m.seat[0], p.y - m.seat[1]) < 22) { m.bk = Math.max(0, m.bk - dt / 1.0); this.poseBench(m, p, t); } else { m.bk = 0; m.pose(p, t); }
     }
     this.benchModels(g, t, dt, vis);
     for (const m of this.modelMap.values()) if (!vis.has(m)) m.setVisible(false);

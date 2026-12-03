@@ -273,21 +273,30 @@ gameMixin(class {
       }
       // po střele: útočníci jdou k brance na dorážku
       if ((p.role === 'C' || p.extra) && pu > 30 && this.time < (t.crashT || 0) && t.crashBy !== p) { u = 82; v = sgn(pv || 1) * 3; }
+      // přečíslení (2 na 1, 3 na 2): nejbližší útočník drží krok s nosičem na druhé straně a najíždí na vzdálenou tyčku, další jede za nimi do slotu – nikdo za branku
+      else if (owner && owner.team === t && owner !== p && !D && !p.extra && this.rushOn(owner)) {
+        const ou = s * owner.x, ov = s * owner.y, sup = t.skaters.filter((q) => q !== owner && q.role[1] !== 'D' && q.downT <= 0).sort((a, b) => Math.hypot(a.x - owner.x, a.y - owner.y) - Math.hypot(b.x - owner.x, b.y - owner.y));
+        const side = Math.abs(ov) > 3 ? -sgn(ov) : sgn(s * p.y - ov || 1);
+        if (sup[0] === p) { u = clamp(ou + 3, pu, 77); v = clamp(ov + side * 18, -12, 12); if (Math.abs(v - ov) < 12) v = ov + side * 12; }
+        else { u = clamp(ou - 13, pu - 16, 64); v = ov * 0.3; }
+        p.ai.offer = this.time + 0.2;
+      }
       // nabídnout se: z několika míst kolem postu vyber to nejvolnější s průchozí přihrávkou od nosiče
       else if (owner && owner.team === t && owner !== p) {
         const ai = p.ai;
         if (!ai.spotT || this.time > ai.spotT) {
-          ai.spotT = this.time + rand(0.25, 0.45);
+          ai.spotT = this.time + rand(0.5, 0.8);   // místo drží déle, ať k němu stihne dojet a nosič ho najde
           const opp = this.other(t).skaters.filter((o) => o.downT <= 0);
           let bd = [0, 0], bs = -1e9;
           // útočníci hledají v širším okolí: volné místo, průchozí přihrávka, v pásmu blíž k brance a ke středu
           const R = D ? [[0, 0], [6, 0], [-6, 0], [0, 7], [0, -7]] : [0, 6, -6, 12, -12].flatMap((a) => [0, 6, -6, 12, -12].map((b) => [a, b]));
           for (const [du, dv] of R) {
             const cu = u + du, cv = v + dv, wx = s * cu, wy = s * cv;
-            if (Math.abs(cv) > 38 || cu > 86 || Math.hypot(wx - owner.x, wy - owner.y) < 12) continue;
+            if (Math.abs(cv) > 38 || cu > 81 || Math.hypot(wx - owner.x, wy - owner.y) < 12) continue;   // ne až k brankové čáře a za branku
             let open = 30; for (const o of opp) open = Math.min(open, Math.hypot(o.x - wx, o.y - wy));
             let sc = Math.min(open, 18) - Math.hypot(du, dv) * 0.2;
-            sc += opp.some((o) => segDist(o.x, o.y, owner.x, owner.y, wx, wy) < 3) ? -8 : 5;
+            sc += opp.some((o) => segDist(o.x, o.y, owner.x, owner.y, wx, wy) < 3.5) ? -12 : 6;   // průchozí přihrávka je nejdůležitější
+            if (du === (ai.sdu || 0) && dv === (ai.sdv || 0)) sc += 3;   // nepřebíhat zbytečně mezi dvěma podobnými místy
             if (!D && pu > RINK.BLUE_X) sc += clamp((cu - 55) * 0.15, 0, 4) - Math.abs(cv) * 0.08;
             if (sc > bs) { bs = sc; bd = [du, dv]; }
           }
@@ -324,6 +333,9 @@ gameMixin(class {
     if (u > 86) { tu = 80; tv = (v >= 0 ? 1 : -1) * 16; }
     else if (u < 52) { tu = u + 28; tv = v * 0.55; }
     else { tu = 76; tv = (Math.abs(v) < 6 ? v : v * 0.4) + (v >= 0 ? 3 : -3); }
+    // únik (před ním už jen brankář): stáhne si puk do středu a jede až před branku
+    const brk = u > 20 && !opp.skaters.some((o) => o.downT <= 0 && s * (o.x - p.x) > -2);
+    if (brk && u < 80) { tu = 80; tv = v * 0.25; }
     for (const o of opp.skaters) {
       if (o.downT > 0) continue;
       const du = s * o.x - u, dv = s * o.y - v, d = Math.hypot(du, dv);
@@ -354,6 +366,7 @@ gameMixin(class {
       if (Math.abs(angDiff(p.dir, Math.atan2(-p.y, s * RINK.GOAL_X - p.x))) > 1.4) sp *= 0.3;   // zády k brance raději nestřílí
     }
     sp *= ({ gun: 1.25, pass: 0.8, trap: 0.9 }[t.style] || 1) * (p.trait === 'S' ? 1.35 : p.trait === 'P' ? 0.75 : 1);   // styl týmu a typ hráče
+    if (brk) { sp = dn < 15 ? 0.85 : dn < 22 ? 0.3 : 0; if (dn < 26 && dn > 15 && Math.random() < 0.12) this.deke(p); }   // v úniku nestřílí z dálky: dojede si to, udělá kličku a zakončí zblízka
     if (Math.random() < sp) {
       if (dn > 30 && td > 9 && Math.random() < 0.65) { p.winding = true; p.windT = 0; p.ai.wind = rand(0.35, 0.8); }
       else { const sn = dn > 15 && dn < 38 && Math.random() < 0.3; this.shoot(p, 0, false, null, false, { snap: sn, z: sn ? 'high' : Math.random() < 0.2 ? 'low' : null }); }
