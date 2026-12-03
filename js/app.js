@@ -5,7 +5,7 @@ const ASSIST_NAMES = ['VYPNUTÁ', 'ČÁSTEČNÁ', 'PLNÁ (DĚTI)'];
 const ASSIST_HINT = 'ČÁSTEČNÁ: přepíná na hráče u puku, přesnější střely. PLNÁ: hráč sám napadá, střely míří samy.';
 const SPEEDS = [0.7, 0.8, 0.9, 1, 1.1, 1.25];
 // sporty v hlavním menu (pořadí = pořadí položek)
-const SPORTS = [['football', 'FOTBAL'], ['hockey', 'HOKEJ'], ['polo', 'VODNÍ PÓLO'], ['curling', 'CURLING']];
+const SPORTS = [['hockey', 'HOKEJ'], ['curling', 'CURLING']];   // fotbal a vodní pólo jsou z nabídky vyřazené
 // který odznak z atlasu gfx/ach.jpg patří ke které výzvě
 const ACH_ICON = { goal: 0, hat: 1, win: 7, wins10: 23, shut: 9, hard: 10, legend: 2, comeback: 8, pp: 4, sh: 16, en: 17, sixer: 21, ot: 5, ot1: 20, tip: 3, hit: 14, so: 11, soGoal: 18, soSave: 13, three: 22, practice: 12, zam: 15, champ: 19, cup: 6 };
 const WEATHER = ['off', 'moles', 'rain', 'rainmoles', 'random'];
@@ -59,16 +59,16 @@ const App = {
         if (this.ready && (M.st.a || M.st.start || (Input.anyEvent && Input.keys.size) || (Touch.visible && Touch.touches.size))) { Sfx.init(); Sfx.resume(); this.go('title'); }
         break;
       case 'title': {
-        const items = 10, ns = SPORTS.length;
+        const ns = SPORTS.length, items = ns + 6;
         this.menuMove(0, items, dt);
         if (M.pressed('a') || M.pressed('start')) {
           if (this.sel < ns) { this.sport = SPORTS[this.sel][0]; this.go('setup'); }
-          else if (this.sel === 4) { this.go('career'); Career.enter(); }
-          else if (this.sel === 5) this.go('practice');
-          else if (this.sel === 6) this.go('ach');
-          else if (this.sel === 7) { this.setCat = 0; this.go('settings'); }
-          else if (this.sel === 8) { this.go('settings'); this.setCat = this.settingsCats().findIndex((c) => c.name === 'OVLÁDÁNÍ'); }   // mapování tlačítek + přehled
-          else if (this.sel === 9) { try { window.close(); } catch (e) {} this.quitMsg = 3; }
+          else if (this.sel === ns + 0) { this.go('career'); Career.enter(); }
+          else if (this.sel === ns + 1) this.go('practice');
+          else if (this.sel === ns + 2) this.go('ach');
+          else if (this.sel === ns + 3) { this.setCat = 0; this.go('settings'); }
+          else if (this.sel === ns + 4) { this.go('settings'); this.setCat = this.settingsCats().findIndex((c) => c.name === 'OVLÁDÁNÍ'); }   // mapování tlačítek + přehled
+          else if (this.sel === ns + 5) { try { window.close(); } catch (e) {} this.quitMsg = 3; }
         }
         if (this.quitMsg) this.quitMsg = Math.max(0, this.quitMsg - dt);
         break;
@@ -103,11 +103,11 @@ const App = {
       case 'career': Career.update(dt); break;
       case 'practice': {
         this.menuMove(0, PRACTICE.length + 1, dt);
-        if (M.pressed('a') || M.pressed('start')) { if (this.sel < PRACTICE.length) this.startPractice(PRACTICE[this.sel][0]); else this.go('title', 5); }
-        if (M.pressed('b')) this.go('title', 5);
+        if (M.pressed('a') || M.pressed('start')) { if (this.sel < PRACTICE.length) this.startPractice(PRACTICE[this.sel][0]); else this.go('title', 3); }
+        if (M.pressed('b')) this.go('title', 3);
         break;
       }
-      case 'ach': if (M.pressed('a') || M.pressed('b')) this.go('title', 6); break;
+      case 'ach': if (M.pressed('a') || M.pressed('b')) this.go('title', 4); break;
       case 'cup': {
         // fotbalový pohár: A = nový turnaj / další zápas, B = zpět
         const c = Cup.c, opp = Cup.next();
@@ -181,9 +181,9 @@ const App = {
         const cat = cats[this.setCat], n = cat.items.length + 1;
         this.menuMove(0, n, dt);
         const d = this.lr(dt), a = M.pressed('a');
-        if (this.sel === cat.items.length) { if (a) { Settings.save(); this.go('title', 7); break; } }
+        if (this.sel === cat.items.length) { if (a) { Settings.save(); this.go('title', 5); break; } }
         else if (d || a) { const it = cat.items[this.sel]; if (it.set) { it.set(d, a); Settings.save(); } }
-        if (M.pressed('b')) { Settings.save(); this.go('title', 7); }
+        if (M.pressed('b')) { Settings.save(); this.go('title', 5); }
         break;
       }
       case 'teamedit': break; // ovládá se formulářem (myš / dotyk / klávesnice)
@@ -636,6 +636,7 @@ const App = {
         { label: 'GRAFIKA: STÍNOVÁNÍ V KOUTECH', val: () => onoff(S.gxAo !== false), set: () => { S.gxAo = S.gxAo === false; G3.applyQuality(S.gfx); }, hint: 'Nejnáročnější efekt (jen VYSOKÁ). Vypnutí zrychlí hru.' },
         { label: 'GRAFIKA: ZÁŘE SVĚTEL', val: () => onoff(S.gxBloom !== false), set: () => { S.gxBloom = S.gxBloom === false; G3.applyQuality(S.gfx); }, hint: 'Bloom (jen VYSOKÁ). Vypnutí zrychlí hru.' },
         { label: 'GRAFIKA: STOPY NA LEDĚ', val: () => onoff(S.gxWear !== false), set: () => { S.gxWear = S.gxWear === false; G3.applyQuality(S.gfx); }, hint: 'Rýhy a sníh od bruslí. Vypnutí zrychlí hru.' },
+        { label: 'GRAFIKA: HRÁČI NA STŘÍDAČCE', val: () => onoff(S.gxBench !== false), set: () => { S.gxBench = S.gxBench === false; }, hint: 'Náhradníci a vyloučení jako skuteční hráči, přeskakují mantinel a fandí. Vypnutí zrychlí hru.' },
         { label: 'CELÁ OBRAZOVKA', val: () => onoff(document.fullscreenElement), set: (d, a) => { if (a) this.toggleFull(); } },
         { label: 'JMENOVKA NAD HRÁČEM S PUKEM', val: () => onoff(S.tags !== false), set: () => { S.tags = S.tags === false; } },
         { label: 'ZÁZNAM PO GÓLU', val: () => onoff(S.replay), set: () => { S.replay = !S.replay; } },

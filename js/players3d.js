@@ -546,6 +546,7 @@ class HModel {
     this.stick.position.set(0, 0, 0); this.stick.quaternion.identity();
     const down = p.downT > 0;
     if (this.blob) { const s = (this.goalie ? 4.2 : 3.0) * (this.fsc || 1); this.blob.position.set(p.x, 0.04, -p.y); this.blob.scale.set(down ? s * 1.9 : s, 1, down ? s * 1.3 : s); this.blob.rotation.y = d; }
+    if (p.sit != null) { if (this.blob) this.blob.position.y = (p.lift || 0) + 0.04; return this.poseSit(p, t, O, F, Lv, J); }
     if (this.isRef) return this.poseRef(p, t, O, F, Lv, J);
     if (this.kit === 'polo') this.posePolo(p, t, O, F, Lv, J);
     else if (this.foot) this.poseFoot(down ? { ...p, spdN: 0, windT: 0, stride: 0 } : p, t, O, F, Lv, J);
@@ -861,6 +862,21 @@ class HModel {
     aimBone(bH, bM, wpos(bH).addScaledVector(sdir, 0.5));
     const ta = p.dir + p.hand * cta, toe = new THREE.Vector3(Math.cos(ta), 0, -Math.sin(ta));
     this.placeStick(heel, top, toe, F);
+  }
+  // náhradník na střídačce / hráč na trestné lavici: sit 1 = sedí, 0 = stojí; při gólu svého týmu vstane a mává (cheer); lift = výška podlahy
+  poseSit(p, t, O, F, Lv, J) {
+    const B = this.b, ch = p.cheer || 0, st = clamp(p.sit, 0, 1) * (1 - 0.85 * ch), y0 = p.lift || 0, fs = this.fsc, ph = this.phase || 0;
+    this.root.position.set(O.x, y0 + (-0.15 - 1.35 * st + 0.12 * ch * Math.abs(Math.sin(t * 7 + ph))) * fs, O.z); this.root.updateMatrixWorld(true);
+    rotAxis(B.Hips, Lv, 0.1 + 0.12 * st);
+    const fx = 0.2 + 1.25 * st, fL = J(fx, 0.5, 0), fR = J(fx, -0.5, 0); fL.y += y0; fR.y += y0;
+    this.legs(fL, fR, F.clone().addScaledVector(Lv, 0.2), F.clone().addScaledVector(Lv, -0.2), 0.15, -0.15, F);
+    for (const sd of [1, -1]) {
+      const [A, Fa, Hd] = sd > 0 ? [B.LeftArm, B.LeftForeArm, B.LeftHand] : [B.RightArm, B.RightForeArm, B.RightHand], sh = wpos(A);
+      const rest = sh.clone().addScaledVector(Lv, sd * 0.25).addScaledVector(F, 0.7 + 0.3 * st).add(new THREE.Vector3(0, -1.45, 0));
+      const up = sh.clone().addScaledVector(Lv, sd * (0.6 + 0.25 * Math.sin(t * 9 + ph + sd))).addScaledVector(F, 0.3).add(new THREE.Vector3(0, 1.45 + 0.25 * Math.sin(t * 11 + ph), 0));
+      ik2(A, Fa, Hd, rest.lerp(up, ch), new THREE.Vector3(0, -1, 0).addScaledVector(Lv, sd * 0.8).addScaledVector(F, -0.3), this.L.upper, this.L.fore);
+    }
+    this.stick.visible = false;
   }
   // ---------- vodní pólo: tělo pod hladinou, kraul, šlapání vody, hod ----------
   posePolo(p, t, O, F, Lv, J) {

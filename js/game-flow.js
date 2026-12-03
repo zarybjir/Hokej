@@ -11,7 +11,7 @@ gameMixin(class {
     this.state = 'stop'; this.stateT = 0; this.stopSpot = this.practice ? this.practiceSpot() : spot;
     this.sfx('whistle');
     this.showBanner(reason, '', 1.4);
-    if (!this.fb && !this.practice && !this.shootout && Math.random() < (reason === 'ZAKRYTÝ PUK' ? 0.75 : reason === 'VYLOUČENÍ' ? 0.6 : 0.25)) this.startScrum();
+    // strkanice po odpískání jsou vypnuté (hráči se jen divně drželi); startScrum zůstává pro případné vrácení
   }
   // ---------- strkanice po odpískání: soupeři u puku se chytnou za dresy a přetlačují, pak je rozhodčí rozpustí ----------
   startScrum() {

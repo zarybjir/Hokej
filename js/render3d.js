@@ -1669,6 +1669,7 @@ float wH(vec2 p) {
     [-1, 1].forEach((s, side) => {
       const M = this.benchMat[side], cx = s * 22;
       add(floor, std(0x15171c), cx, 0.35, y0 + 1.2); add(plank, wood, cx, 1.75, y0);
+      const n0 = grp.children.length;
       for (let i = 0; i < 10; i++) {   // náhradník: trup v dresu s rameny, obličej, helma (po načtení výstroje model helmy), hůl mezi koleny
         const x = cx - 13.5 + i * 3, lean = ((i * 37) % 7 - 3) * 0.04;
         add(torsoG, M.j, x, 3.0, y0).rotation.z = lean; add(shoulderG, M.j, x, 3.85, y0).rotation.z = lean;
@@ -1676,6 +1677,7 @@ float wH(vec2 p) {
         this.benchHeads.push(add(headG, M.h, x + lean * -1.6, 4.75, y0 - 0.05));
         add(stickG, stickM, x + 0.3, 2.3, y0 - 0.9).rotation.x = -0.25;
       }
+      (this.benchSubs = this.benchSubs || []).push(...grp.children.slice(n0));   // jednoduché figurky: jen když jsou skutečné modely na střídačce vypnuté
       for (const [j, dx] of [[0, -6], [1, 5]]) {   // trenéři: oblek, menší hlava s vlasy
         add(coachG, suit, cx + dx, 3.2, y0 + 2.6); add(faceG, skin, cx + dx, 5.05, y0 + 2.6).scale.set(1, 1.15, 1);
         add(hairG, std([0x2a1d14, 0x8a8a8a][j], 0.9), cx + dx, 5.15, y0 + 2.65);
@@ -1683,6 +1685,35 @@ float wH(vec2 p) {
     });
     grp.position.y = 1.3;   // střídačka je o schod výš než led: ramena náhradníků jsou vidět nad mantinelem
     grp.visible = false; this.scene.add(grp);
+  },
+  // náhradníci a vyloučení: stejné modely jako ve hře – sedí na střídačce / trestné lavici, při gólu svého týmu vstanou a fandí;
+  // při střídání přeskočí mantinel (plynulý přesun mezi ledem a místem na lavici místo zmizení u dvířek)
+  benchModels(g, t, dt, vis) {
+    const on = this.benchOn = !!(this.sportOn === 'hockey' && g && !g.curl && g.teams && g.teams[0].roster && Settings.data.gxBench !== false);
+    if (this.benchSubs) for (const m of this.benchSubs) m.visible = !on;
+    if (!on) return;
+    const lg = g.goals && g.goals[g.goals.length - 1], st = this.benchSeat || (this.benchSeat = new Map()); this.frameN = (this.frameN || 0) + 1;
+    for (const T of g.teams) {
+      const cx = T.side === 0 ? -22 : 22, sg = T.side === 0 ? -1 : 1, used = new Set(); let nb = 0;
+      for (const p of T.roster) { if (p.onIce || p.inBox) st.delete(p); else if (st.has(p)) used.add(st.get(p)); }
+      for (const p of T.roster) {
+        if (p.onIce && !p.inBox) continue;
+        let seat;
+        if (p.inBox) seat = [sg * (9 + (nb++) * 2.6), -RINK.HW - 3.2, 0.5, Math.PI / 2];
+        else { if (!st.has(p)) { let i = 0; while (used.has(i)) i++; st.set(p, i); used.add(i); } const i = st.get(p); if (i > 10) continue; seat = [cx - 13.5 + i * 2.7, RINK.HW + 3.4, 2.0, -Math.PI / 2]; }
+        const m = this.modelFor(p); if (!m || vis.has(m)) continue;
+        m.seat = seat; m.bk = m.bk == null ? 1 : Math.min(1, m.bk + dt / 0.8);
+        const ch = !p.inBox && g.state === 'goal' && lg && lg.team === T ? 1 : 0; m.chK = (m.chK || 0) + (ch - (m.chK || 0)) * Math.min(1, dt * 5);
+        m.setVisible(true); vis.add(m);
+        // sedící se přepočítává jen občas (šetří výkon), při přesunu a fandění každý snímek
+        if (m.bk < 1 || m.chK > 0.02 || !m.sat || (this.frameN + Math.floor((m.phase || 0) * 10)) % 8 === 0) { this.poseBench(m, p, t); m.sat = m.bk >= 1 && m.chK <= 0.02; }
+      }
+    }
+  },
+  poseBench(m, p, t) {
+    const [sx, sy, lift, dir] = m.seat, k = m.bk, e = k * k * (3 - 2 * k), ip = m.iceP || [sx, sy - Math.sign(sy) * 6, dir];
+    m.pose({ ...p, ref: null, x: lerp(ip[0], sx, e), y: lerp(ip[1], sy, e), dir: ip[2] + angDiff(ip[2], dir) * e, sit: clamp((k - 0.55) / 0.45, 0, 1), lift: lift * e + Math.sin(k * Math.PI) * 2.6,
+      cheer: m.chK || 0, downT: 0, spdN: 0, celebT: 0, scrum: null }, t);
   },
   crowdColors(g) {
     if (!this.benchGrp) this.buildBenches();
@@ -1715,8 +1746,13 @@ float wH(vec2 p) {
     const vis = new Set();
     for (const p of refs ? players.concat(refs) : players) {
       const m = this.modelFor(p.ref || p); if (!m) continue;
-      m.setVisible(true); m.pose(p, t); vis.add(m);
+      m.setVisible(true); vis.add(m);
+      // právě naskočil ze střídačky: přesun z místa na lavici přes mantinel na led
+      if (m.bk == null) m.bk = 0;
+      if (!p.isRef) m.iceP = [p.x, p.y, p.dir];
+      if (m.bk > 0 && m.seat && !p.isRef && this.benchOn) { m.bk = Math.max(0, m.bk - dt / 0.7); this.poseBench(m, p, t); } else { m.bk = 0; m.pose(p, t); }
     }
+    this.benchModels(g, t, dt, vis);
     for (const m of this.modelMap.values()) if (!vis.has(m)) m.setVisible(false);
     this.pkNow = pk;
     if (g !== this.bhGame) { this.bhGame = g; this.bhSeen = g && g.boardHits ? g.boardHits.length : 0; }

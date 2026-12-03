@@ -1,10 +1,11 @@
 {
-  "build": 134,
-  "version": "2.34",
+  "build": 135,
+  "version": "2.35",
   "date": "2026-12-03",
   "notes": [
-    "Běžná jízda podle videa skutečného hráče: dlouhé kroky s napnutou nohou a přenosem váhy",
-    "Ostrá zatáčka podle videa: hluboký podřep, vnější noha vystrčená ven, tělo nakloněné dovnitř oblouku",
-    "Mezi běžnou jízdou, sprintem a zatáčkou jsou plynulé přechody"
+    "Střídačka a trestná lavice se skutečnými hráči: sedí, při gólu vstanou a fandí",
+    "Střídání bez mizení: hráč přeskočí mantinel na střídačku a nový z ní naskočí na led",
+    "Strkanice po odpískání zrušeny",
+    "Fotbal a vodní pólo vyřazeny z nabídky (zůstává hokej a curling)"
   ]
 }
