@@ -1613,6 +1613,8 @@ float wH(vec2 p) {
       for (const [name, c] of Object.entries(m)) this.xclips[name] = { duration: c.dur, tracks: Object.entries(c.bones).map(([bone, a]) => ({ bone, interp: { evaluate: (t) => { const n = a.length / 4 - 1, x = clamp(t * c.fps, 0, n), i = Math.min(n - 1, Math.floor(x)), f = x - i, o = [0, 0, 0, 0]; for (let q = 0; q < 4; q++) o[q] = a[i * 4 + q] + (a[i * 4 + 4 + q] - a[i * 4 + q]) * f; const l = Math.hypot(...o) || 1; return o.map((v) => v / l); } } })) };
       if (this.clips) Object.assign(this.clips, this.xclips);
     }).catch(() => {});
+    // bruslení ze skutečného videa (tools/bake_moves.js skatecap): jeden cyklus celého těla; bez souboru zůstane počítané bruslení
+    fetch('models/skate.json').then((r) => (r.ok ? r.json() : null)).then((m) => { if (m) this.skcap = m; }).catch(() => {});
     // nasnímané dráhy chodidel a rukou pro běh, klus a kop (tools/bake_moves.js); bez nich se běh dopočítá
     // brusle z modelu (tools/gear.py: bota vygenerovaná z obrázku + vlastní držák a nůž); bez souboru zůstane jednoduchá bota
     fetch('models/gear.glb').then((r) => (r.ok ? r.arrayBuffer() : Promise.reject(r.status))).then((buf) => new GLTFLoader().parse(buf, 'models/', (gl) => {

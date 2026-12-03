@@ -65,6 +65,12 @@ test('setrvačnost na ledě: zapnutá zpomalí rozjezd a prodlouží dojezd, vyp
   ok(on.acc < off.acc && on.grip < off.grip && on.glide < off.glide, 'setrvačnost nemění fyziku');
   ok(off.acc === 40 && off.grip === 112, 'vypnutá setrvačnost nemá původní hodnoty'); ok(def.acc === on.acc, 'výchozí stav není se setrvačností');
 });
+test('bruslení z videa: models/skate.json má uzavřený cyklus celého těla', () => {
+  const D = JSON.parse(require('fs').readFileSync(require('path').join(__dirname, '..', 'models', 'skate.json'), 'utf8'));
+  ok(D.n >= 16 && D.pp.length === D.n * 3 && D.bones.pelvis && D.bones.thigh_l && D.bones.calf_r, 'chybí pánev nebo nohy');
+  for (const [b, a] of Object.entries(D.bones)) { ok(a.length === D.n * 4, b + ': špatný počet vzorků'); for (let i = 0; i < a.length; i += 4) between(Math.hypot(a[i], a[i + 1], a[i + 2], a[i + 3]), 0.98, 1.02, b + ' kvaternion'); }
+  for (let i = 0; i < D.n; i++) between(D.pp[i * 3 + 2], -0.6, 0.1, 'výška pánve vůči stoji');
+});
 test('prodloužení 3 na 3: nejvýš 4 hráči v poli', (G) => {
   const ep = G.Game.prototype.endPeriod; G.Game.prototype.endPeriod = function () { if (this.period === 3) this.teams[1].score = this.teams[0].score; return ep.call(this); };
   let max = 0, ot = 0;

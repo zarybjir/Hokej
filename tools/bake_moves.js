@@ -212,3 +212,60 @@ if (process.argv[3] === 'swing') (async () => {
   await b.close();
   fs.writeFileSync(mvf, JSON.stringify(res)); console.log('models/moves.json', fs.statSync(mvf).size, 'B');
 })();
+
+// ---------- bruslení ze skutečného videa (Cartwheel Video to Motion přes Scenario) → models/skate.json ----------
+// Použití: node tools/bake_moves.js <složka s cartwheel-skate.glb> skatecap
+// Jeden cyklus (levý + pravý odraz) celého těla: rotace kostí přenesené na herní kostru (rozdíl od základní pózy) a výchylka pánve.
+if (process.argv[3] === 'skatecap') (async () => {
+  const b = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
+  const p = await b.newPage(); p.on('pageerror', (e) => console.log('ERR', e.message));
+  await p.goto('http://127.0.0.1:47098/index.html?mute=1', { waitUntil: 'domcontentloaded', timeout: 120000 });
+  await p.waitForFunction(() => window.GLTFLoader && window.THREE && typeof G3 !== 'undefined' && G3.base, null, { timeout: 120000 });
+  const KEEP = Object.keys(JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'models', 'falls.json'), 'utf8')).B.bones);
+  const res = await p.evaluate(async ([b64, KEEP]) => {
+    const bin = atob(b64), u = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) u[i] = bin.charCodeAt(i);
+    const gl = await new Promise((ok, no) => new GLTFLoader().parse(u.buffer, '', ok, no)), sc = gl.scene, clip = gl.animations[0];
+    const bo = {}; sc.traverse((o) => { if (o.isBone || o.name) bo[o.name] = bo[o.name] || o; });
+    const T = G3.base.scene, tb = {}; T.updateMatrixWorld(true); T.traverse((o) => { if (o.isBone) tb[o.name] = o; });
+    const wq = (o) => o.getWorldQuaternion(new THREE.Quaternion()), wp = (o) => o.getWorldPosition(new THREE.Vector3());
+    const sb = (n) => bo[n] || bo[n.toLowerCase()];
+    sc.updateMatrixWorld(true);
+    const names = KEEP.filter((n) => tb[n] && sb(n)), Wsr = {}, Wtr = {}; for (const n of names) { Wsr[n] = wq(sb(n)); Wtr[n] = wq(tb[n]); }
+    const yaw = (g) => { const l = wp(g('thigh_l')).sub(wp(g('thigh_r'))); return Math.atan2(-l.z, l.x); };
+    const R = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), yaw((n) => tb[n]) - yaw(sb)), Ri = R.clone().invert();
+    const Mri = tb.root.matrixWorld.clone().invert(), Wroot = wq(tb.root), k = wp(tb.pelvis).y / wp(sb('pelvis')).y;   // měřítko podle výšky pánve
+    const order = []; tb.root.traverse((o) => { if (o.isBone && names.includes(o.name)) order.push(o.name); });
+    const mix = new THREE.AnimationMixer(sc); mix.clipAction(clip).play();
+    const N = Math.floor(clip.duration * 30), fr = [];
+    for (let i = 0; i <= N; i++) {
+      mix.setTime(i / 30); sc.updateMatrixWorld(true); const Wt = {}, q = {};
+      for (const n of order) { const D = wq(sb(n)).multiply(Wsr[n].clone().invert()); Wt[n] = R.clone().multiply(D).multiply(Ri).multiply(Wtr[n]); const pn = tb[n].parent.name, Pw = Wt[pn] || (pn === 'root' ? Wroot : wq(tb[n].parent)); q[n] = Pw.clone().invert().multiply(Wt[n]); }
+      const pw = wp(sb('pelvis')).multiplyScalar(k).applyQuaternion(R), ft = ['foot_l', 'foot_r', 'hand_l', 'hand_r'].map((n) => wp(sb(n)).multiplyScalar(k).applyQuaternion(R).sub(pw));
+      fr.push({ q, pp: pw.clone().applyMatrix4(Mri), ft });
+    }
+    // jeden cyklus: dvojice snímků s nejpodobnějším postojem (0,9–1,9 s), mimo úvodní základní pózu
+    let best = 1e9, a = 0, e = 0; const dist = (i, j) => fr[i].ft.reduce((s, v, c) => s + v.distanceTo(fr[j].ft[c]), 0);
+    for (let i = 12; i < N - 28; i++) for (let j = i + 28; j <= Math.min(N, i + 56); j++) { const d = dist(i, j); if (d < best) { best = d; a = i; e = j; } }
+    // směr jízdy = posun pánve za cyklus (v prostoru kosti root, z nahoru) → natočit na směr „dopředu“ základní pózy
+    const Z = new THREE.Vector3(0, 0, 1), tl = tb.thigh_l.position.clone(), tr = tb.thigh_r.position.clone(), rest = tb.pelvis.position.clone();
+    const hRest = Math.atan2(tl.clone().sub(tr).applyQuaternion(tb.pelvis.quaternion).y, tl.clone().sub(tr).applyQuaternion(tb.pelvis.quaternion).x);
+    const dv = fr[e].pp.clone().sub(fr[a].pp), trav = Math.atan2(dv.y, dv.x), fwdRest = hRest - Math.PI / 2;   // dopředu = 90° vpravo od osy levá–pravá kyčel
+    // natočení: průměrná osa kyčlí za cyklus se srovná s osou kyčlí základní pózy (hráč pak jede rovně dopředu)
+    const lat0 = (f) => { const l = tl.clone().sub(tr).applyQuaternion(f.q.pelvis); return Math.atan2(l.y, l.x); };
+    let sx = 0, sy = 0; for (let i = a; i < e; i++) { sx += Math.cos(lat0(fr[i])); sy += Math.sin(lat0(fr[i])); }
+    const ang = hRest - Math.atan2(sy, sx);
+    const qz = new THREE.Quaternion().setFromAxisAngle(Z, ang), M = 32, out = { n: M, secs: (e - a) / 30, bones: {}, pp: [] };
+    const r4 = (x) => Math.round(x * 1e4) / 1e4, spd = dv.length() / ((e - a) / 30);
+    for (const n of order) out.bones[n] = [];
+    for (let s = 0; s < M; s++) {
+      const x = a + (e - a) * s / M, i0 = Math.floor(x), i1 = Math.min(e, i0 + 1), t = x - i0, cl = s / M > 0.85 ? (s / M - 0.85) / 0.15 : 0;   // konec cyklu se prolne do začátku
+      for (const n of order) { const q = fr[i0].q[n].clone().slerp(fr[i1].q[n], t); if (cl > 0) q.slerp(fr[a].q[n], cl * 0.999); if (n === 'pelvis') q.premultiply(qz); out.bones[n].push(...q.toArray().map(r4)); }
+      const pp = fr[i0].pp.clone().lerp(fr[i1].pp, t).sub(fr[a].pp).addScaledVector(dv, -s / M).applyQuaternion(qz);   // bez posunu vpřed: zůstane kolébání a výška
+      const z = fr[i0].pp.z + (fr[i1].pp.z - fr[i0].pp.z) * t - (fr[e].pp.z - fr[a].pp.z) * s / M; out.pp.push(r4(pp.x), r4(pp.y), r4(z - rest.z));
+    }
+    return { out, info: { a, e, best: r4(best), spd: r4(spd), names: order.length, rest: rest.toArray().map(r4) } };
+  }, [fs.readFileSync(path.join(dir, 'cartwheel-skate.glb')).toString('base64'), KEEP]);
+  await b.close();
+  const f = path.join(__dirname, '..', 'models', 'skate.json'); fs.writeFileSync(f, JSON.stringify(res.out));
+  console.log(JSON.stringify(res.info), 'cyklus', res.out.secs.toFixed(2), 's →', f, fs.statSync(f).size, 'B');
+})();

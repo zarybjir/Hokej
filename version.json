@@ -3,8 +3,9 @@
   "version": "2.32",
   "date": "2026-12-03",
   "notes": [
-    "Sprint se liší od běžné jízdy: hluboký předklon, plné odrazy do napnuté nohy, rychlá kadence a tělo s každým odrazem vyrazí dopředu",
-    "Běžná jízda: dlouhé klouzání s krátkými odrazy, nohy pod tělem",
-    "Opěrná noha zůstává pod tělem, odraz vystřelí dozadu až na konci kroku"
+    "Bruslení podle skutečného hráče: pohyb celého těla převedený z videa – váha se přenáší na opěrnou nohu, odrazová se napne, paže máchají",
+    "Sprint se liší od běžné jízdy: rychlá kadence a hluboký předklon, při běžné jízdě se v napnuté poloze déle klouže",
+    "Ruce před tělem s lokty od těla, při sprintu hokejka v jedné ruce",
+    "Model se od skutečné polohy hráče vychyluje méně (dosah hole sedí s tím, co je vidět)"
   ]
 }
