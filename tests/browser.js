@@ -34,7 +34,7 @@ try { ({ chromium } = require('playwright')); } catch (e) { console.log('Playwri
     const tabs = await p.evaluate(() => __app.settingsCats().length);
     for (let i = 0; i < tabs; i++) { await p.evaluate((k) => { __app.go('settings'); __app.setCat = k; }, i); await p.waitForTimeout(250); }
     await p.evaluate(() => { __app.go('career'); Career.newCareer(4); });
-    for (const v of ['hub', 'table', 'cup', 'roster', 'contracts', 'market', 'stats', 'news', 'office', 'club', 'cplayers', 'cteam']) { await p.evaluate((q) => { Career.role = 0; Career.go(q); }, v); await p.waitForTimeout(250); }
+    for (const v of ['hub', 'table', 'cup', 'roster', 'contracts', 'market', 'stats', 'news', 'office', 'club', 'cplayers', 'cteam', 'cfin']) { await p.evaluate((q) => { Career.role = 0; Career.go(q); }, v); await p.waitForTimeout(250); }
     step('menu a kariéra se vykreslí', errs.length === 0, errs[0] || '');
     // zápas s náhodným ovládáním (zrychleně, mimo vykreslování)
     const res = await p.evaluate(() => {

@@ -82,6 +82,7 @@ Object.assign(Career, {
   afterSummary() {
     const c = this.c, J = this.job();
     if (J.eval && !J.done) return this.go('job');
+    if (this.natDue()) { this.natSetup(); this.pick = 0; return this.go('nat'); }
     if (!c.drafted) { this.draftSetup(); this.go('draft'); } else { this.nextSeason(); this.go('hub'); }
   },
   updJob(ok, back, dt) {
@@ -92,8 +93,9 @@ Object.assign(Career, {
   // ---------- rivalové, série, sehranost (volá advance po každém kole) ----------
   rivalOf(i) { const D = TEAMS.map((t, k) => k).filter((k) => TEAMS[k].div === TEAMS[i].div), n = D.indexOf(i), j = D[n % 2 ? n - 1 : n + 1]; return j != null ? j : D[n - 1]; },
   mgmtRound(um, res) {
-    if (!um || !res) return;
-    const c = this.c, u = c.user, J = this.job(), K = this.club(), ps = c.teams[u].players;
+    const c = this.c, u = c.user, J = this.job(), K = this.club(), ps = c.teams[u].players, day = c.day || 0; c.day = day + 1;
+    if (!um || !res) { J.taskRes = null; return; }
+    this.taskEnd(day, um.h === u ? res.hg : res.ag, um.h === u ? res.ag : res.hg, res); this.tradeOffer();
     // sehranost: roste, když formace hraje ve stejném složení; změna ji srazí podle toho, kolik spoluhráčů zůstalo
     for (let L = 0; L < 3; L++) {
       const m = ps.filter((p) => p.role !== 'G' && p.line === L && !(p.inj > 0) && p.plan !== 0), ids = m.map((p) => p.id), full = Math.max(1, ids.length - 1);
@@ -193,5 +195,164 @@ Object.assign(Career, {
       this.T('NABÍDKA: ' + this.teamName(o.ti).toUpperCase(), x + 160, y - 4, 19, '#ffd21f'); this.T(`síla týmu ${o.pw}, rozpočet ${money(c.budget[o.ti])}, ${TEAMS[o.ti].conf ? 'Západní' : 'Východní'} konference`, x + 160, y + 20, 13, '#8fa6c8');
     });
     this.footer(E.fired ? '↑↓ výběr   A potvrdit' : '↑↓ výběr   A potvrdit   B zpět na souhrn');
+  },
+});
+
+// ---------- úkoly na zápas, uzávěrka přestupů (výměny za výběr v draftu), reprezentační turnaj ----------
+const TASKS = { win: 'vyhraj zápas', w2: 'vyhraj aspoň o dva góly', ga1: 'dostaň nejvýš jeden gól', gf4: 'dej aspoň čtyři góly', reg: 'neprohraj v základní hrací době' };
+const NATIONS = { CZE: ['Česko', '#d7141a', '#ffffff', '#11457e'], SVK: ['Slovensko', '#0b4ea2', '#ffffff', '#ee1c25'], CAN: ['Kanada', '#d80621', '#ffffff', '#111111'], USA: ['USA', '#0a3161', '#ffffff', '#b31942'],
+  SWE: ['Švédsko', '#fecc02', '#006aa7', '#006aa7'], FIN: ['Finsko', '#f4f4f4', '#003580', '#003580'], RUS: ['Rusko', '#d52b1e', '#ffffff', '#0039a6'] };
+Object.assign(Career, {
+  poWins() { return clamp(Settings.data.poWins || 2, 2, 4); },   // na kolik vítězství se hraje série play-off
+  // úkol vedení na příští zápas (derby vždy, jinak občas); odměna důvěra nebo peníze
+  task() {
+    const c = this.c, J = this.job(), m = this.userMatch(); if (!m) return null;
+    if (!J.task || J.task.day !== (c.day || 0)) {
+      const derby = this.rivalOf(c.user) === (m.h === c.user ? m.a : m.h);
+      J.task = { day: c.day || 0, k: derby ? 'win' : Math.random() < 0.4 ? pick(Object.keys(TASKS)) : null, cash: Math.random() < 0.5 };
+    }
+    return J.task.k ? J.task : null;
+  },
+  taskText(T) { return `ÚKOL VEDENÍ: ${TASKS[T.k]} (odměna ${T.cash ? kc(0.3) : 'důvěra +3'})`; },
+  taskEnd(day, my, op, res) {
+    const c = this.c, J = this.job(), T = J.task; J.taskRes = null;
+    if (!T || !T.k || T.day !== day) return;
+    const ok = { win: my > op, w2: my - op >= 2, ga1: op <= 1, gf4: my >= 4, reg: my > op || !!(res.ot || res.so) }[T.k];
+    if (ok) { if (T.cash) c.budget[c.user] = r1(c.budget[c.user] + 0.3); else J.trust = clamp(J.trust + 3, 0, 100); } else J.trust = clamp(J.trust - 1, 0, 100);
+    J.taskRes = { ok, txt: `Úkol vedení (${TASKS[T.k]}) ${ok ? 'splněn: ' + (T.cash ? '+' + kc(0.3) : 'důvěra +3') : 'nesplněn: důvěra −1'}` };
+  },
+  // ---------- uzávěrka přestupů ----------
+  pickOwner(ti) { const k = this.c.pk; return k && k[ti] != null ? k[ti] : ti; },   // komu patří výběr týmu ti v příštím draftu
+  // před uzávěrkou (17.–22. kolo) se občas ozve jiný klub: silný chce tvého zkušeného hráče za svůj výběr v draftu a peníze, slabý nabízí oporu za tvůj výběr
+  tradeOffer() {
+    const c = this.c, u = c.user, ev = this.event();
+    if (c.trade || c.phase !== 'season' || ev.k !== 'L' || ev.r < 16 || ev.r >= TRANSFER_LAST_ROUND || Math.random() > 0.45) return;
+    const st = this.standings().filter((i) => i !== u), val = (p) => r1(0.3 + Math.max(0, plOvr(p) - 68) * 0.12);
+    if (Math.random() < 0.5) {
+      const ti = pick(st.slice(0, 6)), mine = c.teams[u].players.filter((p) => p.role !== 'G' && p.age >= 27 && p.line <= 1).sort((a, b) => plOvr(b) - plOvr(a)).slice(0, 5);
+      if (!mine.length || this.pickOwner(ti) !== ti) return;
+      const p = pick(mine); c.trade = { k: 'sell', ti, id: p.id, cash: val(p) };
+    } else {
+      const ti = pick(st.slice(-5)), p = c.teams[ti].players.filter((q) => q.role !== 'G' && q.age >= 26).sort((a, b) => plOvr(b) - plOvr(a))[0];
+      if (!p || this.pickOwner(u) !== u) return;
+      c.trade = { k: 'buy', ti, id: p.id, cash: r1(val(p) * 0.5) };
+    }
+  },
+  tradePlayer() { const T = this.c.trade; return T && this.byId(T.k === 'sell' ? this.c.user : T.ti, T.id); },
+  tradeAccept() {
+    const c = this.c, u = c.user, T = c.trade, p = this.tradePlayer(); if (!p) { c.trade = null; return 'Nabídka už neplatí.'; }
+    const from = T.k === 'sell' ? u : T.ti, to = T.k === 'sell' ? T.ti : u;
+    if (T.k === 'buy') { if (T.cash > c.budget[u]) return 'Na tuhle výměnu nemáš peníze.'; this.ensureContract(p); if (this.payroll(u) + p.sal > SAL_CAP) return `Výměna by překročila platový strop ${money(SAL_CAP)}.`; }
+    c.teams[from].players.splice(c.teams[from].players.indexOf(p), 1); p.line = 9; delete p.cw; p.chem = 0; c.teams[to].players.push(p);
+    c.pk = c.pk || {}; if (T.k === 'sell') c.pk[T.ti] = u; else c.pk[u] = T.ti;
+    c.budget[u] = r1(c.budget[u] + (T.k === 'sell' ? T.cash : -T.cash));
+    if (c.teams[from].cap === p.id) c.teams[from].cap = null;
+    this.fillRoster(from); this.fixNumbers(to); if (T.k === 'sell') this.sortLines(to); else { this.sortLines(from); this.normLines(u); }
+    this.migrate(); this.club();
+    this.news(T.k === 'sell' ? `Výměna: ${p.first} ${p.name} odchází do ${this.teamName(T.ti)} za jejich výběr v draftu a ${money(T.cash)}.` : `Výměna: přichází ${p.first} ${p.name} z ${this.teamName(T.ti)} za náš výběr v draftu a ${money(T.cash)}.`);
+    c.trade = null; this.save(); return '';
+  },
+  updTrade(ok, back, dt) {
+    const c = this.c, next = () => this.go(this.club().ev != null ? 'cevent' : 'hub'); if (!c.trade) return next();
+    this.navN(2, dt);
+    if (ok) { if (this.sel === 0) { const err = this.tradeAccept(); next(); this.flash(err || 'Výměna je hotová.'); } else { c.trade = null; this.save(); next(); } }
+  },
+  drawTrade() {
+    const c = this.c, T = c.trade, p = this.tradePlayer(), x = R.W / 2 - 420; if (!T || !p) return;
+    const sell = T.k === 'sell', im = this.cimg('sponsor');
+    R.chromeText('UZÁVĚRKA PŘESTUPŮ', R.W / 2, 60, 34);
+    R.panel(x, 110, 840, 600, 0.93);
+    if (im) this.cdraw(im, x + 20, 126, 800, 220);
+    this.T(`NABÍDKA: ${this.teamName(T.ti).toUpperCase()}`, R.W / 2, 384, 24, ACC, 'center', '800');
+    this.T(sell ? `Chtějí tvého hráče. Dají svůj výběr v draftu a ${money(T.cash)}.` : `Nabízejí svou oporu za tvůj výběr v příštím draftu a ${money(T.cash)}.`, R.W / 2, 422, 17, '#cfd8ea', 'center');
+    this.T(`${p.first} ${p.name}  •  ${ROLE_NAMES[p.role]}, ${p.age} let  •  celkem ${plOvr(p)}, potenciál ${potName(p.pot || 0)}  •  plat ${money(p.sal || 0)}`, R.W / 2, 466, 17, '#fff', 'center');
+    const rk = this.standings().indexOf(T.ti) + 1; this.T(`${this.teamName(T.ti)}: ${rk}. místo v tabulce${sell ? ' (výběr silného týmu přijde na řadu pozdě)' : ''}`, R.W / 2, 498, 14, '#8fa6c8', 'center');
+    ['PŘIJMOUT VÝMĚNU', 'ODMÍTNOUT'].forEach((t, i) => { const yy = 560 + i * 56; if (i === this.sel) this.hl(x + 40, yy - 20, 760, 44); this.T(t, R.W / 2, yy, 18, '#fff', 'center'); });
+    this.footer('↑↓ výběr   A rozhodnout');
+  },
+  // ---------- reprezentační turnaj (v létě po každé druhé sezóně) ----------
+  natDef(k) { const N = NATIONS[k]; return { city: N[0], name: 'reprezentace', abbr: k, c1: N[1], c2: N[2], c3: N[3], pants: N[3], sym: 'star', conf: 0, div: '', off: 85, def: 85, gk: 85, spd: 85, nat: k }; },
+  // sestava země: nejlepší zdraví hráči ligy podle národnosti, díry doplní mladíci
+  natRoster(k) {
+    const all = this.c.teams.flatMap((t) => t.players).filter((p) => natOf(p) === k && !(p.inj > 0)), used = new Set(), ni = Object.keys(NATIONS).indexOf(k), lines = [[], [], []];
+    const num = (n) => { while (used.has(n)) n = 2 + ((n + 7) % 96); used.add(n); return n; };
+    const fill = (role, n) => { const out = all.filter((p) => p.role === role).sort((a, b) => plOvr(b) - plOvr(a)).slice(0, n).map((p) => ({ ...p, num: num(p.num), cap: false, nat: k })); for (let j = 0; out.length < n; j++) out.push(this.junior(40 + ni, role, j, used)); return out; };
+    for (const role of ROLES) fill(role, 3).forEach((p, i) => lines[i].push({ ...p, line: i }));
+    return { lines, goalies: fill('G', 2).map((p, i) => ({ ...p, line: i })) };
+  },
+  natPower(k) { const R0 = this.natRoster(k), sk = R0.lines.flat(); return sk.reduce((a, p) => a + plOvr(p) * (LINE_W[p.line] || 0.5), 0) / sk.reduce((a, p) => a + (LINE_W[p.line] || 0.5), 0) * 0.75 + plOvr(R0.goalies[0]) * 0.25; },
+  natDue() { const c = this.c; return c.season % 2 === 0 && c.natSeason !== c.season; },
+  natSetup() { const c = this.c, pw = {}; for (const k in NATIONS) pw[k] = r1(this.natPower(k)); c.nat = { my: null, pw, teams: Object.keys(NATIONS).sort((a, b) => pw[b] - pw[a]), round: 0, rounds: null, champ: null }; c.natSeason = c.season; },
+  // pavouk: nejsilnější cizí země má ve čtvrtfinále volný los, ostatní hrají silný se slabým
+  natStart(my) {
+    const N = this.c.nat; N.my = my;
+    const bye = N.teams.find((k) => k !== my), r = N.teams.filter((k) => k !== bye), M = (a, b) => ({ a, b, w: null, s: '' });
+    N.rounds = [[{ a: bye, b: null, w: bye, s: 'volný los' }, M(r[2], r[3]), M(r[0], r[5]), M(r[1], r[4])]]; N.round = 0; this.save();
+  },
+  natMatch() { const N = this.c.nat; return N && N.rounds && !N.champ ? N.rounds[N.round].find((m) => !m.w && (m.a === N.my || m.b === N.my)) || null : null; },
+  natSim(m) { const N = this.c.nat, d = (N.pw[m.a] - N.pw[m.b]) * 0.09; let a = poisson(clamp(2.9 + d, 1, 5.5)), b = poisson(clamp(2.9 - d, 1, 5.5)), suf = ''; if (a === b) { suf = ' PP'; if (Math.random() < clamp(0.5 + d * 0.2, 0.2, 0.8)) a++; else b++; } return { a, b, suf }; },
+  // dohraje kolo (tvůj zápas výsledkem res, ostatní simulací) a postaví další; po finále rozdá odměny
+  natAdvance(res) {
+    const c = this.c, N = c.nat, rd = N.rounds[N.round], mine = this.natMatch();
+    for (const m of rd) { if (m.w) continue; const r = m === mine && res ? res : this.natSim(m); m.w = r.a > r.b ? m.a : m.b; m.s = `${r.a}:${r.b}${r.suf || ''}`; }
+    if (N.round < 2) { N.rounds.push([0, 1].slice(0, rd.length / 2).map((i) => ({ a: rd[i * 2].w, b: rd[i * 2 + 1].w, w: null, s: '' }))); N.round++; }
+    else {
+      N.champ = rd[0].w; const J = this.job(), won = N.champ === N.my;
+      if (won) { J.rep = clamp(J.rep + 6, 0, 100); for (const p of c.teams[c.user].players) if (natOf(p) === N.my) p.mor = clamp((p.mor == null ? 60 : p.mor) + 8, 0, 100); }
+      this.news(`Reprezentační turnaj vyhrálo ${NATIONS[N.champ][0]}${won ? ' pod tvým vedením! Pověst +6.' : '.'}`);
+      const H = c.history[c.history.length - 1]; if (H) H.nat = N.champ;
+    }
+    this.save();
+  },
+  natFinish() { const N = this.c.nat; if (!N.rounds) this.natStart(null); let g = 0; while (!N.champ && g++ < 5) this.natAdvance(null); },
+  natPlay() {
+    const N = this.c.nat, m = this.natMatch(); if (!m) return;
+    let devs = Input.activeDevices(); if (!devs.length) devs = [Input.merged];
+    const side = m.a === N.my ? 0 : 1, humans = devs.slice(0, 4).map((d, i) => ({ dev: d, team: side, assist: App.assistFor(d, i) }));
+    Sfx.init(); Sfx.resume();
+    App.game = new Game({ home: 0, away: 1, humans, ...App.ruleCfg(), shootout: true, defs: [this.natDef(m.a), this.natDef(m.b)], rosters: [this.natRoster(m.a), this.natRoster(m.b)], career: true });
+    App.careerMatch = { nat: true }; App.screen = 'game'; App.sel = 0;
+  },
+  natPlayed(g) {
+    let a = g.teams[0].score, b = g.teams[1].score, suf = g.soWinner ? ' SN' : g.period > 3 ? ' PP' : '';
+    if (a === b) { suf = ' SN'; if (Math.random() < 0.5) a++; else b++; }
+    this.natAdvance({ a, b, suf }); App.careerMatch = null; this.go('nat');
+  },
+  natItems() { const N = this.c.nat; return !N.rounds ? ['pick', 'skip'] : N.champ ? ['done'] : this.natMatch() ? ['play', 'sim'] : ['rest']; },
+  updNat(ok, back, dt) {
+    const c = this.c, N = c.nat, it = this.natItems(); this.navN(it.length, dt);
+    if (!N.rounds) { const d = App.lr(dt), L = N.teams; if (d) { this.pick = ((this.pick || 0) + d + L.length) % L.length; Sfx.stick(0.4); } }
+    if (!ok) return; const k = it[this.sel];
+    if (k === 'pick') { this.natStart(N.teams[(this.pick || 0) % N.teams.length]); this.sel = 0; }
+    else if (k === 'skip' || k === 'rest') { this.natFinish(); this.sel = 0; }
+    else if (k === 'play') this.natPlay();
+    else if (k === 'sim') { this.natAdvance(null); this.sel = 0; }
+    else if (k === 'done') this.afterSummary();
+  },
+  drawNat() {
+    const c = this.c, N = c.nat, ctx = R.ctx, it = this.natItems(), x0 = R.W / 2 - 560; if (!N) return;
+    R.chromeText('REPREZENTAČNÍ TURNAJ', R.W / 2, 50, 40);
+    R.panel(x0, 96, 1120, 560, 0.92);
+    const flag = (k, x, y, w) => { drawFlag(ctx, k, x, y, w, w * 0.64); ctx.strokeStyle = 'rgba(255,255,255,0.35)'; ctx.strokeRect(x, y, w, w * 0.64); };
+    if (!N.rounds) {
+      const k = N.teams[(this.pick || 0) % N.teams.length], mine = c.teams[c.user].players.filter((p) => natOf(p) === k).length;
+      this.T('Po sezóně se hraje turnaj sedmi zemí. Vyber si, koho povedeš: hraje se čtvrtfinále, semifinále a finále.', R.W / 2, 130, 15, '#cfd8ea', 'center');
+      N.teams.forEach((q, i) => { const x = x0 + 70 + i * 145, on = q === k; if (on) this.hl(x - 14, 176, 128, 150); flag(q, x + 10, 196, 80); this.T(NATIONS[q][0], x + 50, 274, 16, on ? ACC : '#fff', 'center'); this.T('síla ' + Math.round(N.pw[q]), x + 50, 300, 13, '#8fa6c8', 'center'); });
+      this.T(`${NATIONS[k][0]}: ${mine} ${mine === 1 ? 'hráč' : mine >= 2 && mine <= 4 ? 'hráči' : 'hráčů'} z tvého klubu. Za titul roste tvoje pověst a morálka těchto hráčů.`, R.W / 2, 370, 15, '#cfd8ea', 'center');
+      const R0 = this.natCache && this.natCache.k === k ? this.natCache.r : (this.natCache = { k, r: this.natRoster(k) }).r;
+      this.T('1. formace: ' + R0.lines[0].map((p) => p.name + ' ' + plOvr(p)).join(',  ') + '   •   brankář ' + R0.goalies[0].name + ' ' + plOvr(R0.goalies[0]), R.W / 2, 410, 14, '#fff', 'center');
+    } else {
+      const xs = [x0 + 40, x0 + 410, x0 + 780];
+      N.rounds.forEach((rd, r) => { this.T(ROUND_NAMES[r], xs[r] + 150, 124, 14, '#8fa6c8', 'center'); rd.forEach((m, i) => {
+        const gap = 480 / rd.length, y = 150 + gap * i + gap / 2 - 40;
+        R.panel(xs[r], y, 300, 80, 0.75);
+        [m.a, m.b].forEach((k, j) => { const yy = y + 24 + j * 32; if (!k) { this.T('volný los', xs[r] + 16, yy, 14, '#8fa6c8'); return; } flag(k, xs[r] + 14, yy - 10, 30); this.T(NATIONS[k][0], xs[r] + 56, yy, 16, k === N.my ? ACC : m.w && m.w !== k ? '#8a93a6' : '#fff'); });
+        if (m.b) this.T(m.s, xs[r] + 286, y + 40, 16, '#ffd21f', 'right');
+      }); });
+      if (N.champ) this.T(`VÍTĚZ: ${NATIONS[N.champ][0].toUpperCase()}${N.champ === N.my ? '  –  GRATULUJEME!' : ''}`, R.W / 2, 636, 22, ACC, 'center', '800');
+    }
+    const lab = { pick: 'VÉST TUHLE ZEMI', skip: 'PŘESKOČIT TURNAJ (NASIMULOVAT)', play: 'HRÁT ZÁPAS', sim: 'SIMULOVAT ZÁPAS', rest: 'DOHRÁT TURNAJ BEZ NÁS', done: 'POKRAČOVAT' };
+    it.forEach((k, i) => { const y = 690 + i * 40; if (i === this.sel) this.hl(R.W / 2 - 280, y - 18, 560, 36); this.T(lab[k], R.W / 2, y, 18, i === this.sel ? ACC : '#fff', 'center', '800'); });
+    this.footer(!N.rounds ? '◄► země   ↑↓ výběr   A potvrdit' : '↑↓ výběr   A potvrdit');
   },
 });

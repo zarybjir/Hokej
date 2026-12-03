@@ -262,7 +262,7 @@ const Career = {
       const s = c.po.rounds[c.po.round][m.ref];
       if (W === s.a) s.wa++; else s.wb++;
       s.games.push(`${res.hg}:${res.ag}${suf}`);
-      if (s.wa === 2 || s.wb === 2) { s.done = true; s.w = s.wa === 2 ? s.a : s.b; }
+      const pw = this.poWins(); if (s.wa >= pw || s.wb >= pw) { s.done = true; s.w = s.wa >= pw ? s.a : s.b; }
     }
     if ((m.h === c.user || m.a === c.user)) {
       const my = m.h === c.user ? res.hg : res.ag, op = m.h === c.user ? res.ag : res.hg, o = m.h === c.user ? m.a : m.h;
@@ -415,7 +415,7 @@ const Career = {
       pool.push(p);
     }
     // pořadí: tým s nejméně body vybírá první (týmy mimo ligu náhodně mezi nimi)
-    const T = c.table, order = [...Array(TEAMS.length).keys()].sort((a, b) => (T[a].gp ? T[a].pts / T[a].gp : 1 + Math.random()) - (T[b].gp ? T[b].pts / T[b].gp : 1 + Math.random()));
+    const T = c.table, order = [...Array(TEAMS.length).keys()].sort((a, b) => (T[a].gp ? T[a].pts / T[a].gp : 1 + Math.random()) - (T[b].gp ? T[b].pts / T[b].gp : 1 + Math.random())).map((ti) => this.pickOwner(ti));   // výběr může po výměně patřit jinému klubu
     c.draft = { pool, order, pos: 0, picks: [] };
     this.draftRun();
   },
@@ -441,10 +441,11 @@ const Career = {
     if (ti === c.user) this.news(`DRAFT: s ${D.pos}. volbou vybíráme ${p.first} ${p.name} (${ROLE_NAMES[p.role]}, ${p.age} let, potenciál ${potName(p.pot)}).`);
     this.fixNumbers(ti); this.normLines(ti);
   },
+  // tvůj výběr (nebo null = nevybírat); vrací false, když máš po výměně ještě další výběr
   draftFinish(p) {
     const c = this.c, D = c.draft;
-    if (D) { if (p) this.draftTake(c.user, p); else D.pos++; this.draftRunRest(); }
-    c.draft = null; c.drafted = true; this.save();
+    if (D) { if (D.pos < D.order.length) { if (p) this.draftTake(c.user, p); else D.pos++; } this.draftRun(); if (D.pos < D.order.length && D.pool.length) { this.save(); return false; } }
+    c.draft = null; c.drafted = true; c.pk = null; this.save(); return true;
   },
   draftRunRest() { const c = this.c, D = c.draft; while (D.pos < D.order.length && D.pool.length) { const ti = D.order[D.pos]; if (ti === c.user) { D.pos++; continue; } this.draftTake(ti, D.pool.reduce((a, b) => (this.draftVal(b) > this.draftVal(a) ? b : a))); } },
   // ---------- smlouvy ----------
@@ -517,6 +518,7 @@ const Career = {
     App.careerMatch = m; App.screen = 'game'; App.sel = 0;
   },
   finishPlayed(g) {
+    if (App.careerMatch.nat) return this.natPlayed(g);
     const c = this.c, m = App.careerMatch;
     const res = { hg: g.teams[0].score, ag: g.teams[1].score, ot: g.period > 3 && !g.soWinner, so: !!g.soWinner, inj: [] };
     for (const q of g.injuries || []) if (q.player.id != null) res.inj.push({ ti: q.team === g.teams[0] ? m.h : m.a, id: q.player.id, name: q.name, games: q.games });
@@ -543,7 +545,7 @@ const Career = {
   simToEnd() {
     let guard = 0;
     while (this.c.phase !== 'offseason' && guard++ < 200) this.advance(null);
-    this.club().ev = null;
+    this.club().ev = null; this.c.trade = null;
     this.view = 'summary'; this.sel = 0;
   },
 };
@@ -610,18 +612,21 @@ Object.assign(Career, {
         break;
       }
       case 'confirmSim': if (ok) this.simToEnd(); if (back) this.go('hub'); break;
-      case 'result': if (ok || back) this.go(this.c.phase === 'offseason' ? 'summary' : this.club().ev != null ? 'cevent' : 'hub'); break;
+      case 'result': if (ok || back) this.go(this.c.phase === 'offseason' ? 'summary' : this.c.trade ? 'trade' : this.club().ev != null ? 'cevent' : 'hub'); break;
       case 'club': case 'cplayers': case 'cteam': case 'cfac': case 'cfin': this.updClub(ok, back, dt); break;
       case 'cevent': this.updCEvent(ok, back, dt); break;
       case 'job': this.updJob(ok, back, dt); break;
+      case 'trade': this.updTrade(ok, back, dt); break;
+      case 'nat': this.updNat(ok, back, dt); break;
       case 'summary':
         if (ok) this.afterSummary();
         if (back) this.go('hub'); break;
       case 'draft': {
         const pool = this.draftList();
         this.navN(Math.max(1, pool.length), dt);
-        const first = c.draft && c.draft.first, done = (p) => { this.draftFinish(p); if (first) { c.drafted = false; this.save(); } else this.nextSeason(); this.go('hub'); };   // vstupní draft sezónu neposouvá
-        if (ok && pool[this.sel]) { done(pool[this.sel]); this.flash(first ? 'Draft hotový, sezóna začíná!' : 'Draft hotový, začíná nová sezóna!'); }
+        const first = c.draft && c.draft.first, done = (p) => { if (!this.draftFinish(p)) { this.sel = 0; this.flash('Díky výměně máš ještě další výběr.'); return false; } if (first) { c.drafted = false; this.save(); } else this.nextSeason(); this.go('hub'); return true; };   // vstupní draft sezónu neposouvá
+        const myPick = c.draft && c.draft.pos < c.draft.order.length;   // po výměně výběru nemusíš být na řadě vůbec
+        if (ok && (pool[this.sel] || !myPick)) { if (done(myPick ? pool[this.sel] : null)) this.flash(first ? 'Draft hotový, sezóna začíná!' : 'Draft hotový, začíná nová sezóna!'); }
         else if (M.pressed('x') && pool[this.sel]) { const err = this.scout(pool[this.sel]); if (err) this.flash(err); else Sfx.stick(0.7); }
         else if (M.pressed('y')) done(null);
         else if (back && !first) this.go('summary');
@@ -703,7 +708,7 @@ Object.assign(Career, {
     else if (v === 'confirmSim') this.drawConfirm('SIMULOVAT SEZÓNU', 'Všechny zbývající zápasy včetně tvých se nasimulují.');
     else if (v === 'pick') this.drawPick();
     else this[{ hub: 'drawHub', table: 'drawTable', cup: 'drawCup', po: 'drawPo', roster: 'drawRosterC', market: 'drawMarket', swap: 'drawSwap',
-      stats: 'drawStats', news: 'drawNews', club: 'drawClub', cplayers: 'drawClub', cteam: 'drawClub', cfac: 'drawClub', cfin: 'drawClub', cevent: 'drawCEvent', office: 'drawOffice', job: 'drawJob', result: 'drawResult', summary: 'drawSummary', draft: 'drawDraft', contracts: 'drawContracts' }[v]]();
+      stats: 'drawStats', news: 'drawNews', club: 'drawClub', cplayers: 'drawClub', cteam: 'drawClub', cfac: 'drawClub', cfin: 'drawClub', cevent: 'drawCEvent', office: 'drawOffice', job: 'drawJob', trade: 'drawTrade', nat: 'drawNat', result: 'drawResult', summary: 'drawSummary', draft: 'drawDraft', contracts: 'drawContracts' }[v]]();
     if (this.msgT > 0 && this.msg) { const w = Math.max(420, R.ctx.measureText(this.msg).width + 60); R.panel(R.W / 2 - w / 2, 700, w, 44, 0.95); this.T(this.msg, R.W / 2, 722, 16, ACC, 'center'); }
   },
   drawStart() {
@@ -744,7 +749,7 @@ Object.assign(Career, {
       this.T(this.teamName(m.h), x0 + 150, 340, 16, '#fff', 'center'); this.T(this.teamName(m.a), x0 + 450, 340, 16, '#fff', 'center');
       const derby = this.rivalOf(u) === (m.h === u ? m.a : m.h);
       this.T((m.h === u ? 'DOMA' : 'VENKU') + (derby ? '   •   DERBY S RIVALEM' : ''), x0 + 300, 372, 16, derby ? '#ffd21f' : '#8fa6c8', 'center');
-      if (m.comp === 'P') { const s = c.po.rounds[c.po.round][m.ref]; this.T(`Série ${TEAMS[s.a].abbr} ${s.wa}:${s.wb} ${TEAMS[s.b].abbr}  (hraje se na 2 vítězství)`, x0 + 300, 404, 15, '#cfd8ea', 'center'); }
+      if (m.comp === 'P') { const s = c.po.rounds[c.po.round][m.ref]; this.T(`Série ${TEAMS[s.a].abbr} ${s.wa}:${s.wb} ${TEAMS[s.b].abbr}  (hraje se na ${this.poWins()} vítězství)`, x0 + 300, 404, 15, '#cfd8ea', 'center'); }
       else { const o = m.h === u ? m.a : m.h, k = this.standings().indexOf(o); this.T(k >= 0 ? `Soupeř: ${k + 1}. místo, ${c.table[o].pts} b.` : `Soupeř z ${TEAMS[o].conf ? 'Západní' : 'Východní'} konference`, x0 + 300, 400, 15, '#cfd8ea', 'center'); }
       const inj = this.injured(u);
       if (inj.length) this.T('Zranění: ' + inj.map((p) => `${p.first} ${p.name} (${p.inj})`).join(', '), x0 + 300, 422, 13, '#ff9a7a', 'center');
@@ -763,6 +768,7 @@ Object.assign(Career, {
       this.T(`${r.hg}:${r.ag}${r.suf}`, x0 + 330, y, 16, col);
       this.T(my > op ? 'VÝHRA' : 'PROHRA', x0 + 440, y, 13, col);
     });
+    const tk = this.task(); if (tk) this.T(this.taskText(tk), x0 + 300, 742, 14, '#ffd21f', 'center');
     // menu
     const it = this.hubItems();
     R.panel(x1, 104, 590, 656, 0.85);
@@ -845,7 +851,7 @@ Object.assign(Career, {
       }
     }
     if (c.po.champion != null) this.T(`MISTR LIGY: ${this.teamName(c.po.champion)}`, R.W / 2, 740, 20, ACC, 'center', '800');
-    else this.T('Série na 2 vítězství. Vyšší nasazený hraje doma 1. a 3. zápas.', R.W / 2, 740, 13, '#cfd8ea', 'center');
+    else this.T(`Série na ${this.poWins()} ${this.poWins() < 5 ? 'vítězství' : 'vítězství'} (změníš v Nastavení → Hra). Vyšší nasazený začíná doma.`, R.W / 2, 740, 13, '#cfd8ea', 'center');
     this.footer('A / B zpět');
   },
   playerRow(p, y, x0, cols, me, extra) {
@@ -981,13 +987,14 @@ Object.assign(Career, {
     if (c.phase === 'playoffs' && c.po) this.T(`Play-off: ${ROUND_NAMES[c.po.round]}`, R.W / 2, 592, 16, '#cfd8ea', 'center');
     if (c.phase === 'offseason') this.T('Sezóna skončila!', R.W / 2, 600, 22, ACC, 'center', '800');
     (ld && ld.inj || []).forEach((q, i) => this.T(`ZRANĚNÍ: #${q.num} ${q.name} – ${q.injName}, mimo ${q.games} ${gamesWord(q.games)}`, R.W / 2, 640 + i * 28, 16, '#ff9a7a', 'center'));
+    const tr = this.job().taskRes; if (tr && mine) this.T(tr.txt, R.W / 2, 300, 14, tr.ok ? '#7dff8a' : '#ff9a7a', 'center');
     this.footer('A pokračovat');
   },
   drawDraft() {
     const c = this.c, D = c.draft, x0 = R.W / 2 - 600;
     R.chromeText('DRAFT ' + this.seasonStr(), R.W / 2, 36, 38);
     if (!D) return;
-    this.T(`Vybíráš ${D.pos + 1}. volbou (slabší tým vybírá dřív). Vybraný hráč jde na farmu, do sestavy ho dostaneš prohozením na soupisce.`, R.W / 2, 72, 14, '#8fa6c8', 'center');
+    this.T(D.pos >= D.order.length ? 'Letos nevybíráš: svůj výběr jsi vyměnil. Stiskni A.' : `Vybíráš ${D.pos + 1}. volbou (slabší tým vybírá dřív). Vybraný hráč jde na farmu, do sestavy ho dostaneš prohozením na soupisce.`, R.W / 2, 72, 14, '#8fa6c8', 'center');
     R.panel(x0, 88, 820, 672, 0.9);
     const cols = [40, 85, 120, 360, 430, 505, 580, 655, 730];
     ['POZ', '#', 'JMÉNO', 'VĚK', 'SÍL/REF', 'RYC', 'PŘE', 'STA', 'CELK'].forEach((h, k) => this.T(h, x0 + cols[k], 106, 12, '#8fa6c8', k === 2 ? 'left' : 'center'));

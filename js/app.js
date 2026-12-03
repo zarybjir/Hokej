@@ -209,7 +209,7 @@ const App = {
             else {
               this.game = null; this.newDemo(); try { speechSynthesis.cancel(); } catch (e) {}
 
-              if (this.careerMatch) { this.careerMatch = null; this.screen = 'career'; Career.go('hub'); } else this.go('title');
+              if (this.careerMatch) { const nat = this.careerMatch.nat; this.careerMatch = null; this.screen = 'career'; Career.go(nat ? 'nat' : 'hub'); } else this.go('title');
             }
           }
           break;
@@ -270,7 +270,7 @@ const App = {
   // pravidla a volby zápasu z Nastavení (exhibice i kariéra)
   ruleCfg() {
     const S = Settings.data;
-    return { periodLen: S.periodLen * 60, diff: clamp(S.diff, 0, DIFF.length - 1), autoChange: S.autoChange !== false, penalties: S.penalties !== false,
+    return { gkManual: !!S.gkManual, periodLen: S.periodLen * 60, diff: clamp(S.diff, 0, DIFF.length - 1), autoChange: S.autoChange !== false, penalties: S.penalties !== false,
       injuries: S.injuries !== false, zamboni: S.zamboni || 'auto', offside: S.offside !== false, icing: S.icing !== false, icingMode: S.icingMode || 'touch',
       tempo: S.tempo == null ? 1 : S.tempo, inertia: S.inertia !== false, arcade: !!S.arcade, weather: /^rain/.test(S.weather) ? 'rain' : S.weather === 'random' ? 'random' : 'off', moles: /moles$/.test(S.weather || ''), ot: S.ot || '3v3', shootout: S.shootout !== false, cpuAggr: S.cpuAggr == null ? 1 : S.cpuAggr, tactics: [S.tactics, S.tactics] };
   },
@@ -616,6 +616,9 @@ const App = {
         { label: 'STŘÍDÁNÍ FORMACÍ', val: () => (S.autoChange !== false ? 'AUTOMATICKY' : 'RUČNĚ (LB)'), set: () => { S.autoChange = S.autoChange === false; } },
         { label: 'AGRESIVITA SOUPEŘE', val: () => '◄ ' + ['NÍZKÁ', 'NORMÁLNÍ', 'VYSOKÁ'][S.cpuAggr == null ? 1 : S.cpuAggr] + ' ►', set: (d) => { S.cpuAggr = ((S.cpuAggr == null ? 1 : S.cpuAggr) + (d || 1) + 3) % 3; },
           hint: 'Jak často počítač napadá, šťouchá holí a hraje bodyčeky (a tím i fauluje).' },
+        { label: 'BRANKÁŘ', val: () => (S.gkManual ? 'POMÁHÁM PRAVOU PÁČKOU' : 'AUTOMATICKY'), set: () => { S.gkManual = !S.gkManual; },
+          hint: 'Když puk nemáš, pravá páčka posouvá tvého brankáře (vyjetí, do stran) a Y vypíchne puk útočníkovi těsně před brankou.' },
+        { label: 'PLAY-OFF V KARIÉŘE', val: () => '◄ NA ' + clamp(S.poWins || 2, 2, 4) + ' VÍTĚZSTVÍ ►', set: (d) => { S.poWins = cyc([2, 3, 4], clamp(S.poWins || 2, 2, 4), d); } },
         { label: 'FAULY A VYLOUČENÍ', val: () => onoff(S.penalties !== false), set: () => { S.penalties = S.penalties === false; } },
         { label: 'OFSAJD', val: () => onoff(S.offside !== false), set: () => { S.offside = S.offside === false; },
           hint: 'Puk musí do útočného pásma před hráči; počítač pravidlo dodržuje.' },
@@ -806,11 +809,12 @@ const App = {
       ['BEZ PUKU', ''],
       ['A', 'přepnout na hráče nejblíž puku'], ['RT / LB + RT', 'bodyček (vestoje bokem) / lehnout do střely'], ['B / LB + B', 'šťouchnutí holí / zvednout hokejku'],
       ['drž LB', 'obranný postoj: čelem k puku, couvání (LB jen ťuknout = střídání)'],
+      ['PRAVÁ PÁČKA / Y', 'posun brankáře / vypíchnutí puku (zapni v Nastavení → Hra → Brankář)'],
       ['BULY', 'A/X přesně při dopadu, páčkou k soupeři = vyhrát dopředu'],
       ['LB', 'střídání formace (při ručním střídání)'], ['VIEW (BACK)', 'zoom kamery'], ['MENU / START', 'pauza'],
     ];
     L.forEach(([a, b], i) => {
-      const y = 108 + i * 26;
+      const y = 108 + i * 25;
       if (!a && !b) return;
       if (!b) { ctx.font = font(18); ctx.fillStyle = ACC; ctx.textAlign = 'center'; ctx.fillText(a, R.W / 2, y); return; }
       ctx.font = font(16); ctx.textBaseline = 'middle'; ctx.textAlign = 'right'; ctx.fillStyle = '#8fa6c8'; ctx.fillText(a, R.W / 2 - 20, y);

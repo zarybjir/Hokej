@@ -182,13 +182,13 @@ bruslení zůstává stejná, takže hra není „zpomalený film“, jen je ví
 V Nastavení → pravidla je přepínač **VLIV STATISTIK HRÁČŮ**. Výchozí MÍRNÝ: atributy hráčů hru jen lehce
 ovlivňují a rozhoduje šikovnost. ARKÁDOVÝ (SILNÝ): rozdíly v rychlosti, střele, přesnosti, soubojích, výdrži
 a kvalitě brankářů jsou zhruba třikrát větší, takže hvězdy jsou znát a silný tým slabý opravdu přehrává.
-Platí pro hokej, fotbal i vodní pólo, v exhibici i v kariéře.
+Platí v exhibici i v kariéře.
 
 ## Přenos a atmosféra
 
 - **Záznam gólu a šancí** běží dvakrát: nejdřív z herní kamery, pak závěr akce pomaleji z druhé kamery –
   střídavě zpoza branky a nízko od mantinelu teleobjektivem.
-- **Srovnání týmů** při přerušení: střely, hity, vyhraná vhazování (ve fotbale rohy a fauly).
+- **Srovnání týmů** při přerušení: střely, hity, vyhraná vhazování.
 - **Diváci** po gólu vyskakují ze sedadel a hala pohasíná do rytmu, při nástupu se světla rozsvěcují.
 - **Spolukomentátor:** k anglickému komentáři se přidává druhý hlas s krátkým postřehem po gólu, velkém
   zákroku, faulu a na konci třetiny (podle skóre, střel a toho, kdo se trefil).
@@ -201,45 +201,9 @@ Platí pro hokej, fotbal i vodní pólo, v exhibici i v kariéře.
   jeden clonící před brankou), v oslabení brání těsným čtvercem a obranu posouvá ke straně, ze které
   na něj nejčastěji střílíš.
 
-## Fotbal (malá kopaná 5+1)
-
-V hlavním menu je nahoře **FOTBAL**, pod ním **HOKEJ**. Fotbal se hraje ve stejné hale na trávníku
-uvnitř mantinelů: 5 hráčů v poli a brankář, dva poločasy, stejné týmy a soupisky jako v hokeji
-(střídá se po pětkách jako v hokeji).
-
-- **Pravidla:** míč za postranní čárou = aut (rozehrává se nohou), za brankovou čárou roh nebo kop
-  od branky, po gólu výkop. Faul = volný kop, ve vápně penalta. Žlutá a červená karta – po červené
-  (nebo dvou žlutých) hraje tým do konce zápasu v oslabení. Při remíze prodloužení na první gól, pak penalty.
-- **Ovládání s míčem:** A přihrávka, Y vysoký míč, X střela (drž = rána, páčkou míříš), B klička,
-  pravá páčka vede míč. **Bez míče:** X odebrání ve stoje, B skluz (do hráče = faul, zezadu karta),
-  LT obranný postoj.
-- **Počasí a hřiště** (volba před zápasem): JASNO, JASNO + KRTINCE, DÉŠŤ, DÉŠŤ + KRTINCE nebo NÁHODNĚ.
-  Za deště se postupně dělají kaluže, které brzdí míč na zemi. Krtince na dešti nezávisí: při
-  přerušení občas vyroste nový a míč se od něj odrazí jinam a nadskočí.
-  Z krtince občas vykoukne krtek – kdo ho trefí míčem, dostane žlutou kartu a soupeř kope volný kop.
-  Kdo přes vykukujícího krtka přeběhne, zakopne, upadne a ztratí míč.
-- **3D tráva a sekání:** na střední a vysoké kvalitě grafiky roste po hřišti skutečná tráva – jemná, hustá stébla
-  rovnoměrně po celé ploše, která se lehce vlní. O poločase můžeš tlačítkem Y vyjet s traktůrkem a trávník posekat –
-  posekaný pruh zůstane kratší a světlejší do konce zápasu (řídí se nastavením „Rolba o přestávce“).
-- **Pohyb hráčů:** běh, klus a kop jdou po drahách ze skutečného motion capture (CMU, klipy
-  09_01, 16_35 a 10_01 ze sady codepawl/cmu-mocap-glb); skluz a zákroky brankáře jsou dopočítané.
-- **Pohár:** na obrazovce před fotbalovým zápasem stiskni X. Vyřazovací turnaj osmi týmů (čtvrtfinále,
-  semifinále, finále), hraješ za svůj domácí tým, ostatní zápasy se dopočítají. Rozehraný pohár se ukládá.
-- Kariéra, trénink a výzvy jsou zatím jen hokejové.
-
-## Vodní pólo
-
-Třetí položka menu. Hraje se v bazénu ve stejné hale, 5 hráčů v poli a brankář (zjednodušeně – skutečné
-pólo má 6+1), čtyři čtvrtiny, při remíze pětimetrové hody.
-
-- **Útočný čas 30 s** (ukazatel ÚTOK pod skóre) – kdo do té doby nevystřelí, ztrácí míč.
-- **Fauly:** běžný faul = volný hod, hrubý nebo zezadu = vyloučení na 20 s, faul na hráče s míčem
-  před brankou může být pětimetrový hod.
-- **Ovládání** jako ve fotbale, jen přihrávky jdou vždy vzduchem a místo skluzu je výpad po míči (X/B).
-
 ## Curling
 
-Čtvrtá položka menu. Každý tým má v endu 8 kamenů, hází se střídavě; bod za každý kámen blíž středu
+Druhá položka menu. Každý tým má v endu 8 kamenů, hází se střídavě; bod za každý kámen blíž středu
 kruhů, než je nejlepší kámen soupeře. Kdo end prohraje, má v dalším výhodu posledního kamene (tečka
 u názvu týmu). Počet endů se řídí položkou POČET ENDŮ, při remíze se hraje dodatečný end.
 
@@ -390,6 +354,13 @@ Po zápasech přicházejí události s volbou. Forma hráče mění jeho výkon 
 - **Styl hry** (Klub → Týmové akce): vyvážený, útok, obrana a brejky, kombinace, tvrdá hra. Platí v simulaci i pro spoluhráče v zápase.
 - **Derby:** každý klub má rivala z divize. Na derby přijde víc lidí a výsledek víc pohne fanoušky, morálkou i důvěrou vedení.
   Série výher a proher se objevují ve zprávách.
+- **Úkol vedení na zápas:** před derby vždy, jinak občas (vyhraj o dva góly, dostaň nejvýš jeden…). Za splnění je důvěra nebo peníze.
+- **Uzávěrka přestupů:** mezi 17. a 22. kolem se občas ozve jiný klub. Silný chce tvého zkušeného hráče za svůj výběr v draftu
+  a peníze, slabý nabízí oporu za tvůj výběr. S výběrem navíc vybíráš v draftu dvakrát, bez něj vůbec.
+- **Reprezentační turnaj:** po každé druhé sezóně turnaj sedmi zemí složených z hráčů ligy podle národnosti. Vybereš si zemi
+  a zápasy odehraješ nebo nasimuluješ; za titul roste pověst a morálka tvých hráčů z té země.
+- **Náklady:** na konci sezóny se z rozpočtu strhne provoz vylepšeného zázemí a část platů nad 24 mil. Kč.
+- Délku série play-off (na 2, 3 nebo 4 vítězství) nastavíš v Nastavení → Hra.
 
 V hlavním menu **KARIÉRA** převezmeš klub a vedeš ho sezónu po sezóně (pozice se ukládá
 do prohlížeče, rozehranou kariéru jde kdykoli načíst).

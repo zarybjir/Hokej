@@ -193,7 +193,7 @@ gameMixin(class {
         if (t > 0 && t < 1) { const yA = pk.y + pk.vy * t; if (Math.abs(yA) < 5) ty = lerp(ty, clamp(yA, -2.6, 2.6), 0.5); }
       }
     }
-    if (g.hIn && this.state === 'shootout') {
+    if (g.hIn && (this.state === 'shootout' || this.cfg.gkManual)) {
       // brankář řízený hráčem při nájezdu: páčka = vyjetí / posun do strany
       tx += g.hIn.x * 3.5; ty += g.hIn.y * 3;
       tx = sN * clamp(sN * tx, gl - 10, gl - 1); ty = clamp(ty, -5, 5);

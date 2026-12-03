@@ -153,6 +153,7 @@ const NAT_OF = (() => {
   return m;
 })();
 function natOf(p) {
+  if (p.nat) return p.nat;   // reprezentace: národnost daná sestavou
   const n = NAT_OF[p.name];
   if (!n) return 'CZE';
   if (n !== 'NA') return n;

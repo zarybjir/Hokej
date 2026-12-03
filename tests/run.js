@@ -529,6 +529,46 @@ test('kariéra – skauting draftu, sehranost formací, styl hry a derby', (G) =
   const rv = C.rivalOf(u), J = C.job(), run = (o) => { K.fans = 50; J.trust = 50; c.streak = 0; C.mgmtRound({ h: u, a: o }, w); return [K.fans, J.trust]; };
   const d1 = run(rv), d0 = run((u + 9) % 32); ok(d1[0] > d0[0] + 3 && d1[1] > d0[1] && C.attendance(true) > C.attendance(false), 'derby nemá větší váhu');
 });
+test('kariéra – úkol vedení, výměna za výběr v draftu, série play-off podle nastavení', (G) => {
+  const C = G.Career; C.newCareer(3); const c = C.c, u = c.user, J = C.job();
+  // úkol na zápas: splnění přidá důvěru nebo peníze, nesplnění důvěru ubere
+  c.day = 5; J.task = { day: 5, k: 'w2', cash: false }; J.trust = 50; C.mgmtRound({ h: u, a: 9 }, { hg: 4, ag: 1 });
+  ok(J.taskRes.ok && J.trust > 53 && c.day === 6, 'splněný úkol nepřidal důvěru: ' + J.trust);
+  J.task = { day: 6, k: 'ga1', cash: true }; const b0 = c.budget[u]; J.trust = 50; C.mgmtRound({ h: u, a: 9 }, { hg: 3, ag: 2 });
+  ok(!J.taskRes.ok && c.budget[u] === b0 && J.trust < 50.6, 'nesplněný úkol: ' + J.trust);
+  ok(C.task() === null || G.TEAMS[0] && C.task().day === c.day, 'úkol na další zápas');
+  // prodej hráče za výběr: hráč odejde, přibude výběr soupeře a peníze, v draftu vybírám dvakrát
+  const p = c.teams[u].players.find((q) => q.role === 'C' && q.line === 0), n0 = c.teams[u].players.length, b1 = c.budget[u];
+  c.trade = { k: 'sell', ti: 10, id: p.id, cash: 1.5 }; ok(C.tradeAccept() === '', 'výměna neprošla');
+  ok(!c.teams[u].players.includes(p) && c.teams[10].players.includes(p) && C.pickOwner(10) === u && Math.abs(c.budget[u] - b1 - 1.5) < 0.01 && !c.trade, 'prodej za výběr');
+  ok(c.teams[u].players.filter((q) => q.role === 'C').length >= 3 && C.rosterFor(u).lines.every((l) => l.length === 5), 'po výměně chybí centr');
+  C.simToEnd(); C.draftSetup(); const D = c.draft; ok(D.order.filter((i) => i === u).length === 2, 'v draftu nemám dva výběry');
+  const n1 = c.teams[u].players.length; ok(C.draftFinish(C.draftList()[0]) === false && c.draft, 'po prvním výběru draft skončil');
+  ok(C.draftFinish(C.draftList()[0]) === true && !c.draft && !c.pk && c.teams[u].players.length >= n1 + 1, 'druhý výběr');
+  // koupě za můj výběr: v dalším draftu nevybírám
+  C.nextSeason(); const q = c.teams[20].players.filter((x) => x.role !== 'G').sort((a, b) => G.plOvr(b) - G.plOvr(a))[0]; c.budget[u] = 20;
+  c.trade = { k: 'buy', ti: 20, id: q.id, cash: 1 }; const e = C.tradeAccept(); ok(e === '' ? c.teams[u].players.includes(q) && C.pickOwner(u) === 20 : /strop/.test(e), 'koupě za výběr: ' + e);
+  // série play-off na 3 vítězství
+  G.Settings.data.poWins = 3; C.simToEnd(); ok(c.po.rounds.every((rd) => rd.every((s) => Math.max(s.wa, s.wb) === 3)), 'série se nehrála na 3 vítězství'); G.Settings.data.poWins = 2;
+});
+test('reprezentační turnaj: sestavy podle národnosti, pavouk, zápas s vlastními týmy; brankář s pomocí hráče', (G) => {
+  const C = G.Career; C.newCareer(3); const c = C.c; C.simToEnd(); C.job().done = true; c.season = 2;
+  ok(C.natDue(), 'turnaj se má hrát po každé druhé sezóně'); C.natSetup(); const N = c.nat;
+  ok(N.teams.length === 7 && !C.natDue(), 'sedm zemí');
+  for (const k of N.teams) { const R = C.natRoster(k), all = [...R.lines.flat(), ...R.goalies]; ok(R.lines.every((l) => l.length === 5) && R.goalies.length === 2 && new Set(all.map((p) => p.num)).size === 17, k + ': sestava nebo čísla');
+    ok(all.filter((p) => !p.junior).every((p) => G.natOf(p) === k), k + ': cizinec v sestavě'); }
+  C.natStart('CZE'); ok(N.rounds[0].filter((m) => m.w).length === 1 && C.natMatch(), 'pavouk');
+  const m = C.natMatch(), g = new G.Game({ home: 0, away: 1, humans: [], silent: true, periodLen: 20, defs: [C.natDef(m.a), C.natDef(m.b)], rosters: [C.natRoster(m.a), C.natRoster(m.b)] });
+  for (let t = 0; t < 15; t += 1 / 60) g.update(1 / 60);
+  ok(g.teams[0].def.abbr === m.a && g.teams[1].def.nat === m.b, 'zápas nemá národní týmy');
+  const r0 = C.job().rep; C.natAdvance(m.a === 'CZE' ? { a: 5, b: 0 } : { a: 0, b: 5 }); ok(N.round === 1 && C.natMatch(), 'postup do semifinále');
+  C.natAdvance(C.natMatch().a === 'CZE' ? { a: 3, b: 1 } : { a: 1, b: 3 }); C.natAdvance(C.natMatch().a === 'CZE' ? { a: 2, b: 1 } : { a: 1, b: 2 });
+  ok(N.champ === 'CZE' && C.job().rep === Math.min(100, r0 + 6) && C.natItems()[0] === 'done', 'vítězství v turnaji');
+  // brankář: s volbou gkManual pravá páčka posune cíl brankáře, bez ní ne
+  const run = (man) => { const q = new G.Game({ home: 3, away: 8, humans: [], silent: true, gkManual: man }); for (let t = 0; t < 4; t += 1 / 60) q.update(1 / 60); q.state = 'play'; const gk = q.teams[0].goalie; q.puck.owner = null; Object.assign(q.puck, { x: 0, y: 0, vx: 0, vy: 0 });
+    gk.hIn = { x: 0, y: 1 }; for (let i = 0; i < 30; i++) q.updateGoalies ? q.updateGoalies(1 / 60) : q.update(1 / 60); return gk.ai.ty; };
+  ok(run(true) > run(false) + 1, 'ruční brankář se neposunul');
+});
 test('kariéra: dvě sezóny s draftem a smlouvami', (G) => {
   const C = G.Career; C.newCareer(4); const c = C.c;
   for (let s = 0; s < 2; s++) {

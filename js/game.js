@@ -145,7 +145,7 @@ class Game {
 
   // ---------- pomocné ----------
   makeTeam(idx, side) {
-    const def = TEAMS[idx];
+    const def = (this.cfg.defs && this.cfg.defs[side]) || TEAMS[idx];   // defs: vlastní tým mimo ligu (reprezentace)
     const t = { style: this.cfg.styles && this.cfg.styles[side] != null ? this.cfg.styles[side] : teamStyle(idx), mom: 0, idx, def, side, dir: 1, players: [], skaters: [], goalie: null, score: 0, shots: 0, hits: 0, humans: [],
       chaser: null, presser: null, presser2: null, marks: new Map(), tactics: ((this.cfg.tactics && this.cfg.tactics[side]) || [1, 1, 1]).slice(), thinkT: Math.random() * 0.15, cpu: true, spdMod: 1, line: 0, change: null, pim: 0, ppg: 0, ppOpp: 0 };
     const R = (this.cfg.rosters && this.cfg.rosters[side]) || buildRoster(idx);
@@ -376,7 +376,10 @@ class Game {
       const cur = h.player;
       if (cur.winding && !shH) this.releaseShot(cur, cur.snapQ || st.lt);
       if (d.pressed('b')) { if (pk.owner === cur) this.deke(cur); else if (this.time - (cur.relT || -9) > 0.6) { if (lt) this.liftStick(cur); else this.poke(cur); } }
-      if (d.pressed('y')) { if (pk.owner === cur) this.saucer(cur, cur.inX, cur.inY); else this.switchPlayer(h); }
+      // ruční pomoc brankáři (volba): když puk nemáme, pravá páčka posouvá brankáře a Y vypíchne puk útočníkovi před brankou
+      const gk = this.cfg.gkManual && h.team.goalie.onIce ? h.team.goalie : null, own = pk.owner;
+      if (gk) gk.hIn = !(own && own.team === h.team) && (st.rx || st.ry) ? { x: st.rx * VIEW.rx - st.ry * VIEW.fx, y: st.rx * VIEW.ry - st.ry * VIEW.fy } : null;
+      if (d.pressed('y')) { if (pk.owner === cur) this.saucer(cur, cur.inX, cur.inY); else if (gk && own && own.team !== h.team && Math.hypot(own.x - gk.x, own.y - gk.y) < 9) this.goaliePoke(gk, own); else this.switchPlayer(h); }
     }
   }
   // paměť poloh pro zpožděné reakce AI (posledních ~0,5 s, krok 1/120 s)
