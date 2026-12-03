@@ -369,10 +369,14 @@ střední, nízká — pokud by hra na zařízení trhala), hlasitost, hlasový 
 
 ## Kariéra
 
-**Klub a finance (mezi zápasy):** nálada fanoušků, morálka a únava hráčů a vedení kapitána. V každém kole máš jednu akci
-(regenerace, extra trénink, porada s kapitánem, den pro fanoušky), můžeš vylepšovat stadion, tréninkové centrum, zdravotní
-středisko a marketing, nastavit cenu vstupného a vybrat sponzora. Po zápasech přicházejí události s volbou. Morálka a únava
-mění výkon hráčů v zápase i v simulaci.
+**Klub (mezi zápasy)** má čtyři podmenu:
+- *Hráči a vytížení* – u každého hráče forma, morálka, únava a rozehranost. Kdo hraje hodně, je rozehraný, ale unaví se; kdo sedí,
+  rozehranost ztrácí. Hráč, který hraje níž, než si podle kvality zaslouží, je nespokojený. Hráče přesuneš o formaci výš / níž
+  (z poslední na farmu) a nastavíš mu plán: volno (vynechá příští zápas), normálně, trénink navíc (může se zlepšit, víc se unaví).
+- *Týmové akce* – jedna za kolo: regenerace, extra trénink, porada s kapitánem (podle jeho vedení), den pro fanoušky.
+- *Zázemí klubu* – stadion, tréninkové centrum, zdravotní středisko, marketing (tři úrovně).
+- *Finance a sponzoři* – cena vstupného, nálada fanoušků a návštěvnost, sponzorské nabídky.
+Po zápasech přicházejí události s volbou. Forma hráče mění jeho výkon v zápase i v simulaci.
 
 V hlavním menu **KARIÉRA** převezmeš jeden z 32 klubů a vedeš ho sezónu po sezóně (pozice se ukládá
 do prohlížeče, rozehranou kariéru jde kdykoli načíst).

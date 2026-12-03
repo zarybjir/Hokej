@@ -26,7 +26,7 @@ Object.assign(Career, {
     K.up = K.up || {}; for (const [k] of CLUB_UP) if (K.up[k] == null) K.up[k] = 0;
     if (!K.sponsor && !K.offers) K.offers = this.sponsorOffers();
     for (const p of c.teams[c.user].players) {
-      if (p.mor == null) p.mor = 60; if (p.fat == null) p.fat = 0;
+      if (p.mor == null) p.mor = 60; if (p.fat == null) p.fat = 0; if (p.shp == null) p.shp = p.line <= 2 ? 70 : 45; if (p.plan == null) p.plan = 1;
       if (p.lead == null) p.lead = clamp(Math.round(35 + (p.age - 19) * 2.2 + (plOvr(p) - 65) * 0.8 + Math.random() * 15), 20, 99);
     }
     return K;
@@ -37,8 +37,22 @@ Object.assign(Career, {
   },
   capOf() { const t = this.c.teams[this.c.user]; return this.byId(this.c.user, t.cap); },
   teamAvg(k) { const ps = this.c.teams[this.c.user].players.filter((p) => p.line <= 2); return ps.reduce((a, p) => a + (p[k] == null ? (k === 'mor' ? 60 : 0) : p[k]), 0) / Math.max(1, ps.length); },
-  // vliv morálky a únavy na výkon hráče (násobí atributy v sestavě pro zápas i simulaci): ±3 % morálka, až −8 % únava
-  formOf(p) { return 1 + ((p.mor == null ? 60 : p.mor) - 60) / 100 * 0.075 - (p.fat || 0) / 100 * 0.08; },
+  // forma hráče (násobí atributy v sestavě pro zápas i simulaci): morálka ±2,5 %, rozehranost ±2,5 %, únava až −9 %
+  formOf(p) { return 1 + ((p.mor == null ? 60 : p.mor) - 60) / 100 * 0.06 + ((p.shp == null ? 60 : p.shp) - 60) / 100 * 0.06 - (p.fat || 0) / 100 * 0.09; },
+  // kolik hráč hraje: 1. formace nejvíc, farma nic; brankář jednička / náhradník
+  iceW(p) { return p.inj > 0 || p.plan === 0 ? 0 : p.role === 'G' ? [1, 0.12][p.line] || 0 : [1, 0.75, 0.5][p.line] || 0; },
+  // jakou formaci si hráč podle kvality zaslouží (pořadí mezi hráči stejného postu)
+  expLine(p) { const g = this.c.teams[this.c.user].players.filter((q) => q.role === p.role).sort((a, b) => plOvr(b) - plOvr(a)); return g.indexOf(p); },
+  // přesun o formaci výš / níž: prohodí se s hráčem stejného postu; z poslední formace jde na farmu (ostatní se posunou výš, díru v sestavě zaplní junior)
+  moveLine(p, d) {
+    const ps = this.c.teams[this.c.user].players.filter((q) => q.role === p.role), to = p.line + d, o = ps.find((q) => q.line === to), farm = p.role === 'G' ? 2 : 3;
+    if (to < 0) return false;
+    if (o) { o.line = p.line; p.line = to; return true; }
+    if (d < 0) { p.line = to; return true; }
+    if (p.line >= farm) return false;
+    for (const q of ps) if (q.line > p.line) q.line--;
+    p.line = Math.max(farm, ...ps.filter((q) => q !== p).map((q) => q.line + 1)); return true;
+  },
   capacity() { return 9000 + 2500 * this.club().up.arena; },
   attendance() { const K = this.club(); return Math.round(this.capacity() * clamp(0.42 + K.fans / 100 * 0.62 + [0.1, 0, -0.13][K.ticket], 0.25, 1)); },
   clubFx(o) {
@@ -60,7 +74,7 @@ Object.assign(Career, {
     const c = this.c, u = c.user, K = this.club(), ps = c.teams[u].players; K.last = null; K.act = um ? 1 : 2;
     if (um && res) {
       const home = um.h === u, won = home ? res.hg > res.ag : res.ag > res.hg, tight = res.ot || res.so;
-      for (const p of ps) { p.mor = clamp(p.mor + (won ? (tight ? 2 : 3) : (tight ? -1 : -3)) + (60 - p.mor) * 0.04, 0, 100); if (!(p.inj > 0)) p.fat = clamp(p.fat + ([8, 7, 4][p.line] || 0) - 4, 0, 100); }
+      for (const p of ps) this.playerRound(p, true, won, tight);
       K.fans = clamp(K.fans + (won ? 2.5 : -2) + (home ? [1, 0, -1][K.ticket] : 0) + (55 - K.fans) * (0.02 + 0.01 * K.up.mkt), 0, 100);
       let inc = 0, att = 0;
       if (home) { att = this.attendance(); inc = att * TICKET[K.ticket][1] / 1e6 * 0.12 - 0.3; }   // základní příjem z domácího zápasu (0,35) už připsal record()
@@ -68,16 +82,29 @@ Object.assign(Career, {
       if (S) { sp = S.base + (won ? S.win : 0); if (--S.left <= 0) { this.news(`Smlouva se sponzorem ${S.name} skončila. V klubu čekají nové nabídky.`); K.sponsor = null; K.offers = this.sponsorOffers(); } }
       c.budget[u] = r2(c.budget[u] + inc + sp);
       K.last = { home, won, att, inc: r2(inc + (home ? 0.35 : 0)), sp: r2(sp) };
-    } else for (const p of ps) p.fat = clamp(p.fat - 8, 0, 100);
+    } else for (const p of ps) this.playerRound(p, false);
     K.ev = Math.random() < 0.3 ? Math.floor(Math.random() * CLUB_EV.length) : null;
   },
-  clubItems() {
-    const K = this.club(), it = [['ticket', 'VSTUPNÉ'], ['rest', 'REGENERACE'], ['train', 'EXTRA TRÉNINK'], ['talk', 'PORADA S KAPITÁNEM'], ['fanday', 'DEN PRO FANOUŠKY']];
-    for (const [k] of CLUB_UP) it.push(['up:' + k]);
-    if (K.offers) K.offers.forEach((o, i) => it.push(['sp:' + i]));
-    it.push(['roster', 'FARMA A SESTAVA'], ['back', 'ZPĚT']);
-    return it;
+  // jedno kolo jednoho hráče: vytížení → únava a rozehranost, zařazení → morálka, plán → volno / trénink navíc
+  playerRound(p, match, won, tight) {
+    const w = match ? this.iceW(p) : 0, K = this.c.club, far = p.line > (p.role === 'G' ? 1 : 2);
+    p.fat = clamp(p.fat + (match ? w * 13 - 5 : -8) + (p.plan === 2 ? 5 : 0) - (p.plan === 0 ? 12 : 0), 0, 100);
+    if (match) p.shp = clamp(p.shp + ((w > 0 ? 55 + w * 45 : far ? 45 : 30) - p.shp) * 0.2, 0, 100);
+    // spokojenost se zařazením: hraje výš, než si zaslouží = spokojený, níž = nespokojený (mladíkovi do 21 let farma nevadí)
+    const want = this.expLine(p), tgt = clamp(60 + (want - p.line) * 13 + (far && p.age <= 21 ? 12 : 0) + (p.fat > 75 ? -10 : 0), 15, 90);
+    p.mor = clamp(p.mor + (tgt - p.mor) * 0.12 + (match && w > 0 ? (won ? (tight ? 1.5 : 2.5) : (tight ? -0.5 : -2)) : 0), 0, 100);
+    if (p.plan === 2 && p.age <= 27 && plOvr(p) < p.pot && Math.random() < 0.2 + 0.07 * K.up.gym) { const k = pick(Object.keys(p.at)); p.at[k] = Math.min(99, p.at[k] + 1); this.news(`Trénink navíc se vyplatil: ${p.first} ${p.name} se zlepšil.`); }
+    if (p.plan === 0) p.plan = 1;   // volno platí na jeden zápas
   },
+  // podmenu klubu: club = rozcestník, cteam = týmové akce, cfac = zázemí, cfin = finance a sponzoři (cplayers má vlastní tabulku)
+  clubItems(v = this.view) {
+    const K = this.club();
+    if (v === 'cteam') return [['rest', 'REGENERACE'], ['train', 'EXTRA TRÉNINK'], ['talk', 'PORADA S KAPITÁNEM'], ['fanday', 'DEN PRO FANOUŠKY'], ['back', 'ZPĚT']];
+    if (v === 'cfac') return [...CLUB_UP.map(([k]) => ['up:' + k]), ['back', 'ZPĚT']];
+    if (v === 'cfin') return [['ticket', 'VSTUPNÉ'], ...(K.offers ? K.offers.map((o, i) => ['sp:' + i]) : []), ['back', 'ZPĚT']];
+    return [['cplayers', 'HRÁČI A VYTÍŽENÍ'], ['cteam', 'TÝMOVÉ AKCE'], ['cfac', 'ZÁZEMÍ KLUBU'], ['cfin', 'FINANCE A SPONZOŘI'], ['back', 'ZPĚT']];
+  },
+  clubRows() { return this.c.teams[this.c.user].players.slice().sort((a, b) => (a.role === 'G') - (b.role === 'G') || a.line - b.line || POS_ORDER.indexOf(a.role) - POS_ORDER.indexOf(b.role)); },
   clubAct(k) {
     const c = this.c, u = c.user, K = this.club();
     const use = (cost) => { if (K.act <= 0) { this.flash('V tomto kole už jsi akci využil. Další bude po zápase.'); return false; } if (cost > c.budget[u]) { this.flash('Na to nemáš peníze.'); return false; } K.act--; c.budget[u] = r1(c.budget[u] - cost); return true; };
@@ -94,11 +121,20 @@ Object.assign(Career, {
     this.save();
   },
   updClub(ok, back, dt) {
-    const it = this.clubItems(), K = this.club(), M = Input.merged; this.navN(it.length, dt);
-    const k = it[this.sel][0], d = M.nav('left', dt) ? -1 : M.nav('right', dt) ? 1 : 0;
+    const K = this.club(), M = Input.merged, d = M.nav('left', dt) ? -1 : M.nav('right', dt) ? 1 : 0, home = this.view === 'club';
+    if (this.view === 'cplayers') {
+      // ◄► plán hráče, X o formaci výš, Y o formaci níž (až na farmu)
+      const rows = this.clubRows(); this.navN(rows.length, dt); const p = rows[this.sel];
+      if (d) { p.plan = clamp(p.plan + d, 0, 2); Sfx.stick(0.4); this.save(); }
+      const mv = M.pressed('x') ? -1 : M.pressed('y') ? 1 : 0;
+      if (mv) { if (this.moveLine(p, mv)) { this.sel = this.clubRows().indexOf(p); Sfx.stick(0.6); this.save(); } else this.flash(mv < 0 ? 'Výš už to nejde.' : 'Níž už není s kým ho prohodit.'); }
+      if (back || ok) this.go('club', 0);
+      return;
+    }
+    const it = this.clubItems(); this.navN(it.length, dt); const k = it[this.sel][0];
     if (k === 'ticket' && (d || ok)) { K.ticket = (K.ticket + (d || 1) + 3) % 3; Sfx.stick(0.4); this.save(); }
-    else if (ok) { if (k === 'back') this.go('hub'); else if (k === 'roster') this.go('roster'); else this.clubAct(k); }
-    if (back) this.go('hub');
+    else if (ok) { if (k === 'back') this.go(home ? 'hub' : 'club'); else if (home) this.go(k); else this.clubAct(k); }
+    if (back) this.go(home ? 'hub' : 'club');
   },
   updCEvent(ok, back, dt) {
     const K = this.club(), E = CLUB_EV[K.ev]; if (!E) return this.go('hub');
@@ -111,37 +147,74 @@ Object.assign(Career, {
     ctx.fillStyle = 'rgba(255,255,255,0.12)'; ctx.fillRect(x, y + 12, w, 10); ctx.fillStyle = col; ctx.fillRect(x, y + 12, w * clamp(v / 100, 0, 1), 10);
   },
   drawClub() {
-    const c = this.c, u = c.user, K = this.club(), ctx = R.ctx, x0 = R.W / 2 - 610, x1 = R.W / 2 + 20, it = this.clubItems();
-    R.chromeText('KLUB A FINANCE', R.W / 2, 40, 36);
-    this.T(`ROZPOČET ${money(c.budget[u])}   •   AKCE V TOMTO KOLE: ${K.act}`, R.W / 2, 80, 15, '#8fa6c8', 'center');
+    const c = this.c, u = c.user, K = this.club(), ctx = R.ctx, x0 = R.W / 2 - 610, x1 = R.W / 2 + 20, v = this.view;
+    const title = { club: 'KLUB', cplayers: 'HRÁČI A VYTÍŽENÍ', cteam: 'TÝMOVÉ AKCE', cfac: 'ZÁZEMÍ KLUBU', cfin: 'FINANCE A SPONZOŘI' }[v];
+    R.chromeText(title, R.W / 2, 40, 36);
+    this.T(`ROZPOČET ${money(c.budget[u])}   •   TÝMOVÉ AKCE V TOMTO KOLE: ${K.act}`, R.W / 2, 80, 15, '#8fa6c8', 'center');
+    if (v === 'cplayers') return this.drawCPlayers();
+    // vlevo přehled (podle podmenu), vpravo položky
     R.panel(x0, 104, 600, 656, 0.9);
-    const im = this.cimg('club'); let y = 126;
+    const im = this.cimg({ club: 'club', cteam: 'training', cfac: 'club', cfin: 'sponsor' }[v]); let y = 126;
     if (im) { ctx.drawImage(im, x0 + 16, 118, 568, 220); y = 362; }
-    this.cbar(x0 + 28, y, 544, K.fans, K.fans > 65 ? '#4fd67a' : K.fans > 40 ? ACC : '#ff7a5a', 'NÁLADA FANOUŠKŮ');
-    const mo = this.teamAvg('mor'), fa = this.teamAvg('fat'), cp = this.capOf();
-    this.cbar(x0 + 28, y + 44, 544, mo, mo > 65 ? '#4fd67a' : mo > 45 ? ACC : '#ff7a5a', 'MORÁLKA TÝMU');
-    this.cbar(x0 + 28, y + 88, 544, fa, fa < 35 ? '#4fd67a' : fa < 60 ? '#ffd21f' : '#ff7a5a', 'ÚNAVA TÝMU');
-    const L = [`Kapitán: ${cp ? cp.first + ' ' + cp.name + ' – vedení ' + cp.lead : 'není'}`,
-      `Stadion: ${this.capacity().toLocaleString('cs-CZ')} míst, očekávaná návštěva ${this.attendance().toLocaleString('cs-CZ')}`,
-      `Vstupné ${TICKET[K.ticket][1]} Kč  →  asi ${kc(r2(this.attendance() * TICKET[K.ticket][1] / 1e6 * 0.12 + 0.05))} za domácí zápas`,
-      K.sponsor ? `Sponzor: ${K.sponsor.name} – ${kc(K.sponsor.base)} za zápas, ${kc(K.sponsor.win)} za výhru, ještě ${K.sponsor.left} zápasů` : 'Sponzor: žádný – vyber si z nabídek vpravo',
-      K.last ? `Poslední zápas: ${K.last.home ? `návštěva ${K.last.att.toLocaleString('cs-CZ')}, vstupné ${kc(K.last.inc)}` : 'venku'}${K.last.sp ? ', sponzor ' + kc(K.last.sp) : ''}` : ''];
-    L.forEach((t, i) => this.T(t, x0 + 28, y + 150 + i * 28, 14, i === 3 && !K.sponsor ? '#ffd21f' : '#cfd8ea'));
-    this.T('Morálka zlepšuje a únava zhoršuje výkon hráčů v zápase i v simulaci.', x0 + 28, 736, 12, 'rgba(255,255,255,0.55)');
+    const mo = this.teamAvg('mor'), fa = this.teamAvg('fat'), cp = this.capOf(), col3 = (q, hi, lo) => (q > hi ? '#4fd67a' : q > lo ? ACC : '#ff7a5a');
+    let L = [];
+    if (v === 'cfin') {
+      this.cbar(x0 + 28, y, 544, K.fans, col3(K.fans, 65, 40), 'NÁLADA FANOUŠKŮ');
+      L = [`Stadion: ${this.capacity().toLocaleString('cs-CZ')} míst, očekávaná návštěva ${this.attendance().toLocaleString('cs-CZ')}`,
+        `Vstupné ${TICKET[K.ticket][1]} Kč  →  asi ${kc(r2(this.attendance() * TICKET[K.ticket][1] / 1e6 * 0.12 + 0.05))} za domácí zápas`,
+        K.sponsor ? `Sponzor: ${K.sponsor.name}` : 'Sponzor: žádný – vyber si z nabídek vpravo', K.sponsor ? `${kc(K.sponsor.base)} za zápas, ${kc(K.sponsor.win)} za výhru, ještě ${K.sponsor.left} zápasů` : '',
+        K.last ? `Poslední zápas: ${K.last.home ? `návštěva ${K.last.att.toLocaleString('cs-CZ')}, vstupné ${kc(K.last.inc)}` : 'venku'}${K.last.sp ? ', sponzor ' + kc(K.last.sp) : ''}` : '',
+        `Výplaty hráčů: ${money(this.payroll(u))} za sezónu`];
+      y += 60;
+    } else {
+      this.cbar(x0 + 28, y, 544, K.fans, col3(K.fans, 65, 40), 'NÁLADA FANOUŠKŮ');
+      this.cbar(x0 + 28, y + 44, 544, mo, col3(mo, 65, 45), 'MORÁLKA TÝMU');
+      this.cbar(x0 + 28, y + 88, 544, fa, fa < 35 ? '#4fd67a' : fa < 60 ? '#ffd21f' : '#ff7a5a', 'ÚNAVA TÝMU');
+      const ps = c.teams[u].players, sad = ps.filter((p) => p.mor < 40).length, tired = ps.filter((p) => p.fat > 65 && p.line <= 2).length;
+      L = [`Kapitán: ${cp ? cp.first + ' ' + cp.name + ' – vedení ' + cp.lead : 'není'}`, `Nespokojení hráči: ${sad}     Přetažení hráči v sestavě: ${tired}`,
+        K.sponsor ? `Sponzor: ${K.sponsor.name}, ještě ${K.sponsor.left} zápasů` : 'Sponzor: žádný – nabídky čekají ve Financích'];
+      y += 150;
+    }
+    L.forEach((t, i) => this.T(t, x0 + 28, y + i * 28, 14, /žádný/.test(t) ? '#ffd21f' : '#cfd8ea'));
     R.panel(x1, 104, 590, 656, 0.9);
-    const txt = (k) => {
+    const it = this.clubItems(), txt = (k) => {
+      if (k === 'cplayers') return ['HRÁČI A VYTÍŽENÍ', 'forma, morálka a únava každého hráče, formace, farma, volno a trénink navíc'];
+      if (k === 'cteam') return ['TÝMOVÉ AKCE', 'regenerace, extra trénink, porada, den pro fanoušky'];
+      if (k === 'cfac') return ['ZÁZEMÍ KLUBU', 'stadion, tréninkové centrum, zdravotní středisko, marketing'];
+      if (k === 'cfin') return ['FINANCE A SPONZOŘI' + (K.offers ? '   ●' : ''), 'vstupné, sponzorské smlouvy, příjmy'];
       if (k === 'ticket') return [`VSTUPNÉ   ◄ ${TICKET[K.ticket][0]} ►`, 'vyšší cena = víc peněz, ale méně lidí a horší nálada'];
-      if (k === 'rest') return ['REGENERACE', 'akce: sníží únavu týmu'];
-      if (k === 'train') return ['EXTRA TRÉNINK', 'akce: mladí se mohou zlepšit, únava stoupne'];
-      if (k === 'talk') return ['PORADA S KAPITÁNEM', 'akce: zvedne morálku podle vedení kapitána'];
-      if (k === 'fanday') return ['DEN PRO FANOUŠKY', 'akce za ' + kc(0.3) + ': zvedne náladu fanoušků'];
+      if (k === 'rest') return ['REGENERACE', 'sníží únavu celého týmu'];
+      if (k === 'train') return ['EXTRA TRÉNINK', 'mladí se mohou zlepšit, únava stoupne'];
+      if (k === 'talk') return ['PORADA S KAPITÁNEM', 'zvedne morálku podle vedení kapitána'];
+      if (k === 'fanday') return ['DEN PRO FANOUŠKY', 'za ' + kc(0.3) + ': zvedne náladu fanoušků'];
       if (k.startsWith('up:')) { const U = CLUB_UP.find((q) => q[0] === k.slice(3)), lv = K.up[U[0]]; return [`${U[1]}   ${'●'.repeat(lv)}${'○'.repeat(3 - lv)}`, lv >= 3 ? 'nejvyšší úroveň' : `vylepšit za ${money(CLUB_COST[lv])}: ${U[2]}`]; }
-      if (k.startsWith('sp:')) { const o = K.offers[+k.slice(3)]; return [`SPONZOR: ${o.name.toUpperCase()}`, `${kc(o.base)} za zápas + ${kc(o.win)} za výhru, ${o.left} zápasů`]; }
+      if (k.startsWith('sp:')) { const o = K.offers[+k.slice(3)]; return [`NABÍDKA: ${o.name.toUpperCase()}`, `${kc(o.base)} za zápas + ${kc(o.win)} za výhru, ${o.left} zápasů`]; }
       return [it.find((q) => q[0] === k)[1], ''];
     };
-    const rh = Math.min(50, 620 / it.length);
-    it.forEach(([k], i) => { const yy = 120 + i * rh, [a, b] = txt(k); if (i === this.sel) this.hl(x1 + 10, yy - 4, 570, rh - 4); this.T(a, x1 + 26, yy + rh * 0.3, 16, k.startsWith('sp:') ? '#ffd21f' : '#fff'); if (b) this.T(b, x1 + 26, yy + rh * 0.3 + 18, 12, '#8fa6c8'); });
-    this.footer('↑↓ výběr   A potvrdit   ◄► vstupné   B zpět');
+    it.forEach(([k], i) => { const yy = 124 + i * 64, [a, b] = txt(k); if (i === this.sel) this.hl(x1 + 10, yy - 6, 570, 56); this.T(a, x1 + 26, yy + 14, 18, k.startsWith('sp:') ? '#ffd21f' : '#fff'); if (b) this.T(b, x1 + 26, yy + 36, 13, '#8fa6c8'); });
+    this.footer(v === 'cfin' ? '↑↓ výběr   A potvrdit   ◄► vstupné   B zpět' : '↑↓ výběr   A potvrdit   B zpět');
+  },
+  // tabulka hráčů: forma = výsledný vliv na výkon; rozehranost roste hraním, únava taky; morálka podle zařazení a výsledků
+  drawCPlayers() {
+    const rows = this.clubRows(), x = R.W / 2 - 610, w = 1220, n = 14, top = clamp(this.sel - 6, 0, Math.max(0, rows.length - n));
+    R.panel(x, 104, w, 656, 0.9);
+    const C = [[24, 'HRÁČ'], [300, 'POST'], [370, 'FORMACE'], [490, 'CELK'], [560, 'FORMA'], [650, 'MORÁLKA'], [790, 'ÚNAVA'], [930, 'ROZEHR.'], [1060, 'PLÁN']];
+    for (const [cx, t] of C) this.T(t, x + cx, 126, 13, '#8fa6c8');
+    const bar = (bx, y, v, col) => { const ctx = R.ctx; ctx.fillStyle = 'rgba(255,255,255,0.12)'; ctx.fillRect(bx, y - 5, 90, 9); ctx.fillStyle = col; ctx.fillRect(bx, y - 5, 90 * clamp(v / 100, 0, 1), 9); this.T(String(Math.round(v)), bx + 98, y, 13, '#cfd8ea'); };
+    rows.slice(top, top + n).forEach((p, i) => {
+      const y = 162 + i * 40, me = top + i === this.sel, far = p.line > (p.role === 'G' ? 1 : 2), f = Math.round(this.formOf(p) * 100), want = this.expLine(p);
+      if (me) this.hl(x + 10, y - 18, w - 20, 36);
+      this.T(`${p.first} ${p.name}`, x + 24, y, 15, p.inj > 0 ? '#ff9a7a' : '#fff'); this.T(`${p.age} let`, x + 228, y, 12, '#8fa6c8');
+      this.T(p.role, x + 300, y, 14, '#cfd8ea');
+      this.T(p.inj > 0 ? `zraněn (${p.inj})` : far ? 'farma' : p.role === 'G' ? ['jednička', 'náhradník'][p.line] : (p.line + 1) + '. formace', x + 370, y, 14, far ? '#8fa6c8' : '#fff');
+      this.T(String(plOvr(p)), x + 490, y, 15, '#fff');
+      this.T((f >= 100 ? '+' : '−') + Math.abs(f - 100) + ' %', x + 560, y, 15, f >= 101 ? '#4fd67a' : f >= 97 ? '#cfd8ea' : '#ff7a5a');
+      bar(x + 650, y, p.mor, p.mor > 65 ? '#4fd67a' : p.mor > 40 ? ACC : '#ff7a5a'); bar(x + 790, y, p.fat, p.fat < 35 ? '#4fd67a' : p.fat < 65 ? '#ffd21f' : '#ff7a5a'); bar(x + 930, y, p.shp, p.shp > 65 ? '#4fd67a' : p.shp > 45 ? ACC : '#ff7a5a');
+      this.T((me ? '◄ ' : '') + ['VOLNO', 'NORMÁLNĚ', 'TRÉNINK NAVÍC'][p.plan] + (me ? ' ►' : ''), x + 1060, y, 14, p.plan === 1 ? '#cfd8ea' : '#ffd21f');
+      if (me && want !== p.line && !(p.inj > 0)) this.msgLine = want < p.line ? `${p.name} by podle kvality měl hrát výš – je nespokojený se zařazením.` : `${p.name} hraje výš, než odpovídá jeho kvalitě – váží si toho.`; else if (me) this.msgLine = '';
+    });
+    this.T(this.msgLine || 'Kdo hraje hodně, je rozehraný, ale unaví se. Volno = vynechá příští zápas a odpočine si. Trénink navíc = může se zlepšit, víc se unaví.', R.W / 2, 742, 13, 'rgba(255,255,255,0.7)', 'center');
+    this.footer('↑↓ hráč   ◄► plán   X o formaci výš   Y o formaci níž / na farmu   B zpět');
   },
   drawCEvent() {
     const K = this.club(), E = CLUB_EV[K.ev]; if (!E) return;

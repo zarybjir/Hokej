@@ -94,7 +94,7 @@ test('oslava pumpováním pěstí: klip v models/clips.json má paže a platné 
   ok(C && C.dur > 1 && C.fps > 0 && C.bones.upperarm_r && C.bones.lowerarm_r && C.bones.spine_02, 'chybí klip nebo paže');
   const n = Math.floor(C.dur * C.fps) + 1; for (const [b, a] of Object.entries(C.bones)) { ok(a.length === n * 4, b + ': špatný počet snímků'); for (let i = 0; i < a.length; i += 4) between(Math.hypot(a[i], a[i + 1], a[i + 2], a[i + 3]), 0.98, 1.02, b + ' kvaternion'); }
 });
-test('kariéra – klub: výsledek hýbe fanoušky a morálkou, akce, vylepšení, sponzor, událost; starší uložená pozice se doplní', (G) => {
+test('kariéra – klub: fanoušci, akce, vylepšení, sponzor, událost a vytížení po hráčích; starší uložená pozice se doplní', (G) => {
   const C = G.Career; C.newCareer(0); const c = C.c, u = c.user; delete c.club; for (const p of c.teams[u].players) { delete p.mor; delete p.fat; delete p.lead; }
   const K = C.club(); ok(K.fans === 60 && K.offers.length === 3 && c.teams[u].players.every((p) => p.mor === 60 && p.lead >= 20), 'výchozí hodnoty klubu chybí');
   C.clubAct('sp:1'); ok(K.sponsor && !K.offers, 'sponzor se nepodepsal');
@@ -105,6 +105,14 @@ test('kariéra – klub: výsledek hýbe fanoušky a morálkou, akce, vylepšen�
   const p = c.teams[u].players.find((q) => q.line === 0 && q.role === 'C'); p.mor = 100; p.fat = 0; const hi = C.rosterFor(u).lines[0].find((q) => q.id === p.id).at.PRE; p.mor = 20; p.fat = 90; const lo = C.rosterFor(u).lines[0].find((q) => q.id === p.id).at.PRE;
   ok(hi > lo && C.byId(u, p.id).at.PRE <= hi, 'morálka a únava nemění výkon v sestavě');
   G.Input.merged = G.Input.merged || { nav: () => false, pressed: () => false }; K.ev = 2; C.view = 'cevent'; C.sel = 0; const b1 = c.budget[u]; C.updCEvent(true, false, 0); ok(K.ev == null && c.budget[u] > b1 && C.view === 'hub', 'událost se nevyhodnotila');
+  // po hráčích: volno vynechá zápas, přesun formací, vytížení mění únavu a rozehranost, zařazení mění morálku
+  const st = c.teams[u].players.find((q) => q.line === 0 && q.role === 'LW'); st.plan = 0; ok(!C.rosterFor(u).lines.flat().some((q) => q.id === st.id), 'hráč s volnem je v sestavě'); st.plan = 1;
+  ok(C.moveLine(st, 1) && st.line === 1 && c.teams[u].players.some((q) => q.role === 'LW' && q.line === 0), 'přesun o formaci níž'); C.moveLine(st, -1);
+  for (const q of c.teams[u].players) { q.fat = 30; q.shp = 60; q.mor = 60; }
+  const far = c.teams[u].players.find((q) => q.role === 'LW' && q.line === 2); while (C.moveLine(st, 1)); for (let i = 0; i < 8; i++) for (const q of c.teams[u].players) C.playerRound(q, true, i % 2 === 0, false);
+  const top = c.teams[u].players.find((q) => q.role === 'C' && q.line === 0);
+  ok(st.line >= 3 && st.shp < 55 && st.mor < 58 && st.fat < 10, 'hvězda na farmě neztrácí rozehranost a náladu: ' + [st.line, st.shp | 0, st.mor | 0, st.fat | 0]); ok(top.fat > 50 && top.shp > 85, 'první formace se neunaví nebo nerozehraje: ' + [top.fat | 0, top.shp | 0]);
+  ok(C.formOf(top) !== C.formOf(st), 'forma se neliší'); while (C.moveLine(st, -1));
   for (let i = 0; i < 40 && c.phase !== 'offseason'; i++) C.advance(null); ok(isFinite(K.fans) && isFinite(c.budget[u]) && c.teams[u].players.every((q) => q.fat >= 0 && q.fat <= 100), 'po sezóně jsou hodnoty klubu rozbité');
 });
 test('prodloužení 3 na 3: nejvýš 4 hráči v poli', (G) => {
