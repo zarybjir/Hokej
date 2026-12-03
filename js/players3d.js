@@ -802,7 +802,7 @@ class HModel {
     this.sFree = (this.sFree || 0) + ((freeArm ? clamp((pw - 0.6) / 0.4, p.turbo ? 0.8 : 0.4, 1) : 0) - (this.sFree || 0)) * K(freeArm ? 5 : 9); const fa = this.sFree;
     const soT = Math.max(0, Math.sin(ph) * topSide) * fa, snT = Math.sin(ph) * topSide * fa;
     const topT = H.clone().addScaledVector(F, 0.7 + (p.carry ? 0.5 * mvk : 0.75 * mvk + 0.45 * spd) + poke * 0.9 + pk1 * 0.9 - wind * 0.3 + ftk * 0.9 + Math.sin(ph) * 0.22 * glide + 0.5 * snT)
-      .addScaledVector(Lv, topSide * (0.75 - ftk * 0.4 + 0.9 * soT) + Math.sin(ph) * 0.3 * glide * p.hand * (1 - fa)).add(new THREE.Vector3(0, 0.9 - 0.4 * mvk + wind * 0.6 + ftk * 0.4 + (1 - Math.cos(2 * ph)) * 0.05 * glide + 1.1 * soT, 0));   // při nápřahu a dohmatu zůstává horní ruka u pasu, zvedá se hlavně spodní s holí
+      .addScaledVector(Lv, topSide * (0.75 - ftk * 0.4 + (this.sCap > 0.5 ? 0.35 : 0.9) * soT) + Math.sin(ph) * 0.3 * glide * p.hand * (1 - fa)).add(new THREE.Vector3(0, 0.9 - 0.4 * mvk + wind * 0.6 + ftk * 0.4 + (1 - Math.cos(2 * ph)) * 0.05 * glide + (this.sCap > 0.5 ? 0.25 : 1.1) * soT, 0));   // při nápřahu a dohmatu zůstává horní ruka u pasu, zvedá se hlavně spodní s holí
     const [tA, tF, tH, tM] = topSide > 0 ? [B.LeftArm, B.LeftForeArm, B.LeftHand, B.LeftHandMiddle1] : [B.RightArm, B.RightForeArm, B.RightHand, B.RightHandMiddle1];
     const [bA, bF, bH, bM] = topSide > 0 ? [B.RightArm, B.RightForeArm, B.RightHand, B.RightHandMiddle1] : [B.LeftArm, B.LeftForeArm, B.LeftHand, B.LeftHandMiddle1];
     const dn = new THREE.Vector3(0, -1, 0);
@@ -835,7 +835,9 @@ class HModel {
         const sdB = -topSide, sn = Math.sin(ph) * sdB, so = Math.max(0, sn);
         tgt.lerp(sh.clone().addScaledVector(Lv, sdB * (0.35 + 0.8 * so)).addScaledVector(F, 0.3 + 0.5 * sn).add(new THREE.Vector3(0, -1.55 + 1.1 * so, 0)), Math.min(1, fa * 1.6));
       }
-      ik2(bA, bF, bH, tgt, pole, this.L.upper, this.L.fore);
+      // volná paže při sprintu: s pohybem z videa ji řídí nasnímaný klip (žádné mávání nad hlavou), jinak dopočet
+      if (!(fa > 0.01 && this.sCap > 0.5)) ik2(bA, bF, bH, tgt, pole, this.L.upper, this.L.fore);
+      else if (fa < 0.99) { const hq = [bA, bF, bH].map((b) => b.quaternion.clone()); ik2(bA, bF, bH, grip.clone().addScaledVector(sh.clone().sub(grip).normalize(), gl), pole, this.L.upper, this.L.fore); [bA, bF, bH].forEach((b, i) => b.quaternion.slerp(hq[i], fa)); }
     }
     aimBone(tH, tM, top.clone().addScaledVector(sdir, 0.5));
     aimBone(bH, bM, wpos(bH).addScaledVector(sdir, 0.5));
