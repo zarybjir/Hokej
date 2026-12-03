@@ -59,6 +59,12 @@ test('bodyčeky: k zemi pošle jen tvrdý náraz, ostatní hráč ustojí nebo h
   between(down / n, 0.15, 0.65, 'podíl bodyčeků, po kterých hráč spadne');
   ok(lie / Math.max(1, down) < 1.7, 'sražený hráč leží moc dlouho: ' + (lie / down).toFixed(2) + ' s');
 });
+test('setrvačnost na ledě: zapnutá zpomalí rozjezd a prodlouží dojezd, vypnutá vrátí původní ovládání', (G) => {
+  const run = (inertia) => { const g = new G.Game({ home: 0, away: 1, humans: [], silent: true, tempo: 0, inertia }); return { acc: G.PH.ACC, grip: G.PH.GRIP, glide: G.PH.GLIDE }; };
+  const on = run(true), off = run(false), def = run(undefined);
+  ok(on.acc < off.acc && on.grip < off.grip && on.glide < off.glide, 'setrvačnost nemění fyziku');
+  ok(off.acc === 40 && off.grip === 112, 'vypnutá setrvačnost nemá původní hodnoty'); ok(def.acc === on.acc, 'výchozí stav není se setrvačností');
+});
 test('prodloužení 3 na 3: nejvýš 4 hráči v poli', (G) => {
   const ep = G.Game.prototype.endPeriod; G.Game.prototype.endPeriod = function () { if (this.period === 3) this.teams[1].score = this.teams[0].score; return ep.call(this); };
   let max = 0, ot = 0;

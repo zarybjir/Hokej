@@ -3,9 +3,9 @@
   "version": "2.30",
   "date": "2026-12-03",
   "notes": [
-    "Setrvačnost na ledě: pozvolnější rozjezd a zatáčení ve vysoké rychlosti, bez ovládání hráč klouže dál",
-    "Tělo se při bruslení přenáší ze strany na stranu a s každým odrazem vyrazí dopředu",
-    "Úchop hokejky: ruce drží hůl asi 40 cm od sebe, hokejka má stálou délku",
+    "Setrvačnost na ledě (jde vypnout v Nastavení → Hra): hráč klouže, pozvolněji se rozjíždí a zatáčí",
+    "Nastavení → Obraz: stíny, zrcadlení ledu, stínování v koutech, záři a stopy jde vypnout zvlášť",
+    "Tělo se při bruslení přenáší ze strany na stranu a s odrazem vyrazí dopředu; úchop hokejky s rukama od sebe",
     "Zastavení smykem s bruslemi napříč, jízda vzad v podřepu, větší náklon do zatáčky"
   ]
 }

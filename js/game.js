@@ -95,6 +95,7 @@ class Game {
     this.cfg = cfg; this.silent = !!cfg.silent; this.demo = !!cfg.demo;
     applySport(cfg.sport); this.sport = SPORT; this.fb = SPORT === 'football' || SPORT === 'polo';
     // tempo akcí (jen hokej): zpomaluje zatáčení, rozjezd, brzdění, nápřah, švih, reakce a let puku – nejvyšší rychlost bruslení zůstává
+    if (!this.fb && cfg.inertia === false) Object.assign(PH, { GRIP: 112, BRAKE: 85, ACC: 40, GLIDE: 0.55 });   // nastavení „setrvačnost na ledě“ vypnuté: původní okamžité ovládání
     const ak = this.ak = this.fb ? 1 : TEMPO[cfg.tempo == null ? 1 : cfg.tempo] || 1;
     if (ak !== 1) { PH.GRIP *= ak; PH.BRAKE *= ak; PH.ACC *= 0.4 + 0.6 * ak; }
     this.swT = SWING_T / ak;   // fb = míčová hra nad společným jádrem

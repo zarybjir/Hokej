@@ -289,7 +289,7 @@ const App = {
     const S = Settings.data;
     return { periodLen: S.periodLen * 60, diff: clamp(S.diff, 0, DIFF.length - 1), autoChange: S.autoChange !== false, penalties: S.penalties !== false,
       injuries: S.injuries !== false, zamboni: S.zamboni || 'auto', offside: S.offside !== false, icing: S.icing !== false, icingMode: S.icingMode || 'touch',
-      tempo: S.tempo == null ? 1 : S.tempo, arcade: !!S.arcade, weather: /^rain/.test(S.weather) ? 'rain' : S.weather === 'random' ? 'random' : 'off', moles: /moles$/.test(S.weather || ''), ot: S.ot || '3v3', shootout: S.shootout !== false, cpuAggr: S.cpuAggr == null ? 1 : S.cpuAggr, tactics: [S.tactics, S.tactics] };
+      tempo: S.tempo == null ? 1 : S.tempo, inertia: S.inertia !== false, arcade: !!S.arcade, weather: /^rain/.test(S.weather) ? 'rain' : S.weather === 'random' ? 'random' : 'off', moles: /moles$/.test(S.weather || ''), ot: S.ot || '3v3', shootout: S.shootout !== false, cpuAggr: S.cpuAggr == null ? 1 : S.cpuAggr, tactics: [S.tactics, S.tactics] };
   },
   toggleFull() {
     try {
@@ -631,6 +631,11 @@ const App = {
         { label: 'ZOOM', val: () => '◄ ' + ZOOM_NAMES[S.zoom == null ? 1 : S.zoom] + ' ►', set: (d) => { G3.zoomStep(d || 1); G3.toast = null; } },
         { label: 'GRAFIKA', val: () => '◄ ' + GFX[S.gfx || 'high'].name + ' ►', set: (d) => { S.gfx = cyc(GFX_ORDER, S.gfx || 'high', d); G3.applyQuality(S.gfx); },
           hint: 'VYSOKÁ = bloom, zrcadlení ledu, ostré stíny. Při trhání zkus STŘEDNÍ.' },
+        { label: 'GRAFIKA: STÍNY', val: () => onoff(S.gxShadow !== false), set: () => { S.gxShadow = S.gxShadow === false; G3.applyQuality(S.gfx); }, hint: 'Vržené stíny hráčů a branek. Vypnutí zrychlí hru.' },
+        { label: 'GRAFIKA: ZRCADLENÍ LEDU', val: () => onoff(S.gxRefl !== false), set: () => { S.gxRefl = S.gxRefl === false; G3.applyQuality(S.gfx); }, hint: 'Odraz hráčů a světel v ledu (jen VYSOKÁ). Vypnutí zrychlí hru.' },
+        { label: 'GRAFIKA: STÍNOVÁNÍ V KOUTECH', val: () => onoff(S.gxAo !== false), set: () => { S.gxAo = S.gxAo === false; G3.applyQuality(S.gfx); }, hint: 'Nejnáročnější efekt (jen VYSOKÁ). Vypnutí zrychlí hru.' },
+        { label: 'GRAFIKA: ZÁŘE SVĚTEL', val: () => onoff(S.gxBloom !== false), set: () => { S.gxBloom = S.gxBloom === false; G3.applyQuality(S.gfx); }, hint: 'Bloom (jen VYSOKÁ). Vypnutí zrychlí hru.' },
+        { label: 'GRAFIKA: STOPY NA LEDĚ', val: () => onoff(S.gxWear !== false), set: () => { S.gxWear = S.gxWear === false; G3.applyQuality(S.gfx); }, hint: 'Rýhy a sníh od bruslí. Vypnutí zrychlí hru.' },
         { label: 'CELÁ OBRAZOVKA', val: () => onoff(document.fullscreenElement), set: (d, a) => { if (a) this.toggleFull(); } },
         { label: 'JMENOVKA NAD HRÁČEM S PUKEM', val: () => onoff(S.tags !== false), set: () => { S.tags = S.tags === false; } },
         { label: 'ZÁZNAM PO GÓLU', val: () => onoff(S.replay), set: () => { S.replay = !S.replay; } },
@@ -667,6 +672,8 @@ const App = {
         { label: 'NÁJEZDY', val: () => onoff(S.shootout !== false), set: () => { S.shootout = S.shootout === false; },
           hint: 'Když nerozhodne ani prodloužení: 3 série nájezdů, pak náhlá smrt. Bráníš-li, řídíš brankáře (páčka, X = vypíchnout).' },
         { label: 'ZRANĚNÍ', val: () => onoff(S.injuries !== false), set: () => { S.injuries = S.injuries === false; } },
+        { label: 'SETRVAČNOST NA LEDĚ (HOKEJ)', val: () => onoff(S.inertia !== false), set: () => { S.inertia = S.inertia === false; },
+          hint: 'ZAP = hráč klouže, pozvolněji se rozjíždí a zatáčí. VYP = okamžité ovládání jako dřív.' },
         { label: 'TEMPO AKCÍ (HOKEJ)', val: () => '◄ ' + ['RYCHLÉ', 'STŘEDNÍ', 'KLIDNÉ'][S.tempo == null ? 1 : S.tempo] + ' ►', set: (d) => { S.tempo = ((S.tempo == null ? 1 : S.tempo) + (d || 1) + 3) % 3; } },
         { label: 'VLIV STATISTIK HRÁČŮ', val: () => '◄ ' + (S.arcade ? 'ARKÁDOVÝ (SILNÝ)' : 'MÍRNÝ') + ' ►', set: () => { S.arcade = !S.arcade; } },
         { label: 'ROLBA O PŘESTÁVCE', val: () => '◄ ' + { auto: 'AUTOMATICKY', manual: 'ŘÍDÍM SÁM', off: 'VYPNUTÁ' }[S.zamboni || 'auto'] + ' ►', set: (d) => { S.zamboni = cyc(['auto', 'manual', 'off'], S.zamboni || 'auto', d); },

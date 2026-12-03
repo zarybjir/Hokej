@@ -363,7 +363,7 @@ V menu *Exhibice*: domácí a hosté (karty s hodnocením týmu, **Y = soupiska*
 hráčů), délka třetiny, obtížnost (lehká / normální / těžká / legenda), střídání (automaticky / ručně).
 
 V Nastavení dále: kamera (seshora / z boku),
-zoom (5 úrovní, ve hře i tlačítkem LB), kvalita grafiky (vysoká = zrcadlení ledu a ostré stíny,
+zoom (5 úrovní, ve hře i tlačítkem LB), kvalita grafiky a pod ní vypínače jednotlivých efektů (stíny, zrcadlení ledu, stínování v koutech, záře, stopy – při sekání vypni nejdřív stínování v koutech a zrcadlení) (vysoká = zrcadlení ledu a ostré stíny,
 střední, nízká — pokud by hra na zařízení trhala), hlasitost, hlasový komentář
 (systémová syntéza řeči — pokud v systému není, hra je prostě bez komentáře), záznam po gólu.
 

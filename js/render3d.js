@@ -1133,7 +1133,8 @@ const G3 = {
     if (this.ball) this.ball.material.color.set(sport === 'polo' ? 0xffd640 : 0xffffff);
     const q = GFX[this.quality || 'high'];
     if (fb) this.paintPitch(); else this.paintIce();
-    this.setReflector(q.refl && sport === 'hockey'); this.wearMesh.visible = q.wear && sport === 'hockey'; this.clearWear();
+    const Sd = Settings.data;
+    this.setReflector(q.refl && Sd.gxRefl !== false && sport === 'hockey'); this.wearMesh.visible = q.wear && Sd.gxWear !== false && sport === 'hockey'; this.clearWear();
     this.ice.visible = !fb; this.pitch && (this.pitch.visible = fb);
     if (this.adPaint) this.adPaint();
     this.zoomMul = sport === 'football' ? 0.74 : 1; if (this.off) this.setView();   // fotbalisté jsou menší (větší hřiště), kamera o to blíž
@@ -1506,7 +1507,8 @@ float wH(vec2 p) {
     if (!GFX[name]) name = 'high';
     const first = !this.quality, changedIce = first || GFX[name].ice !== GFX[this.quality].ice;
     this.quality = name;
-    const q = GFX[name];
+    // jednotlivé efekty jdou vypnout zvlášť (Nastavení → Obraz)
+    const S = Settings.data, q = { ...GFX[name] }; if (S.gxShadow === false) q.shadow = 0; if (S.gxRefl === false) q.refl = false; if (S.gxWear === false) q.wear = false;
     this.key.castShadow = q.shadow > 0;
     if (q.shadow) { this.key.shadow.mapSize.set(q.shadow, q.shadow); if (this.key.shadow.map) { this.key.shadow.map.dispose(); this.key.shadow.map = null; } }
     this.resize();
@@ -1514,6 +1516,7 @@ float wH(vec2 p) {
     if (this.bodies) { const n = this.seats.length; this.bodies.count = this.heads.count = name === 'low' ? Math.floor(n * 0.55) : n; }
     if (changedIce) this.paintIce();
     this.setPost(q.post); this.wearMesh.visible = q.wear && !this.fbOn; this.resize();
+    if (this.ao) this.ao.enabled = S.gxAo !== false; if (this.bloom) this.bloom.enabled = S.gxBloom !== false;
   },
   setView() {
     const S = Settings.data, cu = this.sportOn === 'curling', view = S.cam === 'side' && !cu ? 'side' : 'top';   // curling se hraje vždy shora za kamenem
