@@ -1,10 +1,10 @@
 {
-  "build": 131,
-  "version": "2.31",
+  "build": 132,
+  "version": "2.32",
   "date": "2026-12-03",
   "notes": [
-    "Odraz jde hlavně dozadu, ne do strany: noha se natáhne za tělo a tělo s každým krokem vyrazí dopředu",
-    "Užší postoj na bruslích",
-    "Svižnější ovládání: setrvačnost na ledě zmírněna na polovinu"
+    "Sprint se liší od běžné jízdy: hluboký předklon, plné odrazy do napnuté nohy, rychlá kadence a tělo s každým odrazem vyrazí dopředu",
+    "Běžná jízda: dlouhé klouzání s krátkými odrazy, nohy pod tělem",
+    "Opěrná noha zůstává pod tělem, odraz vystřelí dozadu až na konci kroku"
   ]
 }
