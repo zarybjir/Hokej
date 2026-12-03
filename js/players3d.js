@@ -680,7 +680,7 @@ class HModel {
     const drop = (swK ? (1 - swV('pz')) * 3 * swF * (swStop > 0 ? 0.4 : 1) : 0) + (down ? 0.05 : 0.45 * cLoad - 0.2 * cHit + 0.08 + 0.24 * mvk + 0.46 * spd * (0.75 + 0.3 * pw) + 0.4 * wind + 0.25 * ready + 0.25 * take + breathe + 0.3 * br + 0.3 * back * mvk);
     // přenos váhy nad klouzající bruslí a pohupování při každém odrazu
     // výška: při každém odrazu tělo klesne do pokrčené nohy a zvedne se (asi 5 cm), s odrazem kousek vystřelí dopředu
-    const glide = down ? 0 : spd * clamp(0.4 + 0.6 * pw, 0.5, 1.1) * (1 - br) * (1 - back * 0.6) * (p.carry ? 0.75 : 1), wx = Math.sin(ph) * 0.45 * glide, bob = (1 - Math.cos(2 * ph)) * 0.13 * glide, surge = Math.sin(2 * ph) * 0.3 * glide;
+    const glide = down ? 0 : spd * clamp(0.4 + 0.6 * pw, 0.5, 1.1) * (1 - br) * (1 - back * 0.6) * (p.carry ? 0.75 : 1), wx = Math.sin(ph) * 0.45 * glide, bob = (1 - Math.cos(2 * ph)) * 0.13 * glide, surge = Math.sin(2 * ph) * 0.45 * glide;
     // vlnovka: s každým krokem se tělo i brusle přenesou kus do strany a brusle se natočí po oblouku (ne v zatáčce, vzad ani při brzdění)
     const wk = glide * (1 - back) * (1 - clamp(Math.abs(this.turn || 0) * spd / 1.5, 0, 1)), weave = Math.sin(ph - 0.6) * 0.5 * wk, wYaw = Math.cos(ph - 0.6) * 0.24 * wk;
     this.root.position.set(O.x + Lv.x * (wx + weave) + F.x * surge, 0.15 - drop - bob, O.z + Lv.z * (wx + weave) + F.z * surge);
@@ -723,7 +723,7 @@ class HModel {
     // a hned přebírá váhu – nikdy nejsou obě u sebe v dřepu. e = vysunutí nohy 0–1; roste = odraz na ledě, klesá = návrat (blíž k tělu, nad ledem)
     const amp = spd * clamp(0.55 + 0.5 * pw, 0.6, 1.1) * (p.carry ? 0.8 : 1), s1 = Math.sin(ph), eR = (1 + s1) / 2, eL = (1 - s1) / 2, recR = cw < 0, recL = cw > 0;
     const puL = amp * eL, puR = amp * eR, base = 0.6;   // brusle vždy na šířku ramen i víc (shora musí být nohy vidět vedle těla, ne schované pod ním)
-    let latL = base + 2.1 * amp * (recL ? Math.pow(eL, 1.3) : eL) + 0.22 * ready + 0.15 * take, latR = -base - 2.1 * amp * (recR ? Math.pow(eR, 1.3) : eR) - 0.22 * ready - 0.15 * take;
+    let latL = base + 1.3 * amp * (recL ? Math.pow(eL, 1.3) : eL) + 0.22 * ready + 0.15 * take, latR = -base - 1.3 * amp * (recR ? Math.pow(eR, 1.3) : eR) - 0.22 * ready - 0.15 * take;
     if (cross > 0) {
       const outerUp = Math.max(0, ts > 0 ? sw : -sw), innerPush = Math.max(0, ts > 0 ? -sw : sw);
       if (ts > 0) { latR = lerp(latR, 0.55 * outerUp - 0.3, cross); latL = lerp(latL, 0.35 - 0.9 * innerPush, cross); }
@@ -732,11 +732,11 @@ class HModel {
     // jízda vzad: brusle kreslí střídavé obloučky do stran bez zvedání; brzdění: obě brusle napříč před tělem
     const fw = 1 - 0.85 * back, lift = 0.3 * amp * (1 - back) * (1 - br);   // vracející se noha jde asi 9 cm nad ledem
     if (back > 0) { latL += 0.9 * back * eL * spd; latR -= 0.9 * back * eR * spd; }   // vzad: široké obloučky do stran, obě brusle na ledě
-    const fL = J(0.25 - 1.6 * puL * fw, latL, recL ? 4 * eL * (1 - eL) * lift : 0), fR = J(0.25 - 1.6 * puR * fw, latR, recR ? 4 * eR * (1 - eR) * lift : 0);
+    const fL = J(0.6 * (0.3 + amp) - 2.6 * puL * fw, latL, recL ? 4 * eL * (1 - eL) * lift : 0), fR = J(0.6 * (0.3 + amp) - 2.6 * puR * fw, latR, recR ? 4 * eR * (1 - eR) * lift : 0);
     if (br > 0) { fL.lerp(J(0.75 + 0.25 * bs, 0.5 + 0.1 * bs, 0), br); fR.lerp(J(0.75 - 0.25 * bs, -0.5 + 0.1 * bs, 0), br); }
     if (weave) { fL.addScaledVector(Lv, weave * this.fsc); fR.addScaledVector(Lv, weave * this.fsc); }
     const Fw = wYaw ? F.clone().applyAxisAngle(UPV, wYaw) : F, poleL = Fw.clone().addScaledVector(Lv, 0.25), poleR = Fw.clone().addScaledVector(Lv, -0.25);
-    this.legs(fL, fR, poleL, poleR, 0.15 + 0.6 * puL + bs * br * 1.3, -0.15 - 0.6 * puR + bs * br * 1.3, Fw);   // špička odrazové nohy se vytáčí ven
+    this.legs(fL, fR, poleL, poleR, 0.15 + 0.4 * puL + bs * br * 1.3, -0.15 - 0.4 * puR + bs * br * 1.3, Fw);   // špička odrazové nohy se vytáčí ven
     // hůl a ruce
     const bo = bladeOffset(p.dir, p.hand, p.carry && !wind, t, wind, poke, p.reach || (p.ref && p.ref.reach) || 1, p.stk);
     if (p.carry && p.pkOff && !wind) { bo[0] = p.pkOff[0]; bo[1] = p.pkOff[1]; }   // čepel přesně u puku
