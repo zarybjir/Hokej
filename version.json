@@ -1,11 +1,11 @@
 {
   "build": 129,
   "version": "2.29",
-  "date": "2026-12-02",
+  "date": "2026-12-03",
   "notes": [
-    "Živější bruslení: ramena proti nohám, přenos váhy, pohupování, volná ruka máchá při rychlé jízdě",
-    "Střela, přihrávka a bodyček s nápřahem a přetočením trupu podle nasnímaného pohybu",
-    "Zastavení smykem: boky napříč, hluboký podřep a záklon",
+    "Nové bruslení podle videí skutečných hráčů: odraz do napnuté nohy, náklon nad opěrnou nohu, ve sprintu máchají paže",
+    "Postava ve výstroji: širší ramena, delší dres, mohutnější kalhoty a holeně; v klidu stojí vzpřímeně",
+    "Střela, přihrávka, bodyček a zastavení smykem s pohybem celého trupu",
     "Nový pád dopředu: hráč padne na břicho a zvedne se přes ruce a kolena"
   ]
 }
