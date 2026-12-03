@@ -1,11 +1,10 @@
 {
-  "build": 129,
-  "version": "2.29",
+  "build": 130,
+  "version": "2.30",
   "date": "2026-12-03",
   "notes": [
-    "Nové bruslení podle videí skutečných hráčů: odraz do napnuté nohy, náklon nad opěrnou nohu, ve sprintu máchají paže",
-    "Postava ve výstroji: širší ramena, delší dres, mohutnější kalhoty a holeně; v klidu stojí vzpřímeně",
-    "Střela, přihrávka, bodyček a zastavení smykem s pohybem celého trupu",
-    "Nový pád dopředu: hráč padne na břicho a zvedne se přes ruce a kolena"
+    "Zastavení smykem: brusle napříč, trup v předklonu, hráč se dívá dopředu (dřív se zakláněl)",
+    "Jízda vzad v podřepu se širokými obloučky, větší náklon do zatáčky",
+    "Střela: při nápřahu a dohmatu zůstávají ruce níž u těla"
   ]
 }

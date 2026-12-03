@@ -677,7 +677,7 @@ class HModel {
     const swChk = swK && swK === SWm.check ? swW : 0, swStop = swK && swK === SWm.stop ? swF : 0;
     // v klidu hráč stojí skoro vzpřímeně (kolena jen lehce pokrčená), do podřepu a předklonu jde až s jízdou; přechod plynulý
     this.sMv = (this.sMv == null ? 0 : this.sMv) + (clamp(spd / 0.22, 0, 1) - (this.sMv || 0)) * K(3.5); const mvk = down ? 0 : this.sMv;
-    const drop = (swK ? (1 - swV('pz')) * 3 * swF : 0) + (down ? 0.05 : 0.45 * cLoad - 0.2 * cHit + 0.08 + 0.24 * mvk + 0.46 * spd * (0.75 + 0.3 * pw) + 0.4 * wind + 0.25 * ready + 0.25 * take + breathe + 0.3 * br + 0.12 * back);
+    const drop = (swK ? (1 - swV('pz')) * 3 * swF * (swStop > 0 ? 0.4 : 1) : 0) + (down ? 0.05 : 0.45 * cLoad - 0.2 * cHit + 0.08 + 0.24 * mvk + 0.46 * spd * (0.75 + 0.3 * pw) + 0.4 * wind + 0.25 * ready + 0.25 * take + breathe + 0.3 * br + 0.3 * back * mvk);
     // přenos váhy nad klouzající bruslí a pohupování při každém odrazu
     // výška: při každém odrazu tělo klesne do pokrčené nohy a zvedne se (asi 5 cm), s odrazem kousek vystřelí dopředu
     const glide = down ? 0 : spd * clamp(0.4 + 0.6 * pw, 0.5, 1.1) * (1 - br) * (1 - back * 0.6) * (p.carry ? 0.75 : 1), wx = Math.sin(ph) * 0.3 * glide, bob = (1 - Math.cos(2 * ph)) * 0.09 * glide, surge = Math.sin(2 * ph) * 0.07 * glide;
@@ -687,21 +687,22 @@ class HModel {
     this.root.updateMatrixWorld(true);
     // trup: předklon, kolébání do stran při odrazu
     const cs = this.cs, cw0 = cs ? cs.w : 0;
-    rotAxis(B.Hips, Lv, (down ? 0.05 : (0.12 + 0.23 * mvk + 0.28 * spd * (0.6 + 0.5 * pw) + 0.15 * wind + 0.18 * ready + 0.22 * take) * (1 - 0.75 * br) * (1 - 0.45 * back) - 0.12 * br) * (1 - 0.55 * cw0) * (p.scrum ? 0.45 : 1));
+    const hipP = (down ? 0.05 : (0.12 + 0.23 * mvk + 0.28 * spd * (0.6 + 0.5 * pw) + 0.15 * wind + 0.18 * ready + 0.22 * take) * (1 - 0.4 * br) * (1 - 0.45 * back)) * (1 - 0.55 * cw0) * (p.scrum ? 0.45 : 1);   // při brzdění zůstává trup v mírném předklonu
+    rotAxis(B.Hips, Lv, hipP);
     rotAxis(B.Hips, UPV, -Math.sin(ph) * 0.2 * spd * clamp(pw, 0.3, 1.1) * (1 - back) + bs * br * 0.55 * (1 - swStop) + wYaw * 0.7);   // při brzdění se boky stočí napříč jízdě
     if (br > 0) rotAxis(B.Hips, F, -bs * br * 0.3);
     if (swF > 0) rotAxis(B.Hips, UPV, swS * swV('hy') * swF);
     const turn = down ? 0 : this.turn, cross = clamp(Math.abs(turn) * spd / 2.2, 0, 1), ts = Math.sign(turn);
     const roll = Math.sin(ph) * spd * clamp(pw, 0.3, 1) * (1 - br) * (1 - back);
-    rotAxis(B.Hips, F, -roll * 0.13 - clamp(turn * 0.09 * spd, -0.32, 0.32)); // celé tělo se nakloní nad opěrnou nohu (odrazová noha a trup v jedné čáře), náklon do zatáčky
+    rotAxis(B.Hips, F, -roll * 0.13 - clamp(turn * 0.13 * spd, -0.45, 0.45)); // celé tělo se nakloní nad opěrnou nohu (odrazová noha a trup v jedné čáře), náklon do zatáčky
     const tired = p.stamina != null ? 1 - clamp(p.stamina / 0.45, 0, 1) : 0;   // unavený hráč se hrbí
-    const lean = down ? 0.1 : (0.08 + 0.17 * mvk + 0.24 * spd * (0.55 + 0.55 * pw)) * (1 - 0.6 * br) * (1 - 0.4 * back) + 0.15 * wind + 0.2 * ready + 0.3 * take - 0.25 * swipe + 0.35 * chk + 0.16 * tired - (p.scrum ? 0.18 : 0);
+    const lean = down ? 0.1 : (0.08 + 0.17 * mvk + 0.24 * spd * (0.55 + 0.55 * pw)) * (1 - 0.3 * br) * (1 - 0.4 * back) + 0.15 * wind + 0.2 * ready + 0.3 * take - 0.25 * swipe + 0.35 * chk + 0.16 * tired - (p.scrum ? 0.18 : 0);
     if (p.stagT > 0 && !down) rotAxis(B.Hips, F, Math.sin(p.stagT * 22) * 0.16 * (p.stagT / 0.4));   // zapotácení po srážce
     if (p.battleT > 0 && !down && p.battleDir != null) { const rel = angDiff(p.dir, p.battleDir), k = Math.min(1, p.battleT / 0.1); rotAxis(B.Hips, UPV, clamp(rel, -1.1, 1.1) * 0.7 * k); rotAxis(B.Hips, Lv, (0.3 + Math.sin(t * 13 + this.phase) * 0.07) * k); }   // souboj: rameno do soupeře, tlačí se a cuká
     if (chk > 0) rotAxis(B.Spine1, UPV, (p.hip ? 0.9 : 0.5) * p.hand * chk * (1 - swChk));
     if (cLoad + cHit > 0) { rotAxis(B.Spine1, UPV, 0.35 * p.hand * cLoad * (1 - swChk)); rotAxis(B.Spine1, F, -0.3 * p.hand * cHit); rotAxis(B.Head, Lv, 0.25 * cHit); }   // nápřah ramenem, pak náklon do soupeře a hlava dolů
     if (cs) this.applyClip(cs.clip, cs.frac, cs.w);
-    for (const b of [B.Spine, B.Spine1, B.Spine2]) rotAxis(b, Lv, (lean + swV('ln') * swF) / 3 * (1 - cw0));
+    for (const b of [B.Spine, B.Spine1, B.Spine2]) rotAxis(b, Lv, (lean + (swStop > 0 ? 0 : swV('ln') * swF)) / 3 * (1 - cw0));
     rotAxis(B.Spine1, UPV, Math.sin(ph) * 0.03 * spd + p.hand * wind * 0.35 * (1 - swW) + p.hand * swipe * 0.5);
     // ramena proti nohám a náklon k odrazové noze; hlava drží směr jízdy
     // pohyb se rozloží do celé páteře, krku a klíčních kostí, každý článek o kousek později (dobíhá), malé výchylky
@@ -713,7 +714,7 @@ class HModel {
       if (B.LeftShoulder && B.RightShoulder) { rotAxis(B.LeftShoulder, F, S(0.5) * 0.05 * g); rotAxis(B.RightShoulder, F, S(0.5) * 0.05 * g); }
     }
     if (swF > 0) { const tw = swS * swV('tw') * swF; rotAxis(B.Spine, UPV, tw * 0.25); rotAxis(B.Spine1, UPV, tw * 0.4); rotAxis(B.Spine2, UPV, tw * 0.35); rotAxis(B.Neck, UPV, -tw * 0.15); }   // přetočení po celé páteři, hlava drží cíl
-    const headUp = -(0.12 + 0.26 * mvk + 0.32 * spd + 0.15 * wind + lean) * 0.8;
+    const headUp = -(hipP + lean) * 0.8;   // hlava vyrovnává skutečný předklon trupu (dívá se dopředu, ne do stropu)
     rotAxis(B.Neck, Lv, headUp * 0.55); rotAxis(B.Head, Lv, headUp * 0.45);
     // nohy: střídavé odrazy do stran
     const sw = Math.sin(ph) * spd * clamp(pw, 0.2, 1.1) * (p.carry ? 0.8 : 1), cw = Math.cos(ph);   // s pukem kratší odrazy
@@ -730,12 +731,12 @@ class HModel {
     }
     // jízda vzad: brusle kreslí střídavé obloučky do stran bez zvedání; brzdění: obě brusle napříč před tělem
     const fw = 1 - 0.85 * back, lift = 0.3 * amp * (1 - back) * (1 - br);   // vracející se noha jde asi 9 cm nad ledem
-    if (back > 0) { latL += 0.35 * back * Math.max(0, cw) * spd; latR -= 0.35 * back * Math.max(0, -cw) * spd; }
+    if (back > 0) { latL += 0.9 * back * eL * spd; latR -= 0.9 * back * eR * spd; }   // vzad: široké obloučky do stran, obě brusle na ledě
     const fL = J(0.25 - 1.6 * puL * fw, latL, recL ? 4 * eL * (1 - eL) * lift : 0), fR = J(0.25 - 1.6 * puR * fw, latR, recR ? 4 * eR * (1 - eR) * lift : 0);
     if (br > 0) { fL.lerp(J(0.75 + 0.25 * bs, 0.5 + 0.1 * bs, 0), br); fR.lerp(J(0.75 - 0.25 * bs, -0.5 + 0.1 * bs, 0), br); }
     if (weave) { fL.addScaledVector(Lv, weave * this.fsc); fR.addScaledVector(Lv, weave * this.fsc); }
     const Fw = wYaw ? F.clone().applyAxisAngle(UPV, wYaw) : F, poleL = Fw.clone().addScaledVector(Lv, 0.25), poleR = Fw.clone().addScaledVector(Lv, -0.25);
-    this.legs(fL, fR, poleL, poleR, 0.15 + 0.6 * puL, -0.15 - 0.6 * puR, Fw);   // špička odrazové nohy se vytáčí ven
+    this.legs(fL, fR, poleL, poleR, 0.15 + 0.6 * puL + bs * br * 1.3, -0.15 - 0.6 * puR + bs * br * 1.3, Fw);   // špička odrazové nohy se vytáčí ven
     // hůl a ruce
     const bo = bladeOffset(p.dir, p.hand, p.carry && !wind, t, wind, poke, p.reach || (p.ref && p.ref.reach) || 1, p.stk);
     if (p.carry && p.pkOff && !wind) { bo[0] = p.pkOff[0]; bo[1] = p.pkOff[1]; }   // čepel přesně u puku
@@ -786,7 +787,7 @@ class HModel {
     this.sFree = (this.sFree || 0) + ((freeArm ? clamp((pw - 0.6) / 0.4, 0.4, 1) : 0) - (this.sFree || 0)) * K(freeArm ? 5 : 9); const fa = this.sFree;
     const soT = Math.max(0, Math.sin(ph) * topSide) * fa, snT = Math.sin(ph) * topSide * fa;
     const topT = H.clone().addScaledVector(F, 0.75 + 0.7 * mvk + 0.55 * spd + (p.carry ? 0.2 : 0) + poke * 0.9 + pk1 * 0.9 - wind * 0.3 + ftk * 0.9 + Math.sin(ph) * 0.22 * glide + 0.5 * snT)
-      .addScaledVector(Lv, topSide * (0.45 - ftk * 0.4 + 0.8 * soT) + Math.sin(ph) * 0.3 * glide * p.hand * (1 - fa)).add(new THREE.Vector3(0, 0.22 + wind * 1.8 + ftk * 1.3 + (1 - Math.cos(2 * ph)) * 0.05 * glide + 1.1 * soT, 0));
+      .addScaledVector(Lv, topSide * (0.45 - ftk * 0.4 + 0.8 * soT) + Math.sin(ph) * 0.3 * glide * p.hand * (1 - fa)).add(new THREE.Vector3(0, 0.22 + wind * 0.9 + ftk * 0.6 + (1 - Math.cos(2 * ph)) * 0.05 * glide + 1.1 * soT, 0));   // při nápřahu a dohmatu zůstává horní ruka u pasu, zvedá se hlavně spodní s holí
     const [tA, tF, tH, tM] = topSide > 0 ? [B.LeftArm, B.LeftForeArm, B.LeftHand, B.LeftHandMiddle1] : [B.RightArm, B.RightForeArm, B.RightHand, B.RightHandMiddle1];
     const [bA, bF, bH, bM] = topSide > 0 ? [B.RightArm, B.RightForeArm, B.RightHand, B.RightHandMiddle1] : [B.LeftArm, B.LeftForeArm, B.LeftHand, B.LeftHandMiddle1];
     const dn = new THREE.Vector3(0, -1, 0);
