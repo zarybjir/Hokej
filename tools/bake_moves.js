@@ -314,3 +314,39 @@ if (process.argv[3] === 'skateturn') (async () => {
   console.log(JSON.stringify(res.info), 'směr', res.s, 'pokles pánve', res.dz); delete res.info;
   all.turn = res; fs.writeFileSync(f, JSON.stringify(all)); console.log(f, fs.statSync(f).size, 'B');
 })();
+
+// ---------- oslava „pumpování pěstí“ z klipu Uthana → models/clips.json, klíč pump ----------
+// Použití: node tools/bake_moves.js <složka s uthana-pump.glb> pump
+// Horní polovina těla přenesená na herní kostru (rozdíl od základní pózy), úsek 0,2–2,1 s; hra ho při oslavě opakuje.
+if (process.argv[3] === 'pump') (async () => {
+  const b = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
+  const p = await b.newPage(); p.on('pageerror', (e) => console.log('ERR', e.message));
+  await p.goto('http://127.0.0.1:47098/index.html?mute=1', { waitUntil: 'domcontentloaded', timeout: 120000 });
+  await p.waitForFunction(() => window.GLTFLoader && window.THREE && typeof G3 !== 'undefined' && G3.base, null, { timeout: 120000 });
+  const f = path.join(__dirname, '..', 'models', 'clips.json'), all = JSON.parse(fs.readFileSync(f, 'utf8')), UP = Object.keys(all.joy.bones);
+  const res = await p.evaluate(async ([b64, UP, t0, t1]) => {
+    const bin = atob(b64), u = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) u[i] = bin.charCodeAt(i);
+    const gl = await new Promise((ok, no) => new GLTFLoader().parse(u.buffer, '', ok, no)), sc = gl.scene, clip = gl.animations[0];
+    const bo = {}; sc.traverse((o) => { if (o.name) bo[o.name] = bo[o.name] || o; });
+    const T = G3.base.scene, tb = {}; T.updateMatrixWorld(true); T.traverse((o) => { if (o.isBone) tb[o.name] = o; });
+    const wq = (o) => o.getWorldQuaternion(new THREE.Quaternion()), wp = (o) => o.getWorldPosition(new THREE.Vector3()), sb = (n) => bo[n] || bo[n.toLowerCase()];
+    sc.updateMatrixWorld(true);
+    const order = []; tb.root.traverse((o) => { if (o.isBone && sb(o.name)) order.push(o.name); });
+    const Wsr = {}, Wtr = {}; for (const n of order) { Wsr[n] = wq(sb(n)); Wtr[n] = wq(tb[n]); }
+    const yawOf = (g) => { const l = wp(g('thigh_l')).sub(wp(g('thigh_r'))); return Math.atan2(-l.z, l.x); };
+    const R = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), yawOf((n) => tb[n]) - yawOf(sb)), Ri = R.clone().invert(), Wroot = wq(tb.root);
+    // klidová póza zdroje má paže šikmo dolů, herní kostra vodorovně: u paží se dorovná rozdíl směru kosti v klidu (jinak by zůstaly rozpažené)
+    const Cq = {}, ch = { upperarm: 'lowerarm', lowerarm: 'hand' };
+    for (const sd of ['_l', '_r']) for (const k in ch) { const a = k + sd, c = ch[k] + sd, dS = wp(sb(c)).sub(wp(sb(a))).normalize().applyQuaternion(R), dT = wp(tb[c]).sub(wp(tb[a])).normalize(); Cq[a] = new THREE.Quaternion().setFromUnitVectors(dT, dS); }
+    for (const sd of ['_l', '_r']) Cq['hand' + sd] = Cq['lowerarm' + sd];
+    const mix = new THREE.AnimationMixer(sc); mix.clipAction(clip).play();
+    const n = Math.floor((t1 - t0) * 20), bones = {}; for (const k of UP) if (order.includes(k)) bones[k] = [];
+    for (let i = 0; i <= n; i++) {
+      mix.setTime(t0 + i / 20); sc.updateMatrixWorld(true); const Wt = {};
+      for (const k of order) { Wt[k] = R.clone().multiply(wq(sb(k)).multiply(Wsr[k].clone().invert())).multiply(Ri); if (Cq[k]) Wt[k].multiply(Cq[k]); Wt[k].multiply(Wtr[k]); if (!bones[k]) continue; const pn = tb[k].parent.name, Pw = Wt[pn] || (pn === 'root' ? Wroot : wq(tb[k].parent)); bones[k].push(...Pw.clone().invert().multiply(Wt[k]).toArray().map((v) => Math.round(v * 1000) / 1000)); }
+    }
+    return { dur: t1 - t0, fps: 20, bones };
+  }, [fs.readFileSync(path.join(dir, 'uthana-pump.glb')).toString('base64'), UP, 0.2, 2.1]);
+  await b.close();
+  all.pump = res; fs.writeFileSync(f, JSON.stringify(all)); console.log('pump', res.dur.toFixed(2), 's', Object.keys(res.bones).length, 'kostí →', f, fs.statSync(f).size, 'B');
+})();

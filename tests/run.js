@@ -89,6 +89,11 @@ test('počítač: při 2 na 1 jede spoluhráč na vzdálenou tyčku před branku
   for (let i = 0; i < 300; i++) { c.ai.t = 0; c.winding = false; pk.owner = c; g.aiCarrier(c, 1 / 60); }
   g.shoot = sh; ok(shots === 0 && !c.winding, 'v úniku střílí z dálky (' + shots + '×)');
 });
+test('oslava pumpováním pěstí: klip v models/clips.json má paže a platné rotace', () => {
+  const C = JSON.parse(require('fs').readFileSync(require('path').join(__dirname, '..', 'models', 'clips.json'), 'utf8')).pump;
+  ok(C && C.dur > 1 && C.fps > 0 && C.bones.upperarm_r && C.bones.lowerarm_r && C.bones.spine_02, 'chybí klip nebo paže');
+  const n = Math.floor(C.dur * C.fps) + 1; for (const [b, a] of Object.entries(C.bones)) { ok(a.length === n * 4, b + ': špatný počet snímků'); for (let i = 0; i < a.length; i += 4) between(Math.hypot(a[i], a[i + 1], a[i + 2], a[i + 3]), 0.98, 1.02, b + ' kvaternion'); }
+});
 test('prodloužení 3 na 3: nejvýš 4 hráči v poli', (G) => {
   const ep = G.Game.prototype.endPeriod; G.Game.prototype.endPeriod = function () { if (this.period === 3) this.teams[1].score = this.teams[0].score; return ep.call(this); };
   let max = 0, ot = 0;

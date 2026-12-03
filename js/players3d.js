@@ -517,8 +517,8 @@ class HModel {
     // strkanice: horní polovina těla z nahrávky přetahování dvou lidí (každý hráč v jiné fázi), hůl opřená o led
     if (p.scrum && this.G.clips.wrestle) { const C = this.G.clips.wrestle; return { clip: 'wrestle', frac: ((this.lastT || 0) / C.duration + (this.phase || 0) * 0.37) % 1, w: 1, yaw: 0 }; }
     if (p.celebT > 0) {
-      // oslava gólu: každý hráč má svou (plácnutí, radost, mávání do hlediště)
-      const k = Math.min(1, p.celebT), kind = ['highfive', 'joy', 'wave'][(p.num || 0) % 3], C = this.G.clips[kind];
+      // oslava gólu: každý hráč má svou (pumpování pěstí, plácnutí, radost, mávání do hlediště)
+      const k = Math.min(1, p.celebT), kind = ['pump', 'highfive', 'pump', 'joy', 'wave'][(p.num || 0) % 5], C = this.G.clips[kind];   // pump = pumpování pěstí (klip z Uthany)
       if (kind === 'highfive' || !C) return { clip: 'highfive', frac: 0.42 + 0.22 * (0.5 + 0.5 * Math.sin(p.celebT * 5)), w: k, yaw: 0 };
       return { clip: kind, frac: (Math.max(0, 3 - p.celebT) / C.duration) % 1, w: k, yaw: 0 };
     }
@@ -820,7 +820,7 @@ class HModel {
     const [tA, tF, tH, tM] = topSide > 0 ? [B.LeftArm, B.LeftForeArm, B.LeftHand, B.LeftHandMiddle1] : [B.RightArm, B.RightForeArm, B.RightHand, B.RightHandMiddle1];
     const [bA, bF, bH, bM] = topSide > 0 ? [B.RightArm, B.RightForeArm, B.RightHand, B.RightHandMiddle1] : [B.LeftArm, B.LeftForeArm, B.LeftHand, B.LeftHandMiddle1];
     const dn = new THREE.Vector3(0, -1, 0);
-    if (cs && cs.w > 0.5) { this.placeStick(J(0.5, p.hand * 1.1, 0.1), wpos(bH), F.clone(), F); return; }   // oslava: ruce podle klipu, hůl opřená o led u ruky (jinak by zůstala ležet tam, kde byla naposled)
+    if (cs && cs.w > 0.5) { const pm = cs.clip === 'pump'; this.placeStick(J(0.5, pm ? 1.1 : p.hand * 1.1, 0.1), wpos(pm ? B.LeftHand : bH), F.clone(), F); return; }   // (při pumpování drží hůl levá ruka, pravá pumpuje)   // oslava: ruce podle klipu, hůl opřená o led u ruky (jinak by zůstala ležet tam, kde byla naposled)
     ik2(tA, tF, tH, topT, new THREE.Vector3(0, -0.35, 0).addScaledVector(Lv, topSide * 1.5).addScaledVector(F, -0.5), this.L.upper, this.L.fore);   // loket ven od těla a dozadu, ne pod trup
     const top = wpos(tH);
     // hokejka má stálou délku: při volné jízdě bez puku se čepel na ledě odsune tak daleko, aby hůl nevycházela krátká a strmá
