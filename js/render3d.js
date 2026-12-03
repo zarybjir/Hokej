@@ -866,11 +866,11 @@ const G3 = {
     mImg.onload = () => this.wearInit();
     this.boardFlush = () => { if (this.glassDirty && this.glassTexRef) this.glassTexRef.needsUpdate = true; this.glassDirty = false; if (this.adDirty) adTex.needsUpdate = true; if (this.kickDirty) kickTex.needsUpdate = true; this.adDirty = this.kickDirty = false; };
     // do volných polí mantinelu obrázkové reklamy smyšlených značek (gfx/ad1–4.jpg)
-    const adI = { h: [1, 2, 3, 4].map((i) => 'gfx/ad' + i + '.jpg'), f: [1, 2, 3, 4, 5, 6, 7].map((i) => 'gfx/fb' + i + '.jpg') }, adC = {};
-    this.adPaint = () => { const L = adI[this.sportOn === 'football' ? 'f' : 'h']; ag.drawImage(bc, 0, 0); adSlots.forEach((x0, j) => { const im = adC[L[j % L.length]]; if (im && im.complete && im.naturalWidth) ag.drawImage(im, x0, 14, 12 * ppf, 100); });
+    const adI = { h: [1, 2, 3, 4].map((i) => 'gfx/ad' + i + '.jpg') }, adC = {};
+    this.adPaint = () => { const L = adI.h; ag.drawImage(bc, 0, 0); adSlots.forEach((x0, j) => { const im = adC[L[j % L.length]]; if (im && im.complete && im.naturalWidth) ag.drawImage(im, x0, 14, 12 * ppf, 100); });
       if (bImg.complete && bImg.naturalWidth) { ag.globalCompositeOperation = 'multiply'; for (let x = 0; x < AW; x += TILE * ppf) ag.drawImage(bImg, 0, 0, 1600, 560, x, 0, TILE * ppf + 1, 128); ag.globalCompositeOperation = 'source-over'; }
-      if (this.replayMarks) this.replayMarks(); adTex.needsUpdate = true; };   // fotbal má vlastní sadu
-    for (const s of adI.h.concat(adI.f)) { const im = adC[s] = new Image(); im.onload = this.adPaint; im.src = s; }
+      if (this.replayMarks) this.replayMarks(); adTex.needsUpdate = true; };
+    for (const s of adI.h) { const im = adC[s] = new Image(); im.onload = this.adPaint; im.src = s; }
     const u = (i) => (P - L.s[i]) / P; // zevnitř čteno zleva doprava
     const wall = (z0, z1, off, mat, uvf) => {
       const g = stripGeo(N, (i, kk) => { const p = at(i), n = nr(i); return [p[0] + n[0] * off, p[1] + n[1] * off, kk ? z1 : z0]; }, uvf || ((i, kk) => [u(i), kk]));

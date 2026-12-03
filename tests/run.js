@@ -339,13 +339,12 @@ test('couvání: držené LT nebo LB dá obranný postoj, pravá páčka ne; ťu
   ok(n === 0 && p.stance == null, 'držení LB vystřídalo formaci'); st.lb = true; for (let i = 0; i < 5; i++) g.handleHumans(1 / 60); st.lb = false; g.handleHumans(1 / 60); ok(n === 1, 'ťuknutí LB nestřídá');
 });
 
-test('tempo akcí: zpomalí zatáčení, švih a reakce, nejvyšší rychlost bruslení nechá; fotbalu se netýká', (G) => {
+test('tempo akcí: zpomalí zatáčení, švih a reakce, nejvyšší rychlost bruslení nechá', (G) => {
   const fast = new G.Game({ home: 0, away: 1, humans: [], silent: true, tempo: 0 }), f = { grip: G.PH.GRIP, maxv: G.PH.MAXV, sw: fast.swT };
   const calm = new G.Game({ home: 0, away: 1, humans: [], silent: true, tempo: 2 });
   ok(G.PH.GRIP < f.grip * 0.75 && calm.swT > f.sw * 1.3 && calm.ak < 0.7, 'klidné tempo nezpomalilo zatáčení a švih');
   ok(G.PH.MAXV === f.maxv, 'tempo změnilo nejvyšší rychlost bruslení');
   const def = new G.Game({ home: 0, away: 1, humans: [], silent: true }); ok(def.ak === 0.8, 'výchozí tempo není střední');
-  const fb = new G.Football({ home: 0, away: 1, humans: [], silent: true, tempo: 2 }); ok(fb.ak === 1, 'tempo ovlivnilo fotbal');
 });
 
 test('ofsajd a tělo: spoluhráč před modrou brzdí a z pásma se vrací, nosič kryje puk, hláška se zapíše k hráči', (G) => {
@@ -413,12 +412,11 @@ test('buly v obranném pásmu: vyhrané stažení dojede k vlastnímu obránci, 
   ok(lost / wins < 0.25, 'soupeř po vyhraném buly hned bere puk: ' + lost + ' z ' + wins);
 });
 
-test('plexisklo: náraz hráče do mantinelu rozkmitá sklo (ne ve fotbale)', (G) => {
+test('plexisklo: náraz hráče do mantinelu rozkmitá sklo', (G) => {
   const g = new G.Game({ home: 0, away: 1, silent: true }); while (g.state !== 'play') g.update(1 / 60); g.thinkAll = () => {};
   const p = g.teams[0].skaters[0]; p.x = 0; p.y = G.RINK.HW - 2; p.vx = 0; p.vy = 25; p.inX = 0; p.inY = 1;
   for (let i = 0; i < 20; i++) g.movePlayers(1 / 60);
   ok(g.gHits && g.gHits.length && g.gHits[0].a > 0.1, 'náraz nezaznamenán');
-  const f = new G.Football({ home: 0, away: 1, silent: true, sport: 'football' }); f.glassHit(0, 0, 0.3); ok(!f.gHits, 'fotbal má plexisklo');
 });
 
 test('pády z motion capture: models/falls.json má celé snímky pro pád i vstávání', () => {
@@ -569,155 +567,7 @@ test('nálada zápasu: gól dá momentum, počítač při prohře v závěru ris
   ok(['heavy', 'pass', 'trap', 'gun'].includes(A.style), 'tým nemá herní styl');
 });
 
-// ---------- fotbal ----------
-function fbPlay(G, cfg, each) {
-  const g = new G.Football({ humans: [], silent: true, periodLen: 120, ...cfg });
-  for (let t = 0; g.state !== 'final' && t < 4000; t += 1 / 60) { g.update(1 / 60); if (g.state === 'periodEnd') g.nextPeriod(); if (g.state === 'replay') g.endReplay(); if (each) each(g); }
-  return g;
-}
 
-test('fotbal: zápasy počítač × počítač doběhnou, rozehrání a čísla dávají smysl', (G) => {
-  const N = 6; let goals = 0, shots = 0, outs = 0, corners = 0, fouls = 0, bad = '', outT = 0;
-  const kinds = {}; const rf = G.Football.prototype.resolveFaceoff; G.Football.prototype.resolveFaceoff = function () { kinds[this.cur.kind] = (kinds[this.cur.kind] || 0) + 1; return rf.call(this); };
-  for (let n = 0; n < N; n++) {
-    const g = fbPlay(G, { home: n * 4, away: n * 4 + 2 }, (g) => {
-      const pk = g.puck; if (!isFinite(pk.x + pk.y + pk.z)) bad = 'míč má neplatnou polohu';
-      for (const p of g.all) if (!isFinite(p.x + p.y)) bad = 'hráč má neplatnou polohu';
-      for (const t of g.teams) if (t.skaters.length > 5) bad = 'víc než 5 hráčů v poli';
-      if (g.state === 'play' && (Math.abs(pk.y) > G.FB.HW + 2 || Math.abs(pk.x) > G.RINK.GOAL_X + 4.5) && !pk.inNet) outT++;
-    });
-    ok(g.state === 'final' && g.winner, 'zápas ' + n + ' neskončil vítězem (stav ' + g.state + ')');
-    ok(g.period !== 3, 'fotbal nemá třetí třetinu');
-    goals += g.teams[0].score + g.teams[1].score; shots += g.teams[0].shots + g.teams[1].shots; outs += g.outs || 0; corners += g.corners || 0; fouls += g.fouls || 0;
-  }
-  ok(!bad, bad); ok(outT < 30, 'míč zůstával ve hře mimo hřiště (' + outT + ' snímků)');
-  between(goals / N, 1, 8, 'góly na zápas'); between(shots / N, 5, 30, 'střely na zápas');
-  ok(outs > 0 && corners > 0 && kinds.goalkick > 0 && kinds.kickoff >= N * 2, 'chybí některý druh rozehrání: ' + JSON.stringify(kinds));
-  between(fouls / N, 0.5, 9, 'fauly na zápas');
-});
-
-test('fotbal: aut, roh a kop od branky podle toho, kdo se míče dotkl naposled', (G) => {
-  const mk = () => { const g = new G.Football({ home: 0, away: 1, humans: [], silent: true }); while (g.state !== 'play') g.update(1 / 60); g.thinkAll = () => {}; return g; };
-  let g = mk(), A = g.teams[0], B = g.teams[1], pk = g.puck;
-  Object.assign(pk, { owner: null, held: null, x: 10, y: G.FB.HW - 0.5, vx: 0, vy: 30, z: 0, lastTouch: A.skaters[0] });
-  for (let i = 0; i < 10 && g.state === 'play'; i++) g.update(1 / 60);
-  ok(g.state === 'stop' && g.rs.kind === 'kickin' && g.rs.team === B, 'aut nepřipadl soupeři');
-  g = mk(); A = g.teams[0]; B = g.teams[1]; pk = g.puck;
-  const end = A.dir * (G.RINK.GOAL_X - 0.5);   // branková čára, na kterou útočí A (brání ji B)
-  Object.assign(pk, { owner: null, held: null, x: end, y: 20, vx: A.dir * 30, vy: 0, z: 0, lastTouch: B.skaters[0] });
-  for (let i = 0; i < 10 && g.state === 'play'; i++) g.update(1 / 60);
-  ok(g.state === 'stop' && g.rs.kind === 'corner' && g.rs.team === A, 'po teči obránce nebyl roh');
-  g = mk(); A = g.teams[0]; B = g.teams[1]; pk = g.puck;
-  Object.assign(pk, { owner: null, held: null, x: A.dir * (G.RINK.GOAL_X - 0.5), y: 20, vx: A.dir * 30, vy: 0, z: 0, lastTouch: A.skaters[0] });
-  for (let i = 0; i < 10 && g.state === 'play'; i++) g.update(1 / 60);
-  ok(g.state === 'stop' && g.rs.kind === 'goalkick' && g.rs.team === B, 'po střele vedle nebyl kop od branky');
-  for (let i = 0; i < 60 * 4; i++) g.update(1 / 60);
-  ok(g.state === 'play', 'hra po kopu od branky nepokračuje');
-});
-
-test('fotbal: faul ve vápně je penalta, mimo vápno volný kop, červená karta oslabí tým', (G) => {
-  const mk = () => { const g = new G.Football({ home: 0, away: 1, humans: [], silent: true }); while (g.state !== 'play') g.update(1 / 60); return g; };
-  let g = mk(), A = g.teams[0], B = g.teams[1], v = A.skaters[0], o = B.skaters[0];
-  v.x = A.dir * (G.RINK.GOAL_X - 10); v.y = 0; g.puck.owner = v; g.foul(o, v, 'trip');
-  ok(g.psPending, 'faul ve vápně nebyl penalta');
-  let was = false; for (let i = 0; i < 60 * 12; i++) { g.update(1 / 60); if (g.state === 'shootout') was = true; if (g.state === 'replay') g.endReplay(); }
-  ok(was && g.state !== 'shootout' && !g.shootout, 'penalta neproběhla nebo hra nepokračuje');
-  g = mk(); A = g.teams[0]; B = g.teams[1]; v = A.skaters[0]; o = B.skaters[0];
-  v.x = 0; v.y = 10; g.puck.owner = v; g.foul(o, v, 'trip');
-  ok(g.state === 'stop' && g.rs.kind === 'freekick' && g.rs.team === A, 'faul mimo vápno nebyl volný kop');
-  g = mk(); A = g.teams[0]; B = g.teams[1]; v = A.skaters[0]; o = B.skaters[1]; o.yc = 1;
-  for (let k = 0; k < 40 && !g.reds; k++) { if (g.state !== 'play') { for (let i = 0; i < 300 && g.state !== 'play'; i++) g.update(1 / 60); } v = A.skaters[0]; v.x = 0; v.y = 0; v.downT = 0; if (!o.inBox) g.foul(o, v, 'back'); }
-  ok(g.reds === 1 && o.inBox, 'druhá žlutá neznamenala vyloučení');
-  for (let i = 0; i < 60 * 6; i++) { g.update(1 / 60); if (g.state === 'replay') g.endReplay(); }
-  ok(B.skaters.length === 4, 'tým po červené kartě nehraje ve čtyřech (hraje v ' + B.skaters.length + ')');
-});
-
-test('fotbal: za deště kaluž zbrzdí míč, krtinec ho vychýlí; za jasna není nic', (G) => {
-  const mk = (weather) => { const g = new G.Football({ home: 0, away: 1, humans: [], silent: true, weather }); while (g.state !== 'play') g.update(1 / 60); g.thinkAll = () => {}; for (const p of g.all) { p.x = -80; p.y = 30; } return g; };
-  const roll = (g, n) => { const pk = g.puck; pk.owner = null; pk.x = -20; pk.y = 0; pk.z = 0; pk.vx = 40; pk.vy = 0; pk.vz = 0; for (let i = 0; i < n; i++) g.updatePuck(1 / 120); return pk; };
-  const dry = mk('off'); ok(!dry.rain && !dry.puddles.length && !dry.moles.length, 'za jasna jsou na hřišti kaluže');
-  const x0 = roll(dry, 180).x;
-  let wet = mk('rain'); ok(wet.rain && wet.puddles.length >= 2, 'za deště nejsou kaluže');
-  wet.puddles = [{ x: -8, y: 0, r: 6, R: 6, rot: 0 }]; wet.moles = [];
-  const x1 = roll(wet, 180).x;
-  ok(x1 < x0 - 3, 'kaluž míč nezbrzdila: ' + x0.toFixed(1) + ' → ' + x1.toFixed(1)); ok(x1 > -14, 'kaluž míč zastavila úplně');
-  ok(!wet.molesOn, 'déšť sám zapnul krtince');
-  const mo = mk('off'); ok(!mo.rain, 'krtince zapnuly déšť'); mo.moles = [{ x: -10, y: 0, born: 0 }]; wet = mo;
-  const pk = roll(wet, 40); ok(wet.moleHits === 1 && (pk.z > 0 || pk.vz !== 0), 'krtinec míč nenadhodil');
-  ok(Math.hypot(pk.vx, pk.vy) < 40 * 0.9, 'krtinec míč nezpomalil');
-  // krtek: kdo ho trefí míčem, dostane žlutou a soupeř kope; schovaného krtka trefit nejde
-  const mg = mk('off'), sh = mg.teams[0].skaters[0], hitMole = () => { mg.state = 'play'; mg.rs = null; mg.moles = [{ x: -10, y: 0, born: 0, peek: true, up: 1, pt: 9 }]; const b = roll(mg, 0); b.lastTouch = sh; for (let i = 0; i < 60 && mg.state === 'play'; i++) mg.updatePuck(1 / 120); };
-  hitMole(); ok(sh.yc === 1 && mg.state !== 'play' && mg.rs && mg.rs.team === mg.teams[1] && mg.moleCards === 1, 'trefený krtek: žluté ' + sh.yc + ', stav ' + mg.state);
-  hitMole(); ok(sh.yc === 2 && mg.penalties.some((q) => q.player === sh && q.left > 1e6), 'druhá žlutá za krtka není červená');
-  const mh = mk('off'); mh.moles = [{ x: -10, y: 0, born: 0, peek: false, up: 0, pt: 99 }]; roll(mh, 0).lastTouch = mh.teams[0].skaters[0]; for (let i = 0; i < 60; i++) mh.updatePuck(1 / 120);
-  ok(mh.state === 'play' && !mh.moleCards && mh.moleHits === 1, 'schovaný krtek dal kartu');
-  // hráč, který přes vykukujícího krtka přeběhne, upadne a ztratí míč; přes schovaného proběhne
-  const trip = (up) => { const t = mk('off'), q = t.teams[0].skaters[0]; t.moles = [{ x: 0, y: 0, born: 0, peek: up, up: up ? 1 : 0, pt: 99 }]; q.x = 0.5; q.y = 0; q.vx = 20; q.vy = 0; t.puck.owner = q; q.downT = 0; t.updatePuck(1 / 120); return [t, q]; };
-  let [tg, tq] = trip(true); ok(tq.downT > 0.5 && tg.puck.owner !== tq && tg.trips === 1, 'hráč o krtka nezakopl');
-  [tg, tq] = trip(false); ok(!(tq.downT > 0) && !tg.trips, 'hráč zakopl o schovaného krtka');
-  // kaluže přibývají a rostou, zápas za deště doběhne
-  const g = fbPlay(G, { home: 2, away: 5, weather: 'rain', moles: true });
-  const g2 = fbPlay(G, { home: 2, away: 5, moles: true }); ok(!g2.puddles.length && g2.molesOn && g2.moles.length <= 3, 'krtince za jasna: kaluže ' + g2.puddles.length);
-  ok(g.state === 'final' && g.puddles.length >= 3 && g.puddles.length <= 7 && g.moles.length <= 3, 'kaluže: ' + g.puddles.length + ', krtince: ' + g.moles.length);
-  ok(g.puddles.every((q) => q.r <= q.R + 1e-6 && Math.abs(q.x) < G.RINK.GOAL_X && Math.abs(q.y) < G.FB.HW), 'kaluž mimo hřiště nebo přerostlá');
-});
-
-test('fotbal: o poločase jde posekat trávník, pruh za traktůrkem zůstane krátký', (G) => {
-  const g = new G.Football({ home: 0, away: 1, humans: [{ dev: idleDev(), team: 0, assist: 0 }], silent: true, periodLen: 20, zamboni: 'auto' });
-  ok(g.grass.every((v) => v === 255) && g.zamPct() === 0, 'trávník není na začátku neposekaný');
-  for (let t = 0; g.state !== 'periodEnd' && t < 200; t += 1 / 60) { g.update(1 / 60); if (g.state === 'replay') g.endReplay(); }
-  ok(g.state === 'periodEnd' && g.period === 1, 'nenastal poločas (stav ' + g.state + ')');
-  g.startZamboni(); ok(g.state === 'zamboni' && g.zam, 'sekačka nevyjela');
-  g.zam.ix = 1; g.zam.iy = 0; for (let i = 0; i < 60 * 8; i++) g.update(1 / 60);
-  const pc = g.zamPct(); ok(pc > 1 && pc < 40, 'posekáno ' + pc.toFixed(1) + ' %');
-  ok(g.grass.some((v) => v === 40) && g.grass.some((v) => v === 255) && g.grassV > 0, 'za sekačkou nezůstal posekaný pruh');
-  g.endZamboni(); ok(g.period === 2 && g.state !== 'zamboni' && g.grass.some((v) => v === 40), 'po sekání nezačal druhý poločas nebo tráva dorostla');
-  const wp = new G.WaterPolo({ home: 0, away: 1, humans: [], silent: true, zamboni: 'auto' }); ok(wp.cfg.zamboni === 'off', 'v bazénu se nabízí sekačka');
-});
-
-test('fotbalový pohár: osm týmů, tři kola, postup podle výsledku, po vyřazení se turnaj dohraje', (G) => {
-  const C = G.Cup; C.c = null; const c = C.start(5);
-  ok(c.alive.length === 8 && new Set(c.alive).size === 8 && c.alive.includes(5) && C.next() != null && C.next() !== 5, 'pavouk není z osmi různých týmů');
-  let opp = C.next(); C.advance({ sf: 2, sa: 1, won: true });
-  ok(C.c.rounds.length === 1 && C.c.rounds[0].length === 4 && C.c.alive.length === 4 && C.c.alive.includes(5) && !C.c.alive.includes(opp), 'po výhře jsem nepostoupil');
-  ok(C.c.rounds[0].some((m) => (m.a === 5 ? m.sa === 2 && m.sb === 1 : m.b === 5 && m.sb === 2 && m.sa === 1) && m.w === 5), 'výsledek mého zápasu se nezapsal');
-  ok(C.c.rounds[0].every((m) => m.sa !== m.sb && m.w === (m.sa > m.sb ? m.a : m.b)), 'simulovaný zápas nemá vítěze podle skóre');
-  C.advance({ sf: 0, sa: 1, won: false });
-  ok(C.c.champ != null && C.c.champ !== 5 && C.c.rounds.length === 3 && C.next() == null, 'po vyřazení se pohár nedohrál');
-  C.start(5); for (let i = 0; i < 3; i++) C.advance({ sf: 1, sa: 0, won: true }); ok(C.c.champ === 5, 'tři výhry nestačí na pohár');
-  C.c = null; ok(C.load() && C.load().champ === 5, 'pohár se neuložil');
-});
-
-// ---------- vodní pólo ----------
-test('vodní pólo: čtyři čtvrtiny, útočný čas, vyloučení na 20 s', (G) => {
-  const N = 4; let goals = 0, bad = '', scMin = 99; const qs = new Set();
-  for (let n = 0; n < N; n++) {
-    const g = new G.WaterPolo({ humans: [], silent: true, periodLen: 120, home: n * 5, away: n * 5 + 3 });
-    for (let t = 0; g.state !== 'final' && t < 5000; t += 1 / 60) {
-      g.update(1 / 60); if (g.state === 'periodEnd') g.nextPeriod(); if (g.state === 'replay') g.endReplay();
-      qs.add(g.q); scMin = Math.min(scMin, g.sc);
-      if (!isFinite(g.puck.x + g.puck.y + g.puck.z)) bad = 'míč má neplatnou polohu';
-      if (g.sc > 30.01 || g.sc < -0.1) bad = 'útočný čas mimo rozsah: ' + g.sc;
-    }
-    ok(g.state === 'final' && g.winner, 'zápas ' + n + ' neskončil vítězem (stav ' + g.state + ')');
-    goals += g.teams[0].score + g.teams[1].score;
-  }
-  ok(!bad, bad); ok([1, 2, 3, 4].every((q) => qs.has(q)), 'neodehrály se čtyři čtvrtiny: ' + [...qs]);
-  between(goals / N, 1, 12, 'góly na zápas'); ok(scMin < 25, 'útočný čas neběží');
-  ok(G.RINK.NET_W === 5 && G.RINK.NET_H === 3, 'branka nemá rozměr pro pólo');
-  // útočný čas: po vypršení dostane míč soupeř
-  const g = new G.WaterPolo({ humans: [], silent: true, home: 0, away: 1 }); while (g.state !== 'play') g.update(1 / 60);
-  const A = g.teams[0], B = g.teams[1], p = A.skaters[0]; g.thinkAll = () => {}; g.puck.owner = p; p.x = 0; p.y = 0; g.scTeam = A; g.sc = 0.05;
-  for (let i = 0; i < 30 && g.state === 'play'; i++) g.update(1 / 60);
-  ok(g.state !== 'play' && g.rs && g.rs.team === B, 'po vypršení útočného času nehraje soupeř');
-  // faul zezadu mimo pětku = vyloučení na 20 s
-  const h = new G.WaterPolo({ humans: [], silent: true, home: 0, away: 1 }); while (h.state !== 'play') h.update(1 / 60);
-  const off = h.teams[1].skaters[0], v = h.teams[0].skaters[0]; v.x = 0; v.y = 0; h.foul(off, v, 'back');
-  const pn = h.penalties.find((q) => q.player === off);
-  ok(pn && Math.abs(pn.left - 20) < 0.5, 'vyloučení netrvá 20 s: ' + (pn && pn.left));
-});
-
-// ---------- curling ----------
 test('curling: zápas doběhne, bodování endu, síla „do domu“ dojede do kruhů', (G) => {
   const C = G.CURL;
   const g = new G.Curling({ home: 0, away: 1, humans: [], silent: true, ends: 2 }); let bad = '', maxSt = 0, t = 0;

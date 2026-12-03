@@ -36,13 +36,8 @@ Cíl: Steam Deck / Legion Go S (SteamOS, Chromium v kiosku), funguje i na mobilu
   - `game-ai.js` – AI (`teamThink`, `aiSkater`, `aiCarrier`), tlak v pásmu, souboje u mantinelu
   - `game-flow.js` – přerušení, góly, třetiny, rolba, trestné střílení, nájezdy, stav ledu
   Nová metoda `Game` patří do souboru podle oblasti, ne do `game.js`.
-- `js/football.js` – malá kopaná 5+1: `class Football extends Game` přepisuje jen to, co se liší (rozehrání
-  místo buly, auty/rohy/kopy od branky, skluzy, fauly a karty, penalty, poločasy). Sport nastavuje
-  `applySport()` v `game.js` (fyzika `PH`, rozměr branky v `RINK`); v jádře je odlišné chování za `this.fb`.
-  Ve 3D přepíná `G3.setSport()` (trávník, branky, míč) a `HModel` podle `SPORT` (dres, běh `poseFoot`).
-  Změna společného jádra se musí ověřit pro všechny sporty (testy pokrývají hokej, fotbal i pólo).
-- `js/waterpolo.js` – `class WaterPolo extends Football`: čtvrtiny (`q`), útočný čas (`sc`), vyloučení na 20 s,
-  přihrávky vzduchem. `this.fb` je pravda i pro pólo; rozdíly jsou za `this.sport === 'polo'`.
+- Fotbal a vodní pólo byly ze hry odstraněny (`football.js`, `waterpolo.js`, jejich testy a obrázky). V `game.js`, `render3d.js` a `players3d.js`
+  po nich zůstaly větve za `this.fb` / `SPORT` / `fbOn` (trávník, míč, počasí, běh `poseFoot`) – nevolají se; `poseFoot` dál používá curling.
 - `js/curling.js` – `class Curling` stojí samostatně (není to `Game`), pro `App`, `R` a `G3` jen nabízí stejné
   rozhraní (`teams`, `all`, `puck` jako cíl kamery, `state`, `update`, `confirm`); pozná se podle `g.curl`.
   Fyzika kamene je v `curlStep`, konstanty v `CURL`. Kreslí ho `R.drawCurling` a `G3.paintCurl`/`buildStones`.
