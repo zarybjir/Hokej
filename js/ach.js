@@ -26,6 +26,18 @@ const ACH = [
   ['zam', 'ROLBAŘ', 'Ukliď rolbou aspoň 95 % ledu.'],
   ['champ', 'MISTR LIGY', 'Vyhraj ligu v kariéře.'],
   ['cup', 'POHÁR', 'Vyhraj pohár v kariéře.'],
+  ['derby', 'PÁN MĚSTA', 'Vyhraj v kariéře derby s rivalem.'],
+  ['promo', 'O PATRO VÝŠ', 'Přijmi nabídku silnějšího klubu.'],
+  ['award', 'OCENĚNÝ', 'Tvůj hráč získá ocenění ligy.'],
+  ['goalS', 'CÍL SPLNĚN', 'Splň cíl sezóny od vedení klubu.'],
+  ['world', 'MISTR SVĚTA', 'Vyhraj mistrovství světa.'],
+  ['trade', 'OBCHODNÍK', 'Uzavři výměnu před uzávěrkou přestupů.'],
+  ['scout', 'OKO SKAUTA', 'Nech skauty prověřit hráče v draftu až do konce.'],
+  ['chem', 'SEHRANÁ PARTA', 'Dostaň sehranost hráče na 90 %.'],
+  ['task', 'ÚKOL SPLNĚN', 'Splň úkol vedení na zápas.'],
+  ['streak', 'DO KRONIKY', 'Vyhraj v kariéře 5 zápasů v řadě.'],
+  ['crowd', 'VYPRODÁNO', 'Vyprodej stadion na domácí zápas.'],
+  ['loyal', 'VĚRNOST', 'Veď jeden klub 5 sezón.'],
 ];
 const Ach = {
   got: {}, cnt: {}, queue: [],

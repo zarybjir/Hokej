@@ -535,6 +535,9 @@ test('kariéra – skauting draftu, sehranost formací, styl hry a derby', (G) =
   K.fans = 50; const base = C.attendance(false); C.clubRound(hm, w);
   ok(K.last.att > base * 2.2 && c.out === false && c.news[0].includes('otevřeným nebem'), 'venkovní zápas nemá víc diváků: ' + K.last.att + ' / ' + base);
   delete c.out; ok(!C.isOut(hm), 'stará pozice bez příznaku');
+  // výzvy kariéry: výhra v derby, vyprodaný stadion (venku), každá výzva má odznak v atlasu
+  ok(G.Ach.got.derby && G.Ach.got.crowd, 'výzvy kariéry se neodemkly');
+  ok(G.ACH.length === 36 && new Set(G.ACH.map((a) => a[0])).size === 36, 'výzev má být 36 a bez duplicit');
 });
 test('kariéra – úkol vedení, výměna za výběr v draftu, série play-off podle nastavení', (G) => {
   const C = G.Career; C.newCareer(3); const c = C.c, u = c.user, J = C.job();

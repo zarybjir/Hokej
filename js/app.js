@@ -7,7 +7,8 @@ const SPEEDS = [0.7, 0.8, 0.9, 1, 1.1, 1.25];
 // sporty v hlavním menu (pořadí = pořadí položek)
 const SPORTS = [['hockey', 'HOKEJ'], ['curling', 'CURLING']];   // fotbal a vodní pólo jsou z nabídky vyřazené
 // který odznak z atlasu gfx/ach.jpg patří ke které výzvě
-const ACH_ICON = { goal: 0, hat: 1, win: 7, wins10: 23, shut: 9, hard: 10, legend: 2, comeback: 8, pp: 4, sh: 16, en: 17, sixer: 21, ot: 5, ot1: 20, tip: 3, hit: 14, so: 11, soGoal: 18, soSave: 13, three: 22, practice: 12, zam: 15, champ: 19, cup: 6 };
+const ACH_ICON = { goal: 0, hat: 1, win: 7, wins10: 23, shut: 9, hard: 10, legend: 2, comeback: 8, pp: 4, sh: 16, en: 17, sixer: 21, ot: 5, ot1: 20, tip: 3, hit: 14, so: 11, soGoal: 18, soSave: 13, three: 22, practice: 12, zam: 15, champ: 19, cup: 6,
+  derby: 24, promo: 25, award: 26, goalS: 27, world: 28, trade: 29, scout: 30, chem: 31, task: 32, streak: 33, crowd: 34, loyal: 35 };   // od 24: druhý atlas gfx/ach2.jpg (6×2)
 const WEATHER = ['off', 'moles', 'rain', 'rainmoles', 'random'];
 const PRACTICE = [['shoot', 'STŘELBA A PŘIHRÁVKY', 'Celá formace proti brankáři, bez soupeřů a bez času. Po gólu nebo zákroku dostaneš puk znovu.'],
   ['pp', 'PŘESILOVKA 5 NA 4', 'Útočíš v pásmu proti čtyřem bránícím. Když puk vyjede z pásma, začíná se znovu.'],
@@ -367,15 +368,15 @@ const App = {
     const ctx = R.ctx;
     R.chromeText('VÝZVY', R.W / 2, 50, 46);
     ctx.font = font(15, 'bold'); ctx.fillStyle = '#8fa6c8'; ctx.textAlign = 'center';
-    ctx.fillText('Splněno ' + Ach.done() + ' z ' + ACH.length + ' (platí exhibice, kariéra i trénink, pokud hraješ ty)', R.W / 2, 92);
+    ctx.fillText('Splněno ' + Ach.done() + ' z ' + ACH.length + ' (zápasové výzvy platí, jen když hraješ ty)', R.W / 2, 92);
     ACH.forEach(([id, name, desc], i) => {
-      const col = i % 2, row = Math.floor(i / 2), x = R.W / 2 - 600 + col * 610, y = 120 + row * 52, got = !!Ach.got[id];
-      R.panel(x, y, 590, 46, got ? 0.92 : 0.5);
+      const col = i % 3, row = Math.floor(i / 3), x = R.W / 2 - 618 + col * 414, y = 120 + row * 52, got = !!Ach.got[id];
+      R.panel(x, y, 408, 46, got ? 0.92 : 0.5);
       if (got) { ctx.fillStyle = ACC; ctx.fillRect(x, y, 5, 46); }
       ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
       // odznak z gfx/ach.jpg (atlas 6×4); nesplněný je ztlumený
-      if (!this.achImg) { this.achImg = new Image(); this.achImg.src = 'gfx/ach.jpg'; }
-      const ic = ACH_ICON[id], io = this.achImg.complete && this.achImg.naturalWidth && ic != null ? 40 : 0;
+      if (!this.achImgs) this.achImgs = ['gfx/ach.jpg', 'gfx/ach2.jpg'].map((src) => { const im = new Image(); im.src = src; return im; });
+      const ic0 = ACH_ICON[id], ic = ic0 % 24, aim = this.achImg = this.achImgs[ic0 >= 24 ? 1 : 0], io = aim.complete && aim.naturalWidth && ic0 != null ? 40 : 0;
       if (io) { ctx.save(); ctx.globalAlpha = got ? 1 : 0.5; ctx.beginPath(); ctx.arc(x + 30, y + 23, 19, 0, TAU); ctx.clip(); ctx.drawImage(this.achImg, (ic % 6) * 128 + 6, Math.floor(ic / 6) * 128 + 6, 116, 116, x + 11, y + 4, 38, 38); ctx.restore(); }
       ctx.font = font(17); ctx.fillStyle = got ? ACC : '#8a93a6'; ctx.fillText((io ? '' : got ? '★ ' : '☆ ') + name, x + 16 + io, y + 15);
       ctx.font = font(12, 'bold'); ctx.fillStyle = got ? '#fff' : '#8a93a6'; ctx.fillText(desc, x + 16 + io, y + 34);

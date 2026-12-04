@@ -1057,21 +1057,21 @@ const G3 = {
     }
     const dust = new THREE.Mesh(this.iceFlat.clone().rotateX(-Math.PI / 2), new THREE.MeshStandardMaterial({ map: canvasTex(nc, true, 4), transparent: true, depthWrite: false, roughness: 1, polygonOffset: true, polygonOffsetFactor: -3 }));
     dust.position.y = 0.012; dust.renderOrder = 2; dust.receiveShadow = true; G.add(dust);
-    // ovál stadionu: tři stupně s namalovanými diváky (daleko, stačí textura), mezi nimi betonové čelo
+    // ovál stadionu: jeden stupeň s namalovanými diváky (daleko, stačí textura), betonové čelo a zadní stěna
     const [cc, cg] = mkCanvas(1024, 256); cg.fillStyle = '#141820'; cg.fillRect(0, 0, 1024, 256);
     const pal = ['#c8102e', '#1f3f7a', '#f4c542', '#e6e6e6', '#2b2b2b', '#0b6e3a', '#ff7a1a', '#1e9bd7', '#8a8a8a', '#f2f2f2', '#d8a582'];
     for (let r = 0; r < 26; r++) for (let x = (r % 2) * 4; x < 1024; x += 8) { if (rnd() < 0.1) continue; cg.fillStyle = pal[Math.floor(rnd() * pal.length)]; cg.fillRect(x + rnd() * 2, r * 9.8 + 3, 5, 6); cg.fillStyle = '#d8a582'; cg.fillRect(x + 1.5 + rnd(), r * 9.8 + 1, 2.5, 2.5); }
     const ct = canvasTex(cc, true, this.aniso); ct.wrapS = THREE.RepeatWrapping;
     const crowdM = new THREE.MeshStandardMaterial({ map: ct, roughness: 0.95, side: THREE.DoubleSide }), conc = new THREE.MeshStandardMaterial({ color: 0x4a5160, roughness: 0.95, side: THREE.DoubleSide });
     const tier = (d0, z0, d1, z1, mat) => { const A = ring(d0), B = ring(d1), L = loopInfo(A); G.add(new THREE.Mesh(stripGeo(L.n, (i, k) => { const q = (k ? B : A)[i % L.n]; return [q[0], q[1], k ? z1 : z0]; }, (i, k) => [L.s[i] / 110, k ? 1 : 0]), mat)); };
-    tier(75, 0, 75, 9, conc); tier(75, 9, 120, 36, crowdM); tier(120, 36, 120, 44, conc); tier(120, 44, 165, 78, crowdM); tier(165, 78, 165, 86, conc); tier(165, 86, 200, 116, crowdM); tier(200, 116, 200, 124, conc);
+    tier(70, 0, 70, 6, conc); tier(70, 6, 112, 30, crowdM); tier(112, 30, 112, 35, conc);   // jeden nižší stupeň, ať stadion nepůsobí přehnaně
     // stožáry se světly v rozích
     const lampM = new THREE.MeshBasicMaterial({ color: new THREE.Color(2.2, 2.2, 2) }), steel = new THREE.MeshStandardMaterial({ color: 0x2a2e36, roughness: 0.6, metalness: 0.5 });
     for (const sx of [-1, 1]) for (const sz of [-1, 1]) {
-      const x = sx * (RINK.HL + 175), z = sz * (RINK.HW + 175), pole = new THREE.Mesh(new THREE.BoxGeometry(4, 190, 4), steel); pole.position.set(x, 95, z); G.add(pole);
-      const head = new THREE.Group(); head.position.set(x, 196, z); head.lookAt(0, 0, 0); G.add(head);
-      const fr = new THREE.Mesh(new THREE.BoxGeometry(40, 24, 2), steel); fr.position.z = -1.2; head.add(fr);
-      for (let i = 0; i < 6; i++) for (let j = 0; j < 4; j++) { const l = new THREE.Mesh(new THREE.PlaneGeometry(4.6, 3.6), lampM); l.position.set((i - 2.5) * 6.2, (j - 1.5) * 5.4, 0); head.add(l); }
+      const x = sx * (RINK.HL + 105), z = sz * (RINK.HW + 105), pole = new THREE.Mesh(new THREE.BoxGeometry(3, 100, 3), steel); pole.position.set(x, 50, z); G.add(pole);
+      const head = new THREE.Group(); head.position.set(x, 104, z); head.lookAt(0, 0, 0); G.add(head);
+      const fr = new THREE.Mesh(new THREE.BoxGeometry(30, 18, 1.5), steel); fr.position.z = -1.2; head.add(fr);
+      for (let i = 0; i < 6; i++) for (let j = 0; j < 4; j++) { const l = new THREE.Mesh(new THREE.PlaneGeometry(3.4, 2.7), lampM); l.position.set((i - 2.5) * 4.6, (j - 1.5) * 4, 0); head.add(l); }
     }
     // sněžení kolem kamery
     const N = this.flN = 1300, fp = new Float32Array(N * 3); this.flP = Array.from({ length: N }, () => [rand(-80, 80), rand(0, 45), rand(-60, 60), rand(5, 9), rand(0, TAU)]);
