@@ -718,6 +718,11 @@ test('obtížnost změněná v rozehraném zápase platí hned', (G) => {
   g.setDiff(1); ok(g.diff === G.DIFF[1] && g.cfg.diff === 1, 'obtížnost se přepne'); ok(g.teams[1].spdMod === G.DIFF[1].cpuSpd, 'rychlost soupeře podle nové obtížnosti');
   g.setDiff(4); ok(g.diff === G.DIFF[4] && g.teams[1].spdMod === G.DIFF[4].cpuSpd, 'a zpátky nahoru'); ok(g.diffMin === 1, 'pro úspěchy platí nejnižší obtížnost, na které se hrálo');
 });
+test('bodyček hru nezastaví (jen trhne kamerou)', (G) => {
+  const g = new G.Game({ home: 0, away: 1, humans: [{ dev: idleDev(), team: 0, assist: 0 }], periodLen: 120 }); g.sfx = g.say = g.pop = g.feel = () => {};
+  const a = g.teams[0].skaters[0], b = g.teams[1].skaters[0]; g.state = 'play'; g.hitStop = 0; g.punch = 0;
+  g.hit(a, b, 40, 1, 0); ok(!(g.hitStop > 0), 'po bodyčeku hra běží dál'); ok(g.punch > 0, 'kamera trhne');
+});
 test('curling: zápas doběhne, bodování endu, síla „do domu“ dojede do kruhů', (G) => {
   const C = G.CURL;
   const g = new G.Curling({ home: 0, away: 1, humans: [], silent: true, ends: 2 }); let bad = '', maxSt = 0, t = 0;

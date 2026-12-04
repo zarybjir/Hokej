@@ -300,7 +300,7 @@ gameMixin(class {
     if (this.puck.owner === b) this.loosePuck(b, b.vx * 0.6 + rand(-6, 6), b.vy * 0.6 + rand(-6, 6));
     this.sfx('hit', clamp(force / 30, 0.4, 1));
     this.shake = Math.max(this.shake, clamp(force / 25, 0.2, 1) * 0.6);
-    this.impact(clamp((force - 16) / 150, 0.03, 0.11), clamp(force / 40, 0.3, 1));
+    this.impact(0, clamp(force / 40, 0.3, 1));   // jen trhnutí kamery: zastavení hry (až 0,11 s) při bodyčeku působilo jako zaseknutí
     if (force > 24) {
       if (this.achOn && a.ctrl >= 0) Ach.unlock('hit');
       this.pop('TVRDÝ HIT!', b.x, b.y, '#ff5a3c');

@@ -1,8 +1,9 @@
 {
-  "build": 138,
-  "version": "2.38",
+  "build": 139,
+  "version": "2.39",
   "date": "2026-12-04",
   "notes": [
+    "Bodyček už hru na okamžik nezastavuje (působilo to jako zaseknutí), zůstalo jen trhnutí kamery",
     "Oprava: když se ovladač během zápasu odpojí a vrátí jako nové zařízení, hráči ho zase poslouchají",
     "Obtížnost změněná v nastavení z pauzy platí hned v rozehraném zápase",
     "3D hlavy hráčů mají celou bradu a krk"
