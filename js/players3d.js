@@ -194,7 +194,7 @@ const BODY_FRAG = `
       }
     }
   }
-  else if (y > 1.5 && ax < 0.08) c = vec3(0.06);     // chránič krku
+  else if (y > 1.5 && ax < 0.08) c = uHead > 0.5 ? uSkin : vec3(0.06);     // chránič krku; s 3D hlavou holý krk, ať hlava nesedí na černém pruhu
   else if (y > hemY && uRef > 0.5) {
     c = fract(atan(vPos.x, vPos.z) / 6.2832 * 14.0) < 0.5 ? uJersey : uStripe;
     if (y > 1.44) c = uStripe;

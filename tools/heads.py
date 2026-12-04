@@ -1,14 +1,14 @@
 # Hlavy hráčů z Meshy (image-to-3D z portrétů z Gemini) → models/heads.glb
 # Použití: blender -b -P tools/heads.py -- models/heads.glb <složka se zdroji head0.glb, head1.glb…> [náhled.png]
 # Zdroje (busty s texturou, ~3 MB) se do repa neukládají.
-# Postup: bustu uříznout v nejužším místě krku (síť se dál nezjednodušuje – rozbilo by to mapování textury; počet trojúhelníků se zadává už v Meshy),
+# Postup: bustu uříznout pod krkem (kde se začínají rozšiřovat ramena) (síť se dál nezjednodušuje – rozbilo by to mapování textury; počet trojúhelníků se zadává už v Meshy),
 # zmenšit texturu a posadit na místo hlavy základní postavy
-# (souřadnice postavy v metrech: y nahoru, z dopředu; temeno 1,81, šířka hlavy 0,238). Ve hře G3.loadBase → G3.pheads, HModel ji připne ke kosti hlavy.
+# (souřadnice postavy v metrech: y nahoru, z dopředu; temeno 1,83, šířka hlavy 0,204 – užší než helma, jinak brada zapadne do límce). Ve hře G3.loadBase → G3.pheads, HModel ji připne ke kosti hlavy.
 import bpy, bmesh, sys, os, math, glob
 import numpy as np
 from mathutils import Vector, Matrix
 A = sys.argv[sys.argv.index('--') + 1:]; OUT, SRC = A[0], A[1]
-TOP, WID, DEP, TEX = 1.812, 0.232, 0.25, 768
+TOP, WID, DEP, TEX = 1.826, 0.204, 0.25, 768
 bpy.ops.wm.read_factory_settings(use_empty=True)
 heads = []
 for i, f in enumerate(sorted(glob.glob(os.path.join(SRC, 'head*.glb')))):
@@ -24,7 +24,10 @@ for i, f in enumerate(sorted(glob.glob(os.path.join(SRC, 'head*.glb')))):
     w3 = rs.dirichlet((1, 1, 1), (len(tri), 12)); co = np.einsum('tsk,tkc->tsc', w3, co[tri]).reshape(-1, 3)
     zs = np.linspace(zmin, zmax, 81); wd = np.array([np.ptp(co[(co[:, 2] >= a) & (co[:, 2] < b), 0]) if ((co[:, 2] >= a) & (co[:, 2] < b)).sum() > 3 else 0 for a, b in zip(zs[:-1], zs[1:])])
     ih = 40 + int(np.argmax(wd[40:])); hw = wd[ih]
-    lo = max(0, int(ih - 1.6 * hw / H * 80)); ineck = lo + int(np.argmin(wd[lo:ih - 6])); zcut = zs[ineck]
+    lo = max(0, int(ih - 2.2 * hw / H * 80)); ineck = lo + int(np.argmin(wd[lo:ih - 6]))
+    il = ineck
+    while il > 0 and wd[il - 1] <= wd[ineck] * 1.3: il -= 1   # krk nechat celý: řez až tam, kde se začínají rozšiřovat ramena
+    zcut = max(zs[il], zmax - (TOP - 1.5) * hw / WID)   # ne hlouběji než do límce dresu
     bm = bmesh.new(); bm.from_mesh(me)
     bmesh.ops.bisect_plane(bm, geom=bm.verts[:] + bm.edges[:] + bm.faces[:], plane_co=(0, 0, zcut), plane_no=(0, 0, 1), clear_inner=True)
     bm.to_mesh(me); bm.free()
