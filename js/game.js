@@ -322,6 +322,8 @@ class Game {
   handleHumans(dt = 1 / 60) {
     const pk = this.puck;
     for (const h of this.humans) {
+      // ovladač se během zápasu odpojil (prohlížeč ho po znovupřipojení umí vrátit jako nové zařízení): hráče převezme jiné aktivní zařízení, které nikdo nedrží
+      if (h.dev.connected === false) { const nd = Input.activeDevices().find((q) => !this.humans.some((o) => o.dev === q)); if (nd) h.dev = nd; }
       const d = h.dev, p = h.player;
       if (!p && this.state !== 'shootout') continue;
       const st = d.st;

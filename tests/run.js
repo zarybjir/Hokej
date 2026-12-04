@@ -705,6 +705,14 @@ test('nálada zápasu: gól dá momentum, počítač při prohře v závěru ris
 });
 
 
+test('odpojený ovladač: hráče převezme jiné aktivní zařízení', (G) => {
+  const a = idleDev(), b = idleDev(), old = G.Input.devices; a.connected = true; a.active = true; b.connected = true; b.active = true;
+  const g = new G.Game({ home: 0, away: 1, humans: [{ dev: a, team: 0, assist: 0 }], silent: true, periodLen: 120 });
+  try {
+    G.Input.devices = [a, b]; g.handleHumans(1 / 60); ok(g.humans[0].dev === a, 'připojený ovladač si hráče nechá');
+    a.connected = false; g.handleHumans(1 / 60); ok(g.humans[0].dev === b, 'po odpojení hráče převezme druhé zařízení');
+  } finally { G.Input.devices = old; }
+});
 test('curling: zápas doběhne, bodování endu, síla „do domu“ dojede do kruhů', (G) => {
   const C = G.CURL;
   const g = new G.Curling({ home: 0, away: 1, humans: [], silent: true, ends: 2 }); let bad = '', maxSt = 0, t = 0;
