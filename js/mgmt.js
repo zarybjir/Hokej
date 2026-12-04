@@ -26,10 +26,13 @@ Object.assign(Career, {
     if (c.job.goal == null) c.job.goal = this.goalFor(c.user);
     return c.job;
   },
+  // zápas pod otevřeným nebem: v některých sezónách první domácí zápas ligy (velký stadion, 2,5× víc diváků)
+  isOut(m) { return !!(this.c.out && m && m.comp === 'L' && m.h === this.c.user); },
   jobStart() {
     const c = this.c, J = this.job(); J.goal = this.goalFor(c.user); J.eval = null; J.offers = null; J.done = false; J.warn = false; c.streak = 0;
     for (const p of c.teams[c.user].players) if (p.chem) p.chem = Math.round(p.chem * 0.6);   // přes léto část sehranosti vyprchá
     this.news(`Vedení klubu určilo cíl sezóny: ${GOALS[J.goal].toLowerCase()}.`);
+    c.out = Math.random() < 0.5; if (c.out) this.news('První domácí zápas ligy se letos hraje pod otevřeným nebem na velkém stadionu.');
   },
   // kam až tým došel: 0 bez play-off, 1 čtvrtfinále, 2 semifinále, 3 finále, 4 titul
   poLevel(ti) { const po = this.c.po; if (!po) return 0; if (po.champion === ti) return 4; let lv = 0; po.rounds.forEach((rd, i) => { if (rd.some((s) => s.a === ti || s.b === ti)) lv = i + 1; }); return lv; },

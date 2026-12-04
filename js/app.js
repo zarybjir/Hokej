@@ -280,7 +280,7 @@ const App = {
   },
   ruleCfg() {
     const S = Settings.data;
-    return { gkManual: !!S.gkManual, periodLen: S.periodLen * 60, diff: clamp(S.diff, 0, DIFF.length - 1), autoChange: S.autoChange !== false, penalties: S.penalties !== false,
+    return { outdoor: !!S.outdoor, gkManual: !!S.gkManual, periodLen: S.periodLen * 60, diff: clamp(S.diff, 0, DIFF.length - 1), autoChange: S.autoChange !== false, penalties: S.penalties !== false,
       injuries: S.injuries !== false, zamboni: S.zamboni || 'auto', offside: S.offside !== false, icing: S.icing !== false, icingMode: S.icingMode || 'touch',
       tempo: S.tempo == null ? 1 : S.tempo, inertia: S.inertia !== false, arcade: !!S.arcade, weather: /^rain/.test(S.weather) ? 'rain' : S.weather === 'random' ? 'random' : 'off', moles: /moles$/.test(S.weather || ''), ot: S.ot || '3v3', shootout: S.shootout !== false, cpuAggr: S.cpuAggr == null ? 1 : S.cpuAggr, tactics: [S.tactics, S.tactics] };
   },
@@ -632,6 +632,7 @@ const App = {
         { label: 'STŘÍDÁNÍ FORMACÍ', val: () => (S.autoChange !== false ? 'AUTOMATICKY' : 'RUČNĚ (LB)'), set: () => { S.autoChange = S.autoChange === false; } },
         { label: 'AGRESIVITA SOUPEŘE', val: () => '◄ ' + ['NÍZKÁ', 'NORMÁLNÍ', 'VYSOKÁ'][S.cpuAggr == null ? 1 : S.cpuAggr] + ' ►', set: (d) => { S.cpuAggr = ((S.cpuAggr == null ? 1 : S.cpuAggr) + (d || 1) + 3) % 3; },
           hint: 'Jak často počítač napadá, šťouchá holí a hraje bodyčeky (a tím i fauluje).' },
+        { label: 'STADION', val: () => (S.outdoor ? 'POD OTEVŘENÝM NEBEM' : 'HALA'), set: () => { S.outdoor = !S.outdoor; }, hint: 'Platí pro přátelské zápasy od příštího zápasu. V kariéře se venku hraje jen občas na začátku sezóny.' },
         { label: 'BRANKÁŘ', val: () => (S.gkManual ? 'POMÁHÁM PRAVOU PÁČKOU' : 'AUTOMATICKY'), set: () => { S.gkManual = !S.gkManual; },
           hint: 'Když puk nemáš, pravá páčka posouvá tvého brankáře (vyjetí, do stran) a Y vypíchne puk útočníkovi těsně před brankou.' },
         { label: 'PLAY-OFF V KARIÉŘE', val: () => '◄ NA ' + clamp(S.poWins || 2, 2, 4) + ' VÍTĚZSTVÍ ►', set: (d) => { S.poWins = cyc([2, 3, 4], clamp(S.poWins || 2, 2, 4), d); } },

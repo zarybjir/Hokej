@@ -77,7 +77,7 @@ Object.assign(Career, {
       for (const p of ps) this.playerRound(p, true, won, tight);
       K.fans = clamp(K.fans + (won ? 2.5 : -2) + (home ? [1, 0, -1][K.ticket] : 0) + (55 - K.fans) * (0.02 + 0.01 * K.up.mkt), 0, 100);
       let inc = 0, att = 0;
-      if (home) { att = this.attendance(this.rivalOf(u) === um.a); inc = att * TICKET[K.ticket][1] / 1e6 * 0.12 - 0.3; }   // základní příjem z domácího zápasu (0,35) už připsal record()
+      if (home) { att = this.attendance(this.rivalOf(u) === um.a); if (this.isOut(um)) { att = Math.round(att * 2.5); c.out = false; K.fans = clamp(K.fans + 3, 0, 100); this.news(`Zápas pod otevřeným nebem vidělo ${att.toLocaleString('cs-CZ')} diváků.`); } inc = att * TICKET[K.ticket][1] / 1e6 * 0.12 - 0.3; }   // základní příjem z domácího zápasu (0,35) už připsal record()
       const S = K.sponsor; let sp = 0;
       if (S) { sp = S.base + (won ? S.win : 0); if (--S.left <= 0) { this.news(`Smlouva se sponzorem ${S.name} skončila. V klubu čekají nové nabídky.`); K.sponsor = null; K.offers = this.sponsorOffers(); } }
       c.budget[u] = r2(c.budget[u] + inc + sp);

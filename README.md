@@ -361,6 +361,9 @@ Po zápasech přicházejí události s volbou. Forma hráče mění jeho výkon 
 - **Úkol vedení na zápas:** před derby vždy, jinak občas (vyhraj o dva góly, dostaň nejvýš jeden…). Za splnění je důvěra nebo peníze.
 - **Uzávěrka přestupů:** mezi 17. a 22. kolem se občas ozve jiný klub. Silný chce tvého zkušeného hráče za svůj výběr v draftu
   a peníze, slabý nabízí oporu za tvůj výběr. S výběrem navíc vybíráš v draftu dvakrát, bez něj vůbec.
+- **Zápas pod otevřeným nebem:** zhruba v každé druhé sezóně se první domácí zápas ligy hraje venku na velkém stadionu –
+  nízké zimní slunce a dlouhé stíny, sněží, na ledě leží poprašek, přijde 2,5× víc diváků. Venkovní stadion jde zapnout
+  i pro přátelské zápasy (Nastavení → Hra → Stadion).
 - **Mistrovství světa:** po každé druhé sezóně turnaj sedmi zemí složených z hráčů ligy podle národnosti. Vybereš si zemi
   a zápasy odehraješ nebo nasimuluješ; za titul roste pověst a morálka tvých hráčů z té země.
 - **Náklady:** na konci sezóny se z rozpočtu strhne provoz vylepšeného zázemí a část platů nad 24 mil. Kč.

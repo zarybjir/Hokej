@@ -514,7 +514,7 @@ const Career = {
     const humans = devs.slice(0, 4).map((d, i) => ({ dev: d, team: side, assist: App.assistFor(d, i) }));
     Sfx.init(); Sfx.resume();
     // kariéra: zápas vždy končí vítězstvím (prodloužení, nájezdy)
-    App.game = new Game({ home: m.h, away: m.a, humans, ...App.ruleCfg(), styles: side ? [null, this.club().style || ''] : [this.club().style || '', null], shootout: true, rosters: [this.rosterFor(m.h), this.rosterFor(m.a)], career: true });
+    App.game = new Game({ home: m.h, away: m.a, humans, ...App.ruleCfg(), outdoor: this.isOut(m), styles: side ? [null, this.club().style || ''] : [this.club().style || '', null], shootout: true, rosters: [this.rosterFor(m.h), this.rosterFor(m.a)], career: true });
     App.careerMatch = m; App.screen = 'game'; App.sel = 0;
   },
   finishPlayed(g) {
@@ -748,7 +748,8 @@ Object.assign(Career, {
       R.chromeText('VS', x0 + 300, 250, 44, '#fff', '#ff5a3c');
       this.T(this.teamName(m.h), x0 + 150, 340, 16, '#fff', 'center'); this.T(this.teamName(m.a), x0 + 450, 340, 16, '#fff', 'center');
       const derby = this.rivalOf(u) === (m.h === u ? m.a : m.h);
-      this.T((m.h === u ? 'DOMA' : 'VENKU') + (derby ? '   •   DERBY S RIVALEM' : ''), x0 + 300, 372, 16, derby ? '#ffd21f' : '#8fa6c8', 'center');
+      const out = this.isOut(m);
+      this.T((m.h === u ? 'DOMA' : 'VENKU') + (derby ? '   •   DERBY S RIVALEM' : '') + (out ? '   •   POD OTEVŘENÝM NEBEM' : ''), x0 + 300, 372, 16, derby || out ? '#ffd21f' : '#8fa6c8', 'center');
       if (m.comp === 'P') { const s = c.po.rounds[c.po.round][m.ref]; this.T(`Série ${TEAMS[s.a].abbr} ${s.wa}:${s.wb} ${TEAMS[s.b].abbr}  (hraje se na ${this.poWins()} vítězství)`, x0 + 300, 404, 15, '#cfd8ea', 'center'); }
       else { const o = m.h === u ? m.a : m.h, k = this.standings().indexOf(o); this.T(k >= 0 ? `Soupeř: ${k + 1}. místo, ${c.table[o].pts} b.` : `Soupeř z ${TEAMS[o].conf ? 'Západní' : 'Východní'} konference`, x0 + 300, 400, 15, '#cfd8ea', 'center'); }
       const inj = this.injured(u);

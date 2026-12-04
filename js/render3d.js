@@ -465,7 +465,7 @@ const G3 = {
     });
   },
   buildLights() {
-    this.scene.add(new THREE.HemisphereLight(0xeef3ff, 0x3a404c, 1.25));
+    this.scene.add(this.hemi = new THREE.HemisphereLight(0xeef3ff, 0x3a404c, 1.25));
     const k = this.key = new THREE.DirectionalLight(0xfff8f0, 2.6);
     const sc = k.shadow.camera; sc.left = -60; sc.right = 60; sc.top = 60; sc.bottom = -60; sc.near = 20; sc.far = 300;
     k.shadow.bias = -0.0004; k.shadow.normalBias = 0.04;
@@ -475,14 +475,14 @@ const G3 = {
     // rampy světel nad kluzištěm (odrážejí se v ledu, v bloomu září)
     const fix = new THREE.MeshBasicMaterial({ color: new THREE.Color(6, 6, 5.6) }), frame = new THREE.MeshStandardMaterial({ color: 0x23262d, roughness: 0.6, metalness: 0.5 });
     const fg = new THREE.BoxGeometry(5.2, 0.5, 2.2), lg = new THREE.PlaneGeometry(4.6, 1.7).rotateX(Math.PI / 2), tg = new THREE.BoxGeometry(150, 0.8, 0.8);
-    const fixtures = [];
+    const fixtures = [], roof = this.roofG = new THREE.Group(); this.scene.add(roof);
     for (const z of [-34, -12, 12, 34]) {
-      const truss = new THREE.Mesh(tg, frame); truss.position.set(0, 66.5, z); this.scene.add(truss);
+      const truss = new THREE.Mesh(tg, frame); truss.position.set(0, 66.5, z); roof.add(truss);
       for (let x = -70; x <= 70; x += 14) fixtures.push([x, z]);
     }
     const fi = new THREE.InstancedMesh(fg, frame, fixtures.length), li = new THREE.InstancedMesh(lg, fix, fixtures.length), mm = new THREE.Matrix4();
     fixtures.forEach(([x, z], i) => { mm.makeTranslation(x, 66, z); fi.setMatrixAt(i, mm); mm.makeTranslation(x, 65.7, z); li.setMatrixAt(i, mm); });
-    this.scene.add(fi, li);
+    roof.add(fi, li);
   },
   // ---------- postprocessing (vysoká kvalita): bloom + ladění + tone mapping ----------
   setPost(on) {
@@ -949,24 +949,27 @@ const G3 = {
 
   // ---------- tribuny a diváci ----------
   buildStands() {
-    const rows = 14, pos = [], rnd = mulberry32(42);
+    const rows = 14, rnd = mulberry32(42);
     const ring = (d) => rrPts(RINK.HL + d, RINK.HW + d, RINK.R + d, 10);
+    const D = (r) => 9 + r * 2.8, Z = (r) => 4.5 + r * 2.1;
+    const standGeo = this.standGeo = (rows, wall) => {
+    const pos = [];
     const tri = (a, b, c) => { for (const p of [a, b, c]) pos.push(p[0], p[2], -p[1]); };
     const quadStrip = (A, B) => { // A,B: smyčky stejné délky (x,y,z)
       const n = A.length;
       for (let i = 0; i < n; i++) { const j = (i + 1) % n; tri(A[i], A[j], B[i]); tri(B[i], A[j], B[j]); }
     };
-    const D = (r) => 9 + r * 2.8, Z = (r) => 4.5 + r * 2.1;
     for (let r = 0; r < rows; r++) {
       const inner = ring(D(r)), outer = ring(D(r + 1));
       if (r > 0) quadStrip(inner.map(([x, y]) => [x, y, Z(r - 1)]), inner.map(([x, y]) => [x, y, Z(r)]));
       quadStrip(inner.map(([x, y]) => [x, y, Z(r)]), outer.map(([x, y]) => [x, y, Z(r)]));
     }
     const ring0 = ring(D(rows));
-    quadStrip(ring0.map(([x, y]) => [x, y, Z(rows - 1)]), ring0.map(([x, y]) => [x, y, Z(rows - 1) + 30]));
-    const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); geo.computeVertexNormals();
+    quadStrip(ring0.map(([x, y]) => [x, y, Z(rows - 1)]), ring0.map(([x, y]) => [x, y, Z(rows - 1) + wall]));
+    const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); geo.computeVertexNormals(); return geo;
+    };
     this.standMat = new THREE.MeshStandardMaterial({ color: 0x0b0d12, roughness: 0.9, side: THREE.DoubleSide });   // tmavé hlediště, ať vyniknou diváci a led
-    this.scene.add(new THREE.Mesh(geo, this.standMat));
+    this.scene.add(this.standMesh = new THREE.Mesh(standGeo(rows, 30), this.standMat));
     // ochoz mezi mantinelem a tribunou + LED pás
     const r0 = ring(D(0)), L0 = loopInfo(r0);
     const [lc, lg] = mkCanvas(2048, 64);
@@ -991,7 +994,7 @@ const G3 = {
         seats.push([lerp(a[0], b[0], f), lerp(a[1], b[1], f), Z(r), rnd() * TAU, 0.9 + rnd() * 0.25]);
       }
     }
-    this.seats = seats;
+    this.seats = seats; this.seatsLow = seats.filter((q) => q[2] < Z(5)).length;   // prvních 5 řad: dočasná tribuna pod širým nebem
     const pal = ['#c8102e', '#1f3f7a', '#f4c542', '#e6e6e6', '#2b2b2b', '#0b6e3a', '#5b2c83', '#ff7a1a', '#1e9bd7', '#8a8a8a', '#6b3e26', '#d94f8a', '#111111', '#f2f2f2'];
     this.bodyMat = new THREE.MeshStandardMaterial({ roughness: 0.85 });
     this.headMat = new THREE.MeshStandardMaterial({ color: 0xd8a582, roughness: 0.7 });
@@ -1031,6 +1034,67 @@ const G3 = {
       p.y += 1.2 * s; m4.compose(p, q, sc); this.heads.setMatrixAt(i, m4);
     });
     this.bodies.instanceMatrix.needsUpdate = true; this.heads.instanceMatrix.needsUpdate = true;
+  },
+
+  // ---------- stadion pod otevřeným nebem ----------
+  // kluziště uprostřed velkého stadionu: nízké dočasné tribuny u mantinelu, zasněžená plocha, ovál s diváky, stožáry světel, zimní obloha s nízkým sluncem, sníh na ledě a sněžení
+  buildOutdoor() {
+    const G = this.outG = new THREE.Group(), rnd = mulberry32(98), ring = (d) => rrPts(RINK.HL + d, RINK.HW + d, RINK.R + d, 10); this.scene.add(G);
+    const [sc, sg] = mkCanvas(512, 256), gr = sg.createLinearGradient(0, 0, 0, 256);
+    for (const [k, c] of [[0, '#2f6cbd'], [0.3, '#6fa3dc'], [0.47, '#dce9f6'], [0.5, '#f6efe2'], [0.53, '#c9d3df'], [1, '#aeb9c8']]) gr.addColorStop(k, c);
+    sg.fillStyle = gr; sg.fillRect(0, 0, 512, 256);
+    const sky = new THREE.Mesh(new THREE.SphereGeometry(1200, 32, 16), new THREE.MeshBasicMaterial({ map: canvasTex(sc, true, 1), side: THREE.BackSide, fog: false, depthWrite: false })); sky.renderOrder = -1; G.add(sky);
+    const snowM = new THREE.MeshStandardMaterial({ color: 0xdfe7f1, roughness: 1, envMapIntensity: 0.2 });
+    const gnd = new THREE.Mesh(new THREE.PlaneGeometry(900, 700).rotateX(-Math.PI / 2), snowM); gnd.position.y = -0.06; gnd.receiveShadow = true; G.add(gnd);
+    const low = new THREE.Mesh(this.standGeo(5, 3.5), new THREE.MeshStandardMaterial({ color: 0x5a6272, roughness: 0.9, side: THREE.DoubleSide })); low.receiveShadow = true; G.add(low);
+    // napadaný sníh na ledě: jemný poprašek, u mantinelů víc (stíny hráčů na něj dopadají)
+    const [nc, ng] = mkCanvas(1024, 436);
+    for (let i = 0; i < 2600; i++) {
+      const x = rnd() * 1024, y = rnd() * 436, e = Math.min(x, 1024 - x, y, 436 - y) / 5.12, near = e < 9;   // e = vzdálenost od mantinelu ve stopách
+      if (!near && rnd() < 0.72) continue;
+      const r = near ? 6 + rnd() * 16 : 4 + rnd() * 12, a = near ? 0.1 + rnd() * 0.16 : 0.03 + rnd() * 0.05, gd = ng.createRadialGradient(x, y, 0, x, y, r);
+      gd.addColorStop(0, `rgba(255,255,255,${a})`); gd.addColorStop(1, 'rgba(255,255,255,0)'); ng.fillStyle = gd; ng.fillRect(x - r, y - r, r * 2, r * 2);
+    }
+    const dust = new THREE.Mesh(this.iceFlat.clone().rotateX(-Math.PI / 2), new THREE.MeshStandardMaterial({ map: canvasTex(nc, true, 4), transparent: true, depthWrite: false, roughness: 1, polygonOffset: true, polygonOffsetFactor: -3 }));
+    dust.position.y = 0.012; dust.renderOrder = 2; dust.receiveShadow = true; G.add(dust);
+    // ovál stadionu: tři stupně s namalovanými diváky (daleko, stačí textura), mezi nimi betonové čelo
+    const [cc, cg] = mkCanvas(1024, 256); cg.fillStyle = '#141820'; cg.fillRect(0, 0, 1024, 256);
+    const pal = ['#c8102e', '#1f3f7a', '#f4c542', '#e6e6e6', '#2b2b2b', '#0b6e3a', '#ff7a1a', '#1e9bd7', '#8a8a8a', '#f2f2f2', '#d8a582'];
+    for (let r = 0; r < 26; r++) for (let x = (r % 2) * 4; x < 1024; x += 8) { if (rnd() < 0.1) continue; cg.fillStyle = pal[Math.floor(rnd() * pal.length)]; cg.fillRect(x + rnd() * 2, r * 9.8 + 3, 5, 6); cg.fillStyle = '#d8a582'; cg.fillRect(x + 1.5 + rnd(), r * 9.8 + 1, 2.5, 2.5); }
+    const ct = canvasTex(cc, true, this.aniso); ct.wrapS = THREE.RepeatWrapping;
+    const crowdM = new THREE.MeshStandardMaterial({ map: ct, roughness: 0.95, side: THREE.DoubleSide }), conc = new THREE.MeshStandardMaterial({ color: 0x4a5160, roughness: 0.95, side: THREE.DoubleSide });
+    const tier = (d0, z0, d1, z1, mat) => { const A = ring(d0), B = ring(d1), L = loopInfo(A); G.add(new THREE.Mesh(stripGeo(L.n, (i, k) => { const q = (k ? B : A)[i % L.n]; return [q[0], q[1], k ? z1 : z0]; }, (i, k) => [L.s[i] / 110, k ? 1 : 0]), mat)); };
+    tier(75, 0, 75, 9, conc); tier(75, 9, 120, 36, crowdM); tier(120, 36, 120, 44, conc); tier(120, 44, 165, 78, crowdM); tier(165, 78, 165, 86, conc); tier(165, 86, 200, 116, crowdM); tier(200, 116, 200, 124, conc);
+    // stožáry se světly v rozích
+    const lampM = new THREE.MeshBasicMaterial({ color: new THREE.Color(2.2, 2.2, 2) }), steel = new THREE.MeshStandardMaterial({ color: 0x2a2e36, roughness: 0.6, metalness: 0.5 });
+    for (const sx of [-1, 1]) for (const sz of [-1, 1]) {
+      const x = sx * (RINK.HL + 175), z = sz * (RINK.HW + 175), pole = new THREE.Mesh(new THREE.BoxGeometry(4, 190, 4), steel); pole.position.set(x, 95, z); G.add(pole);
+      const head = new THREE.Group(); head.position.set(x, 196, z); head.lookAt(0, 0, 0); G.add(head);
+      const fr = new THREE.Mesh(new THREE.BoxGeometry(40, 24, 2), steel); fr.position.z = -1.2; head.add(fr);
+      for (let i = 0; i < 6; i++) for (let j = 0; j < 4; j++) { const l = new THREE.Mesh(new THREE.PlaneGeometry(4.6, 3.6), lampM); l.position.set((i - 2.5) * 6.2, (j - 1.5) * 5.4, 0); head.add(l); }
+    }
+    // sněžení kolem kamery
+    const N = this.flN = 1300, fp = new Float32Array(N * 3); this.flP = Array.from({ length: N }, () => [rand(-80, 80), rand(0, 45), rand(-60, 60), rand(5, 9), rand(0, TAU)]);
+    const fg = new THREE.BufferGeometry(); fg.setAttribute('position', new THREE.BufferAttribute(fp, 3));
+    this.flM = new THREE.Points(fg, new THREE.PointsMaterial({ color: 0xffffff, size: 0.85, transparent: true, opacity: 0.9, depthWrite: false })); this.flM.frustumCulled = false; G.add(this.flM);
+  },
+  setOutdoor(on) {
+    if (!!this.outOn === on) return;
+    this.outOn = on;
+    if (on && !this.outG) this.buildOutdoor();
+    if (this.outG) this.outG.visible = on;
+    this.roofG.visible = !on; this.standMesh.visible = !on;
+    this.bodies.count = this.heads.count = on ? this.seatsLow : this.seats.length;
+    this.hemi.color.set(on ? 0xcfe2ff : 0xeef3ff); this.hemi.groundColor.set(on ? 0x8d97a8 : 0x3a404c); this.hemi.intensity = on ? 1.15 : 1.25;
+    this.key.color.set(on ? 0xffe2b8 : 0xfff8f0); this.key.intensity = on ? 3.1 : 2.6;
+  },
+  syncOutdoor(t, dt) {
+    const a = this.flM.geometry.attributes.position, cx = this.camT.x, cz = -this.camT.y;
+    this.flP.forEach((p, i) => {
+      p[1] -= p[3] * dt; if (p[1] < 0) { p[1] += 45; p[0] = rand(-80, 80); p[2] = rand(-60, 60); }
+      a.setXYZ(i, cx + p[0] + Math.sin(t * 0.9 + p[4]) * 1.5, p[1], cz + p[2] + Math.cos(t * 0.7 + p[4]) * 1.2);
+    });
+    a.needsUpdate = true;
   },
 
   // ---------- branky ----------
@@ -1742,6 +1806,7 @@ float wH(vec2 p) {
   render(g, players, pk, t, dt, refs) {
     if (this.fail) return;
     if (g) this.setSport(g.sport || 'hockey');
+    this.setOutdoor(!!(g && g.cfg && g.cfg.outdoor)); if (this.outOn) this.syncOutdoor(t, dt);
     if (g && this.modelGame !== g) this.buildModels(g);
     const vis = new Set();
     for (const p of refs ? players.concat(refs) : players) {
@@ -1803,7 +1868,8 @@ float wH(vec2 p) {
     this.ledTex.offset.x = (this.ledTex.offset.x + dt * 0.08) % 1;
     const k = this.key;
     k.target.position.set(this.camT.x, 0, -this.camT.y);
-    k.position.set(this.camT.x + 25, 120, -this.camT.y + 30);
+    if (this.outOn) k.position.set(this.camT.x - 105, 58, -this.camT.y + 62);   // nízké zimní slunce: dlouhé stíny
+    else k.position.set(this.camT.x + 25, 120, -this.camT.y + 30);
     if (g && g !== this.wearGame) { this.wearGame = g; this.clearWear(); }
     // rolba mezi třetinami: automaticky smaže vše, při ručním řízení zůstane, co se neuklidilo, vypnutá nic
     if (g && this.wearPeriod !== g.period) { this.wearPeriod = g.period; if (g.iceManual) g.iceManual = false; else if (g.cfg.zamboni !== 'off') this.clearWear(); }

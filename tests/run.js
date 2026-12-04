@@ -528,6 +528,13 @@ test('kariéra – skauting draftu, sehranost formací, styl hry a derby', (G) =
   // derby: výhra nad rivalem zvedne fanoušky i důvěru víc, na stadion přijde víc lidí
   const rv = C.rivalOf(u), J = C.job(), run = (o) => { K.fans = 50; J.trust = 50; c.streak = 0; C.mgmtRound({ h: u, a: o }, w); return [K.fans, J.trust]; };
   const d1 = run(rv), d0 = run((u + 9) % 32); ok(d1[0] > d0[0] + 3 && d1[1] > d0[1] && C.attendance(true) > C.attendance(false), 'derby nemá větší váhu');
+  // zápas pod otevřeným nebem: jen první domácí zápas ligy, 2,5× víc diváků, pak se příznak smaže; starší uložená pozice (bez c.out) hraje v hale
+  const o = (u + 9) % 32, hm = { h: u, a: o, comp: 'L' }; c.out = true;
+  ok(C.isOut(hm) && !C.isOut({ h: o, a: u, comp: 'L' }) && !C.isOut({ h: u, a: o, comp: 'C' }), 'venku se hraje jen domácí zápas ligy');
+  const g2 = new G.Game({ home: u, away: o, humans: [], silent: true, outdoor: C.isOut(hm) }); ok(g2.cfg.outdoor === true, 'venkovní stadion se do zápasu nepředal');
+  K.fans = 50; const base = C.attendance(false); C.clubRound(hm, w);
+  ok(K.last.att > base * 2.2 && c.out === false && c.news[0].includes('otevřeným nebem'), 'venkovní zápas nemá víc diváků: ' + K.last.att + ' / ' + base);
+  delete c.out; ok(!C.isOut(hm), 'stará pozice bez příznaku');
 });
 test('kariéra – úkol vedení, výměna za výběr v draftu, série play-off podle nastavení', (G) => {
   const C = G.Career; C.newCareer(3); const c = C.c, u = c.user, J = C.job();
