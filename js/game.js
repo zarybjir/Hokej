@@ -23,6 +23,7 @@ function applySport(s) {
   Object.assign(RINK, SPORT === 'football' ? { NET_W: 5, NET_H: 6.5 } : SPORT === 'polo' ? { NET_W: 5, NET_H: 3 } : { NET_W: 3, NET_H: 4 });
 }
 const TEMPO = [1, 0.8, 0.66];   // rychlé (původní) / střední / klidné
+const SHOT_G = 0.35;   // vystřelený puk padá pomaleji než volný (plochá dráha místo oblouku)
 const SWING_T = 0.13; // doba švihu od nápřahu k úderu do puku
 const HUMAN_COLORS = ['#ffd21f', '#2ee6ff', '#ff4fd8', '#7dff4f'];
 const PERIOD_NAMES = ['', '1. TŘETINA', '2. TŘETINA', '3. TŘETINA', 'PRODLOUŽENÍ'];

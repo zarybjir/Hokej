@@ -99,6 +99,10 @@ gameMixin(class {
     if (w < 0.22) this.shoot(p, 0, false, aim, false, { snap, z: snap ? 'high' : z });
     else { p.swingT = this.swT; p.swingW = w; p.swingArgs = [clamp((w - 0.22) / 0.75, 0, 1), true, aim, false, { z }]; p.winding = false; }
   }
+  // výška střely bez míření: většinou po ledě nebo nízko, občas do půlky branky, jen někdy pod břevno
+  shotZ(slap) { const r = Math.random(); return r < (slap ? 0.6 : 0.5) ? rand(0.05, 0.9) : r < 0.88 ? rand(0.9, 2.3) : rand(2.3, 3.55); }
+  // gravitace puku: vystřelený puk letí plochou dráhou (rotuje a nese se), dokud nedopadne nebo ho někdo netečuje
+  pkG() { const sh = this.puck.shot; return sh && sh.flat ? PH.G * SHOT_G : PH.G; }
   shoot(p, power, slap, aimY, oneTimer, opt = {}) {
     const pk = this.puck;
     if (pk.owner !== p) { p.winding = false; p.windT = 0; return; }
@@ -115,7 +119,7 @@ gameMixin(class {
       if (Math.random() < 0.25) ty *= rand(0, 0.6);
     }
     const nh = RINK.NET_H / 4;   // výška branky (hokej 4 stopy)
-    const tz = (empty ? rand(0.1, 1.2) : opt.z === 'high' ? rand(2.5, 3.75) : opt.z === 'low' ? rand(0.1, 0.6) : slap ? rand(0.15, 3.6) : rand(0.25, 3.3)) * nh;
+    const tz = (empty ? rand(0.1, 1.2) : opt.z === 'high' ? rand(2.5, 3.75) : opt.z === 'low' ? rand(0.1, 0.6) : this.shotZ(slap)) * nh;
     const dx = nx - pk.x, dy = ty - pk.y, d = Math.hypot(dx, dy);
     const ft = this.fat(p);
     // bekhend: střela „přes tělo" (hráč není natočený k brance) – slabší a méně přesná, ale brankáře zaskočí
@@ -133,9 +137,9 @@ gameMixin(class {
     const ang = Math.atan2(dy, dx) + gauss() * err;
     // tvrdý příklep může zlomit hůl: puk jen odskočí a hráč je pár vteřin bez hole
     if (slap && this.state === 'play' && Math.random() < (0.008 + 0.03 * power * power) * (this.cfg.sticks === false ? 0 : 1)) return this.breakStick(p, ang, speed);
-    const t = d / speed, vz = (tz + 0.5 * PH.G * t * t) / t;
+    const t = d / speed, vz = (tz + 0.5 * PH.G * SHOT_G * t * t) / t;
     pk.owner = null; pk.vx = Math.cos(ang) * speed; pk.vy = Math.sin(ang) * speed; pk.vz = vz; pk.z = 0.1;
-    pk.shot = { by: p, team: p.team, t: this.time, counted: false, dist: d, deke: this.time - (p.dekeAt || -9) < 0.7, sx: pk.x, sy: pk.y, bh, high: opt.z === 'high', snap: !!opt.snap };
+    pk.shot = { by: p, team: p.team, t: this.time, counted: false, dist: d, flat: true, deke: this.time - (p.dekeAt || -9) < 0.7, sx: pk.x, sy: pk.y, bh, high: opt.z === 'high', snap: !!opt.snap };
     if (this.state === 'play') { pk.shot.log = { team: p.team, u: s * pk.x, v: s * pk.y, res: 'miss', by: p, t: this.time }; this.shotLog.push(pk.shot.log); }
     if (bh) this.pop('BEKHEND', p.x, p.y, '#cfd8ea'); else if (opt.snap) this.pop('ŠVIHOVKA', p.x, p.y, '#cfd8ea');
     p.team.crashT = this.time + 1.6; p.team.crashBy = p; pk.shot.human = p.ctrl >= 0;

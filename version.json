@@ -3,9 +3,9 @@
   "version": "2.39",
   "date": "2026-12-04",
   "notes": [
+    "Střely míří většinou po ledě nebo nízko, pod břevno jen občas; vystřelený puk letí plochou dráhou místo oblouku",
     "Bodyček už hru na okamžik nezastavuje (působilo to jako zaseknutí), zůstalo jen trhnutí kamery",
     "Oprava: když se ovladač během zápasu odpojí a vrátí jako nové zařízení, hráči ho zase poslouchají",
-    "Obtížnost změněná v nastavení z pauzy platí hned v rozehraném zápase",
-    "3D hlavy hráčů mají celou bradu a krk"
+    "Obtížnost změněná v nastavení z pauzy platí hned v rozehraném zápase"
   ]
 }

@@ -723,6 +723,17 @@ test('bodyček hru nezastaví (jen trhne kamerou)', (G) => {
   const a = g.teams[0].skaters[0], b = g.teams[1].skaters[0]; g.state = 'play'; g.hitStop = 0; g.punch = 0;
   g.hit(a, b, 40, 1, 0); ok(!(g.hitStop > 0), 'po bodyčeku hra běží dál'); ok(g.punch > 0, 'kamera trhne');
 });
+test('střely: většinou nízko, puk letí plochou dráhou (ne obloukem)', (G) => {
+  const g = new G.Game({ home: 0, away: 1, humans: [], silent: true, periodLen: 120 }), pk = g.puck, p = g.teams[0].skaters[0];
+  let low = 0, top = 0; const N = 300;
+  for (let i = 0; i < N; i++) {
+    g.state = 'play'; p.x = p.team.dir * (G.RINK.GOAL_X - 55); p.y = 0; p.dir = p.team.dir > 0 ? 0 : Math.PI; pk.owner = p; pk.x = p.x; pk.y = 0; pk.z = 0; pk.inNet = false;
+    g.cfg.sticks = false; g.shoot(p, 0.8, i % 2 === 0, null, false);
+    const t = 55 / Math.hypot(pk.vx, pk.vy), gz = g.pkG(), zEnd = 0.1 + pk.vz * t - 0.5 * gz * t * t, apex = 0.1 + pk.vz * pk.vz / (2 * gz);
+    ok(gz < G.PH.G, 'vystřelený puk padá pomaleji'); if (zEnd < 1.2) low++; top = Math.max(top, apex);
+  }
+  between(low / N, 0.45, 0.75, 'podíl nízkých střel'); ok(top < 4.6, 'střela z 55 stop nevyletí nad branku: ' + top.toFixed(1));
+});
 test('curling: zápas doběhne, bodování endu, síla „do domu“ dojede do kruhů', (G) => {
   const C = G.CURL;
   const g = new G.Curling({ home: 0, away: 1, humans: [], silent: true, ends: 2 }); let bad = '', maxSt = 0, t = 0;

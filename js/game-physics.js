@@ -244,7 +244,7 @@ gameMixin(class {
       const tt = (sN * RINK.GOAL_X - pk.x) / pk.vx;
       let onNet = false;
       if (tt > 0) {
-        const yA = pk.y + pk.vy * tt, zA = pk.z + pk.vz * tt - 0.5 * PH.G * tt * tt;
+        const yA = pk.y + pk.vy * tt, zA = pk.z + pk.vz * tt - 0.5 * this.pkG() * tt * tt;
         onNet = Math.abs(yA) < RINK.NET_W + 0.2 && zA < RINK.NET_H + 0.3;
       }
       const reach = (this.fb ? 5.2 : 3.2) + 0.6 * g.gk;   // fotbalová branka je širší
@@ -344,8 +344,8 @@ gameMixin(class {
     const px = pk.x, py = pk.y, pz = pk.z;
     pk.x += pk.vx * h; pk.y += pk.vy * h;
     if (pk.z > 0 || pk.vz > 0) {
-      pk.vz -= PH.G * h; pk.z += pk.vz * h;
-      if (pk.z <= 0) { pk.z = 0; if (pk.vz < -5) pk.vz = -pk.vz * PH.BZ; else pk.vz = 0; }
+      pk.vz -= this.pkG() * h; pk.z += pk.vz * h;
+      if (pk.z <= 0) { pk.z = 0; if (pk.shot) pk.shot.flat = false; if (pk.vz < -5) pk.vz = -pk.vz * PH.BZ; else pk.vz = 0; }
     }
     if (pk.z <= 0.01) {
       // tření a poskakování puku podle stavu ledu (sníh brzdí, nerovnosti puk odrážejí)
@@ -443,7 +443,7 @@ gameMixin(class {
         const s = p.team.dir, dn = Math.hypot(s * RINK.GOAL_X - p.x, p.y);
         if (pk.shot.by !== p && dn < 24 && pk.z < 2.5 && Math.random() < (p.ctrl >= 0 ? 0.45 : 0.3)) {
           const a = Math.atan2(pk.vy, pk.vx) + rand(-0.35, 0.35), ns = sp * rand(0.6, 0.8);
-          pk.vx = Math.cos(a) * ns; pk.vy = Math.sin(a) * ns; pk.vz = rand(0, 2.5); pk.deflT = 0.6;
+          pk.vx = Math.cos(a) * ns; pk.vy = Math.sin(a) * ns; pk.vz = rand(0, 2.5); pk.deflT = 0.6; pk.shot.flat = false;
           pk.lastTouch = p; pk.history.push(p); p.pickCD = 0.3;
           this.pop('TEČ!', p.x, p.y, '#ffd21f'); this.sfx('stick', 0.8);
           return;
