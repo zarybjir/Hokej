@@ -165,9 +165,9 @@ const App = {
         const cat = cats[this.setCat], n = cat.items.length + 1;
         this.menuMove(0, n, dt);
         const d = this.lr(dt), a = M.pressed('a');
-        if (this.sel === cat.items.length) { if (a) { Settings.save(); this.go('title', 5); break; } }
+        if (this.sel === cat.items.length) { if (a) { this.setBack(); break; } }
         else if (d || a) { const it = cat.items[this.sel]; if (it.set) { it.set(d, a); Settings.save(); } }
-        if (M.pressed('b')) { Settings.save(); this.go('title', 5); }
+        if (M.pressed('b')) this.setBack();
         break;
       }
       case 'teamedit': break; // ovládá se formulářem (myš / dotyk / klávesnice)
@@ -204,6 +204,7 @@ const App = {
             if (k === 'go') g.paused = false;
             else if (k === 'tac') { this.tacView = true; this.sel = 0; }
             else if (k === 'help') { this.helpFrom = 'pause'; this.screen = 'help'; }
+            else if (k === 'set') { this.setFrom = 'pause'; this.pauseSel = this.sel; this.go('settings'); }
             else if (k === 'stats') { this.statView = true; this.statTeam = g.teams[1].humans.length && !g.teams[0].humans.length ? 1 : 0; }
             else if (k.t) { k.t.wantPull = !k.t.wantPull; g.paused = false; }
             else {
@@ -268,6 +269,15 @@ const App = {
   // vlastnosti kamene pro curling jako stupnice 1–5
   stoneInfo(st) { const dots = (v, lo, hi) => { const n = clamp(Math.round(1 + 4 * (v - lo) / (hi - lo)), 1, 5); return '●'.repeat(n) + '○'.repeat(5 - n); }; return 'VÁHA ' + dots(st.m, 0.72, 1.35) + '  VYVÁŽENÍ ' + dots(-st.bal, -1.3, -0.4) + '  TŘENÍ ' + dots(st.grip, 0.7, 1.45); },
   // pravidla a volby zápasu z Nastavení (exhibice i kariéra)
+  // návrat z nastavení: do menu, nebo zpět do pozastaveného zápasu (pravidla, která jdou měnit za běhu, se projeví hned)
+  setBack() {
+    Settings.save();
+    if (this.setFrom !== 'pause' || !this.game) { this.setFrom = null; return this.go('title', 5); }
+    const g = this.game, r = this.ruleCfg(); this.setFrom = null; this.screen = 'game'; this.sel = this.pauseSel || 0;
+    if (g.curl || g.practice) return;
+    for (const k of ['gkManual', 'offside', 'icing', 'icingMode', 'cpuAggr']) g.cfg[k] = r[k];
+    g.autoChange = r.autoChange; g.penOn = r.penalties; g.injOn = r.injuries;
+  },
   ruleCfg() {
     const S = Settings.data;
     return { gkManual: !!S.gkManual, periodLen: S.periodLen * 60, diff: clamp(S.diff, 0, DIFF.length - 1), autoChange: S.autoChange !== false, penalties: S.penalties !== false,
@@ -284,6 +294,12 @@ const App = {
   // ---------- kreslení ----------
   draw(dt) {
     const ctx = R.ctx;
+    if (this.setFrom === 'pause' && this.game && this.screen !== 'game') {   // nastavení otevřené z pauzy: zápas zůstává v pozadí
+      R.drawGame(this.game, this.t, dt); ctx.fillStyle = 'rgba(6,9,18,0.9)'; ctx.fillRect(0, 0, R.W, R.H);
+      if (this.screen === 'settings') { this.drawSettings(); ctx.font = font(13, 'bold'); ctx.fillStyle = '#8fa6c8'; ctx.textAlign = 'center'; ctx.fillText('Délka třetiny, obtížnost, tempo a setrvačnost platí až od příštího zápasu.', R.W / 2, 762); }
+      else if (this.screen === 'help') this.drawHelp();
+      return;
+    }
     if (this.screen === 'game' || (this.screen === 'help' && this.helpFrom === 'pause')) {
       R.drawGame(this.game, this.t, dt);
       if (this.statView && this.screen === 'game') { this.drawMatchStats(this.game); return; }
@@ -893,11 +909,11 @@ const App = {
     ctx.fillText('◄► / LB RB druhý tým   B zpět   •   +/− se nepočítá u gólů v přesilovce', R.W / 2, 786);
   },
   pauseItems(g) {
-    if (g.curl) return [['go', 'POKRAČOVAT'], ['help', 'OVLÁDÁNÍ'], ['quit', 'UKONČIT ZÁPAS']];
+    if (g.curl) return [['go', 'POKRAČOVAT'], ['help', 'OVLÁDÁNÍ'], ['set', 'NASTAVENÍ'], ['quit', 'UKONČIT ZÁPAS']];
     const it = [['go', 'POKRAČOVAT'], ['tac', 'TAKTIKA FORMACÍ']];
     const hum = g.teams.filter((t) => t.humans.length);
     if (!g.shootout && !g.practice && !g.fb) for (const t of hum) it.push([{ t }, (t.wantPull ? 'VRÁTIT BRANKÁŘE' : 'ODVOLAT BRANKÁŘE') + (hum.length > 1 ? ' ' + t.def.abbr : '')]);
-    it.push(['stats', 'STATISTIKY ZÁPASU'], ['help', 'OVLÁDÁNÍ'], ['quit', 'UKONČIT ZÁPAS']);
+    it.push(['stats', 'STATISTIKY ZÁPASU'], ['help', 'OVLÁDÁNÍ'], ['set', 'NASTAVENÍ'], ['quit', 'UKONČIT ZÁPAS']);
     return it;
   },
   tacRows(g) {

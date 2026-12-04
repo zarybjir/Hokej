@@ -67,6 +67,10 @@ try { ({ chromium } = require('playwright')); } catch (e) { console.log('Playwri
     step('pauza a nápověda curlingu se vykreslí', errs.length === 0, errs[0] || '');
     await p.evaluate(() => { const d = Input.pads[0]; __app.sport = 'hockey'; __app.game = new Game({ home: 3, away: 8, humans: [{ dev: d, team: 0, assist: 0 }], ...__app.ruleCfg() }); __app.screen = 'game'; }); await p.waitForTimeout(600);
     await p.evaluate(() => { __app.helpFrom = 'pause'; __app.screen = 'help'; }); await p.waitForTimeout(400); await p.evaluate(() => { __app.screen = 'game'; });
+    // nastavení z pauzy: vrátí se do zápasu a pravidla platí hned
+    const sb = await p.evaluate(async () => { const g = __app.game; g.paused = true; __app.setFrom = 'pause'; __app.go('settings'); await new Promise((r) => setTimeout(r, 400));
+      const S = Settings.data, o = S.offside; S.offside = false; __app.setBack(); const r = [__app.screen, g.cfg.offside, __app.setFrom]; S.offside = o; g.cfg.offside = o !== false; Settings.save(); g.paused = false; return r; });
+    if (sb[0] !== 'game' || sb[1] !== false || sb[2]) throw new Error('nastavení z pauzy se nevrátilo do zápasu: ' + sb);
     await p.evaluate(() => { __app.statView = true; __app.statTeam = 0; }); await p.waitForTimeout(500);
     step('statistiky zápasu se vykreslí', errs.length === 0, errs[0] || '');
   } catch (e) { step('test v prohlížeči', false, e.message.split('\n')[0]); }

@@ -115,6 +115,10 @@ a po tvrdém hitu na svého hráče to chvíli vrací. **Momentum** (proužek po
 hitech a zákrocích; tým na vlně je nepatrně rychlejší a jeho brankář jistější. Při přerušení se přehraje
 záznam tvrdého hitu, zákroku nebo tyčky a komentátor hlásí hattrick, vyrovnání či poslední minutu.
 
+**Nastavení v zápase:** v pauze (START → *Nastavení*) je celé menu nastavení – obraz, zvuk, ovládání i pravidla. Ofsajd, icing,
+vyloučení, zranění, střídání, pomoc brankáři a agresivita soupeře platí hned; délka třetiny, obtížnost, tempo a setrvačnost
+až od příštího zápasu.
+
 **Statistiky zápasu:** v pauze nebo na konci zápasu (Y) — mapa střel obou týmů, čas na ledě, +/−,
 střely, úspěšnost na buly, zblokované střely, přesilovky.
 
@@ -357,7 +361,7 @@ Po zápasech přicházejí události s volbou. Forma hráče mění jeho výkon 
 - **Úkol vedení na zápas:** před derby vždy, jinak občas (vyhraj o dva góly, dostaň nejvýš jeden…). Za splnění je důvěra nebo peníze.
 - **Uzávěrka přestupů:** mezi 17. a 22. kolem se občas ozve jiný klub. Silný chce tvého zkušeného hráče za svůj výběr v draftu
   a peníze, slabý nabízí oporu za tvůj výběr. S výběrem navíc vybíráš v draftu dvakrát, bez něj vůbec.
-- **Reprezentační turnaj:** po každé druhé sezóně turnaj sedmi zemí složených z hráčů ligy podle národnosti. Vybereš si zemi
+- **Mistrovství světa:** po každé druhé sezóně turnaj sedmi zemí složených z hráčů ligy podle národnosti. Vybereš si zemi
   a zápasy odehraješ nebo nasimuluješ; za titul roste pověst a morálka tvých hráčů z té země.
 - **Náklady:** na konci sezóny se z rozpočtu strhne provoz vylepšeného zázemí a část platů nad 24 mil. Kč.
 - Délku série play-off (na 2, 3 nebo 4 vítězství) nastavíš v Nastavení → Hra.

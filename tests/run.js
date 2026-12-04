@@ -551,7 +551,7 @@ test('kariéra – úkol vedení, výměna za výběr v draftu, série play-off 
   // série play-off na 3 vítězství
   G.Settings.data.poWins = 3; C.simToEnd(); ok(c.po.rounds.every((rd) => rd.every((s) => Math.max(s.wa, s.wb) === 3)), 'série se nehrála na 3 vítězství'); G.Settings.data.poWins = 2;
 });
-test('reprezentační turnaj: sestavy podle národnosti, pavouk, zápas s vlastními týmy; brankář s pomocí hráče', (G) => {
+test('mistrovství světa: sestavy podle národnosti, pavouk, zápas s vlastními týmy; brankář s pomocí hráče', (G) => {
   const C = G.Career; C.newCareer(3); const c = C.c; C.simToEnd(); C.job().done = true; c.season = 2;
   ok(C.natDue(), 'turnaj se má hrát po každé druhé sezóně'); C.natSetup(); const N = c.nat;
   ok(N.teams.length === 7 && !C.natDue(), 'sedm zemí');

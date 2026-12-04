@@ -198,7 +198,7 @@ Object.assign(Career, {
   },
 });
 
-// ---------- úkoly na zápas, uzávěrka přestupů (výměny za výběr v draftu), reprezentační turnaj ----------
+// ---------- úkoly na zápas, uzávěrka přestupů (výměny za výběr v draftu), mistrovství světa ----------
 const TASKS = { win: 'vyhraj zápas', w2: 'vyhraj aspoň o dva góly', ga1: 'dostaň nejvýš jeden gól', gf4: 'dej aspoň čtyři góly', reg: 'neprohraj v základní hrací době' };
 const NATIONS = { CZE: ['Česko', '#d7141a', '#ffffff', '#11457e'], SVK: ['Slovensko', '#0b4ea2', '#ffffff', '#ee1c25'], CAN: ['Kanada', '#d80621', '#ffffff', '#111111'], USA: ['USA', '#0a3161', '#ffffff', '#b31942'],
   SWE: ['Švédsko', '#fecc02', '#006aa7', '#006aa7'], FIN: ['Finsko', '#f4f4f4', '#003580', '#003580'], RUS: ['Rusko', '#d52b1e', '#ffffff', '#0039a6'] };
@@ -270,7 +270,7 @@ Object.assign(Career, {
     ['PŘIJMOUT VÝMĚNU', 'ODMÍTNOUT'].forEach((t, i) => { const yy = 560 + i * 56; if (i === this.sel) this.hl(x + 40, yy - 20, 760, 44); this.T(t, R.W / 2, yy, 18, '#fff', 'center'); });
     this.footer('↑↓ výběr   A rozhodnout');
   },
-  // ---------- reprezentační turnaj (v létě po každé druhé sezóně) ----------
+  // ---------- mistrovství světa (v létě po každé druhé sezóně) ----------
   natDef(k) { const N = NATIONS[k]; return { city: N[0], name: 'reprezentace', abbr: k, c1: N[1], c2: N[2], c3: N[3], pants: N[3], sym: 'star', conf: 0, div: '', off: 85, def: 85, gk: 85, spd: 85, nat: k }; },
   // sestava země: nejlepší zdraví hráči ligy podle národnosti, díry doplní mladíci
   natRoster(k) {
@@ -299,7 +299,7 @@ Object.assign(Career, {
     else {
       N.champ = rd[0].w; const J = this.job(), won = N.champ === N.my;
       if (won) { J.rep = clamp(J.rep + 6, 0, 100); for (const p of c.teams[c.user].players) if (natOf(p) === N.my) p.mor = clamp((p.mor == null ? 60 : p.mor) + 8, 0, 100); }
-      this.news(`Reprezentační turnaj vyhrálo ${NATIONS[N.champ][0]}${won ? ' pod tvým vedením! Pověst +6.' : '.'}`);
+      this.news(`Mistrovství světa ${c.year + 1} vyhrálo ${NATIONS[N.champ][0]}${won ? ' pod tvým vedením! Pověst +6.' : '.'}`);
       const H = c.history[c.history.length - 1]; if (H) H.nat = N.champ;
     }
     this.save();
@@ -331,7 +331,7 @@ Object.assign(Career, {
   },
   drawNat() {
     const c = this.c, N = c.nat, ctx = R.ctx, it = this.natItems(), x0 = R.W / 2 - 560; if (!N) return;
-    R.chromeText('REPREZENTAČNÍ TURNAJ', R.W / 2, 50, 40);
+    R.chromeText('MISTROVSTVÍ SVĚTA ' + (c.year + 1), R.W / 2, 50, 40);
     R.panel(x0, 96, 1120, 560, 0.92);
     const flag = (k, x, y, w) => { drawFlag(ctx, k, x, y, w, w * 0.64); ctx.strokeStyle = 'rgba(255,255,255,0.35)'; ctx.strokeRect(x, y, w, w * 0.64); };
     if (!N.rounds) {

@@ -48,7 +48,7 @@ Cíl: Steam Deck / Legion Go S (SteamOS, Chromium v kiosku), funguje i na mobilu
 - `js/mgmt.js` – vedení klubu (rozšiřuje `Career`): `c.job` (cíl sezóny, důvěra, pověst; `jobStart`/`jobEnd`, nabídky a `changeClub`), ocenění a rekordy (`c.aw`, `c.rec`),
   skauting draftu (`fogInit`, `fogR`, `scout`), sehranost formací (`chem` u hráčů, `mgmtRound` po každém kole), styl hry (`PLAY_STYLES`, `styleFx`), rivalové (`rivalOf`).
   Druhá část souboru: úkol vedení na zápas (`task`, `taskEnd`), uzávěrka přestupů (`c.trade`, `tradeOffer`, `c.pk` = komu patří čí výběr v draftu),
-  reprezentační turnaj (`c.nat`, `NATIONS`, `natRoster`, `natPlay`; zápas s vlastními týmy přes `cfg.defs` v `Game`), `poWins`. Ruční pomoc brankáři: `cfg.gkManual` (`goalie.hIn`).
+  mistrovství světa (`c.nat`, `NATIONS`, `natRoster`, `natPlay`; zápas s vlastními týmy přes `cfg.defs` v `Game`), `poWins`. Ruční pomoc brankáři: `cfg.gkManual` (`goalie.hIn`).
 - `js/render3d.js` – `G3`: Three.js scéna, kluziště, kamera (`ZOOMS`), grafika (`GFX`).
 - `js/players3d.js` – 3D modely hráčů, výstroj, IK a procedurální animace.
 - `js/render.js` – 2D vrstva (HUD, menu, popisky); `js/led.js` – LED font a displej.
