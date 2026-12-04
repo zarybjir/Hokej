@@ -1040,12 +1040,13 @@ const G3 = {
   // kluziště uprostřed velkého stadionu: nízké dočasné tribuny u mantinelu, zasněžená plocha, ovál s diváky, stožáry světel, zimní obloha s nízkým sluncem, sníh na ledě a sněžení
   buildOutdoor() {
     const G = this.outG = new THREE.Group(), rnd = mulberry32(98), ring = (d) => rrPts(RINK.HL + d, RINK.HW + d, RINK.R + d, 10); this.scene.add(G);
-    const [sc, sg] = mkCanvas(512, 256), gr = sg.createLinearGradient(0, 0, 0, 256);
-    for (const [k, c] of [[0, '#2f6cbd'], [0.3, '#6fa3dc'], [0.47, '#dce9f6'], [0.5, '#f6efe2'], [0.53, '#c9d3df'], [1, '#aeb9c8']]) gr.addColorStop(k, c);
-    sg.fillStyle = gr; sg.fillRect(0, 0, 512, 256);
-    const sky = new THREE.Mesh(new THREE.SphereGeometry(1200, 32, 16), new THREE.MeshBasicMaterial({ map: canvasTex(sc, true, 1), side: THREE.BackSide, fog: false, depthWrite: false })); sky.renderOrder = -1; G.add(sky);
+    // obloha a obzor: panorama zimního města (gfx/outdoor-sky.jpg, Gemini) dvakrát dokola na válci, nad ním jednobarevná kopule; slunce v panoramatu sedí se směrem světla
+    const ldr = new THREE.TextureLoader(), tex = (src) => { const t = ldr.load(src); t.colorSpace = THREE.SRGBColorSpace; t.wrapS = THREE.RepeatWrapping; t.anisotropy = this.aniso; return t; };
+    const sky = new THREE.Mesh(new THREE.SphereGeometry(1300, 24, 12), new THREE.MeshBasicMaterial({ color: 0x78a4d1, side: THREE.BackSide, fog: false, depthWrite: false })); sky.renderOrder = -2; G.add(sky);
+    const pt = tex('gfx/outdoor-sky.jpg'); pt.repeat.x = 2; pt.offset.x = 0.6;
+    const pano = new THREE.Mesh(new THREE.CylinderGeometry(900, 900, 570, 48, 1, true), new THREE.MeshBasicMaterial({ map: pt, side: THREE.BackSide, fog: false, depthWrite: false })); pano.position.y = 255; pano.renderOrder = -1; G.add(pano);
     const snowM = new THREE.MeshStandardMaterial({ color: 0xdfe7f1, roughness: 1, envMapIntensity: 0.2 });
-    const gnd = new THREE.Mesh(new THREE.PlaneGeometry(900, 700).rotateX(-Math.PI / 2), snowM); gnd.position.y = -0.06; gnd.receiveShadow = true; G.add(gnd);
+    const gnd = new THREE.Mesh(new THREE.PlaneGeometry(2000, 2000).rotateX(-Math.PI / 2), snowM); gnd.position.y = -0.06; gnd.receiveShadow = true; G.add(gnd);
     const low = new THREE.Mesh(this.standGeo(5, 3.5), new THREE.MeshStandardMaterial({ color: 0x5a6272, roughness: 0.9, side: THREE.DoubleSide })); low.receiveShadow = true; G.add(low);
     // napadaný sníh na ledě: jemný poprašek, u mantinelů víc (stíny hráčů na něj dopadají)
     const [nc, ng] = mkCanvas(1024, 436);
@@ -1057,13 +1058,10 @@ const G3 = {
     }
     const dust = new THREE.Mesh(this.iceFlat.clone().rotateX(-Math.PI / 2), new THREE.MeshStandardMaterial({ map: canvasTex(nc, true, 4), transparent: true, depthWrite: false, roughness: 1, polygonOffset: true, polygonOffsetFactor: -3 }));
     dust.position.y = 0.012; dust.renderOrder = 2; dust.receiveShadow = true; G.add(dust);
-    // ovál stadionu: jeden stupeň s namalovanými diváky (daleko, stačí textura), betonové čelo a zadní stěna
-    const [cc, cg] = mkCanvas(1024, 256); cg.fillStyle = '#141820'; cg.fillRect(0, 0, 1024, 256);
-    const pal = ['#c8102e', '#1f3f7a', '#f4c542', '#e6e6e6', '#2b2b2b', '#0b6e3a', '#ff7a1a', '#1e9bd7', '#8a8a8a', '#f2f2f2', '#d8a582'];
-    for (let r = 0; r < 26; r++) for (let x = (r % 2) * 4; x < 1024; x += 8) { if (rnd() < 0.1) continue; cg.fillStyle = pal[Math.floor(rnd() * pal.length)]; cg.fillRect(x + rnd() * 2, r * 9.8 + 3, 5, 6); cg.fillStyle = '#d8a582'; cg.fillRect(x + 1.5 + rnd(), r * 9.8 + 1, 2.5, 2.5); }
-    const ct = canvasTex(cc, true, this.aniso); ct.wrapS = THREE.RepeatWrapping;
+    // ovál stadionu: jeden stupeň s diváky z textury (daleko, stačí obrázek), betonové čelo a zadní stěna
+    const ct = tex('gfx/outdoor-crowd.jpg');   // diváci v zimním (Gemini), pás 4:1 se opakuje po 192 stopách
     const crowdM = new THREE.MeshStandardMaterial({ map: ct, roughness: 0.95, side: THREE.DoubleSide }), conc = new THREE.MeshStandardMaterial({ color: 0x4a5160, roughness: 0.95, side: THREE.DoubleSide });
-    const tier = (d0, z0, d1, z1, mat) => { const A = ring(d0), B = ring(d1), L = loopInfo(A); G.add(new THREE.Mesh(stripGeo(L.n, (i, k) => { const q = (k ? B : A)[i % L.n]; return [q[0], q[1], k ? z1 : z0]; }, (i, k) => [L.s[i] / 110, k ? 1 : 0]), mat)); };
+    const tier = (d0, z0, d1, z1, mat) => { const A = ring(d0), B = ring(d1), L = loopInfo(A); G.add(new THREE.Mesh(stripGeo(L.n, (i, k) => { const q = (k ? B : A)[i % L.n]; return [q[0], q[1], k ? z1 : z0]; }, (i, k) => [L.s[i] / 192, k ? 1 : 0]), mat)); };
     tier(70, 0, 70, 6, conc); tier(70, 6, 112, 30, crowdM); tier(112, 30, 112, 35, conc);   // jeden nižší stupeň, ať stadion nepůsobí přehnaně
     // stožáry se světly v rozích
     const lampM = new THREE.MeshBasicMaterial({ color: new THREE.Color(2.2, 2.2, 2) }), steel = new THREE.MeshStandardMaterial({ color: 0x2a2e36, roughness: 0.6, metalness: 0.5 });
