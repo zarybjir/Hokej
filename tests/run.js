@@ -713,6 +713,11 @@ test('odpojený ovladač: hráče převezme jiné aktivní zařízení', (G) => 
     a.connected = false; g.handleHumans(1 / 60); ok(g.humans[0].dev === b, 'po odpojení hráče převezme druhé zařízení');
   } finally { G.Input.devices = old; }
 });
+test('obtížnost změněná v rozehraném zápase platí hned', (G) => {
+  const g = new G.Game({ home: 0, away: 1, diff: 4, humans: [{ dev: idleDev(), team: 0, assist: 0 }], silent: true, periodLen: 120 });
+  g.setDiff(1); ok(g.diff === G.DIFF[1] && g.cfg.diff === 1, 'obtížnost se přepne'); ok(g.teams[1].spdMod === G.DIFF[1].cpuSpd, 'rychlost soupeře podle nové obtížnosti');
+  g.setDiff(4); ok(g.diff === G.DIFF[4] && g.teams[1].spdMod === G.DIFF[4].cpuSpd, 'a zpátky nahoru'); ok(g.diffMin === 1, 'pro úspěchy platí nejnižší obtížnost, na které se hrálo');
+});
 test('curling: zápas doběhne, bodování endu, síla „do domu“ dojede do kruhů', (G) => {
   const C = G.CURL;
   const g = new G.Curling({ home: 0, away: 1, humans: [], silent: true, ends: 2 }); let bad = '', maxSt = 0, t = 0;

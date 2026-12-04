@@ -278,6 +278,7 @@ const App = {
     if (g.curl || g.practice) return;
     for (const k of ['gkManual', 'offside', 'icing', 'icingMode', 'cpuAggr']) g.cfg[k] = r[k];
     g.autoChange = r.autoChange; g.penOn = r.penalties; g.injOn = r.injuries;
+    g.setDiff(r.diff);
   },
   ruleCfg() {
     const S = Settings.data;

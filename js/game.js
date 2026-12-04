@@ -402,6 +402,12 @@ class Game {
   // vibrace ovladače hráče, který ovládá p
   feel(p, s, ms) { if (p.ctrl < 0 || this.silent) return; const h = this.humans.find((q) => q.player === p); if (h) Input.rumble(h.dev, s, ms); }
   // ---------- asistence pro lidského hráče (1 = částečná, 2 = plná / děti) ----------
+  // změna obtížnosti v rozehraném zápase (z pauzy); úspěchy za obtížnost se počítají podle nejnižší, na které se hrálo
+  setDiff(d) {
+    const o = this.cfg.diff == null ? 1 : this.cfg.diff; if (d === o) return;
+    this.diffMin = Math.min(this.diffMin == null ? o : this.diffMin, d); this.cfg.diff = d; this.diff = DIFF[d];
+    for (const t of this.teams) t.spdMod = t.cpu && this.vsHuman ? this.diff.cpuSpd : 1;
+  }
   assistOf(p) { if (p.ctrl < 0) return 0; const h = this.humans.find((q) => q.player === p); return h ? h.assist : 0; }
   assistHuman(h, stick) {
     const pk = this.puck, p = h.player, own = pk.owner || pk.held, ours = own && own.team === h.team;

@@ -4,6 +4,7 @@
   "date": "2026-12-04",
   "notes": [
     "Oprava: když se ovladač během zápasu odpojí a vrátí jako nové zařízení, hráči ho zase poslouchají",
+    "Obtížnost změněná v nastavení z pauzy platí hned v rozehraném zápase",
     "3D hlavy hráčů mají celou bradu a krk"
   ]
 }

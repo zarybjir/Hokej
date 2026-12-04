@@ -374,7 +374,7 @@ gameMixin(class {
       const A = (id) => Ach.unlock(id);
       A('win'); if (Ach.count('wins') >= 10) A('wins10');
       if (this.other(win).score === 0) A('shut');
-      if (this.cfg.diff >= 3) A('hard'); if (this.cfg.diff >= 4) A('legend');
+      const dm = this.diffMin == null ? this.cfg.diff : this.diffMin; if (dm >= 3) A('hard'); if (dm >= 4) A('legend');
       if (this.soWinner === win) A('so');
       if (this.cfg.three) A('three');
       if (win.wasDown2) A('comeback');
