@@ -250,3 +250,8 @@ function teamRatings(idx) {
   TEAM_RATINGS.set(idx, out);
   return out;
 }
+
+// ---------- tváře hráčů ----------
+// atlas gfx/faces.jpg: 10×8 portrétů po 192 px (Gemini), hlavy ve stejném měřítku; používá ho 3D model (promítnutí na hlavu) i medailonky v kariéře
+const FACE_N = 80, FACE_SKIN = 'f3c7aef2c5adf2c0a6f0c4a9f5cab2ebb699eebea4f2c3a8f4c7acf2c4aaeebfa2f2c5aef1c5abf2c6abf2c4acebba9f966551926655f1c6aeecbda6eebea4ecbda3eebfa7eebea4f9cbb1f6c9aff3c1a6f1bfa3f9cbaff5c7adad7a5ef8cbb3f8d0b7f2bfa3ebb499f5cbb3f1c2a7f3c5adf5c7aef7c9b1f3c7aeefbea1f4c8afca9372f2c3a8efbfa4ebbb9fb17d61f2c7acf3c4a9b37655f1c6adf2c9b0b78264e7b399f5c7b0dcae9cefbfa5a4745fefbfa5f1c7b0f0c3acf0bba37f5340eebca3e4a990efbba5c38563f3c0aaf0c0a3f2c0a7966c5ddea888e2b6a2f0bfa9e9b397edbaa2b6826df0bda7ecbea8'.match(/.{6}/g).map((h) => '#' + h);   // barva kůže každé tváře (hlava a krk modelu)
+function faceOf(p) { let h = 7; for (const ch of String(p.name) + p.num) h = (h * 31 + ch.charCodeAt(0)) >>> 0; return h % FACE_N; }

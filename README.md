@@ -427,7 +427,7 @@ Testy se pouštějí bez instalace čehokoli: `node tests/run.js` (logika, asi 2
 ## Zdroje
 
 - Grafika ve složce `gfx/` (pozadí menu, struktura ledu, loga týmů, reklamy smyšlených značek na mantinelech
-  a v ledu, diváci, obličeje hráčů, kostka, odznaky výzev, diváci a panorama venkovního stadionu, dno bazénu, led pro curling) je vygenerovaná
+  a v ledu, diváci, obličeje hráčů, kostka, odznaky výzev, portréty hráčů, diváci a panorama venkovního stadionu, dno bazénu, led pro curling) je vygenerovaná
   nástrojem Google Gemini.
 - Zvuky ledu a haly (`sounds/fx/`), vše CC0 z [Freesound](https://freesound.org): „Skates on Ice“ (Rehanjo),
   „Freezer Ice Scrape Knife 10“ (Glitchedtones), „hockey outdoor player checked into boards“ (kyles),

@@ -1684,6 +1684,12 @@ float wH(vec2 p) {
         if (o.name === 'skBoot') { this.hgeo.skBootMat = o.material; o.material.roughness = 0.55; o.material.metalness = 0; } } });
       this.modelGame = null;   // hráči se postaví znovu s novými bruslemi
     }, () => {})).catch(() => {});
+    // hlavy hráčů z Meshy (tools/heads.py): síť s texturou místo hlavy základní postavy; userData.skin = barva kůže pro krk
+    fetch('models/heads.glb').then((r) => (r.ok ? r.arrayBuffer() : Promise.reject(r.status))).then((buf) => new GLTFLoader().parse(buf, 'models/', (gl) => {
+      const H = []; gl.scene.updateMatrixWorld(true);
+      gl.scene.traverse((o) => { if (o.isMesh) { o.geometry.applyMatrix4(o.matrixWorld); o.material.roughness = 0.75; o.material.metalness = 0; if (o.material.map) { const t = o.material.map; t.generateMipmaps = false; t.minFilter = THREE.LinearFilter; } /* bez mipmap: jinak se na švech textury objevují světlé čáry */ H.push({ geo: o.geometry, mat: o.material, skin: o.userData.skin || '#d6a184', name: o.name }); } });
+      H.sort((a, b) => a.name.localeCompare(b.name, 'en', { numeric: true })); if (H.length) { this.pheads = H; this.modelGame = null; }
+    }, () => {})).catch(() => {});
     // výstroj z Meshy (tools/kit.py): helma s mřížkou, rukavice, maska brankáře; barevné díly v barvě týmu (kitMat), tmavé kitCage
     fetch('models/kit.glb').then((r) => (r.ok ? r.arrayBuffer() : Promise.reject(r.status))).then((buf) => new GLTFLoader().parse(buf, 'models/', (gl) => {
       gl.scene.updateMatrixWorld(true);

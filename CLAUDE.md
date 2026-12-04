@@ -70,6 +70,9 @@ Cíl: Steam Deck / Legion Go S (SteamOS, Chromium v kiosku), funguje i na mobilu
   zdroje se do repa nedávají; ve hře `hgeo.kit_*`, barva týmu přes `G3.kitMat`. Meshy API klíč je v prostředí (proxy).
 - `tools/props.py` – lapačka a hokejky z Meshy (branka a rolba zůstávají z kódu) (image-to-3D z obrázků z Gemini) → `models/props.glb`;
   ve hře `G3.loadBase` (`hgeo.kit_catcher/kit_gstick/kit_pstick`), hokejku klade `HModel.placeFull`.
+- `tools/heads.py` – hlavy hráčů z Meshy (image-to-3D z portrétů z Gemini; `blender -b -P tools/heads.py -- models/heads.glb <složka se zdroji> [náhled]`):
+  bustu uřízne v krku a posadí na místo hlavy postavy; ve hře `G3.loadBase` → `G3.pheads`, `HModel` ji připne ke kosti hlavy a shader původní hlavu zahodí (`uHead`).
+  Kterou hlavu hráč dostane, určuje `faceOf` v `data.js`; bez `heads.glb` se použije plochá tvář z atlasu `gfx/faces.jpg` (10×8).
 - `tests/` – automatické testy (`run.js` logika v Node, `browser.js` Playwright, `lib.js` zavaděč).
 
 Souřadnice hry: x podél kluziště, y napříč, z nahoru, jednotky **stopy**; render3d je převádí na three.js (x, z, −y).

@@ -129,6 +129,7 @@ uniform sampler2D uNum;
 uniform sampler2D uFab;
 uniform sampler2D uFace;
 uniform vec3 uFaceC;
+uniform float uHead;
 uniform float uRef, uStyle, uYoke, uHasMap, uKit, uHem;
 varying vec3 vPos;
 varying float vArm;
@@ -180,13 +181,16 @@ const BODY_FRAG = `
       c = mix(c, t.rgb, t.a * step(0.0, st.y) * step(st.y, 1.0));
     }
   } else if (y > 1.535 && ax < 0.15) {
-    c = uHasMap > 0.5 ? diffuseColor.rgb : uSkin;
-    // obličej z atlasu gfx/faces.jpg (5×3) promítnutý zepředu na hlavu; uFaceC = sloupec, řádek, zapnuto
+    if (uHead > 0.5) discard;   // hlavu nahrazuje model z models/heads.glb
+    c = uHasMap > 0.5 && uFaceC.z < 0.5 ? diffuseColor.rgb : uSkin;   // s tváří z atlasu má celá hlava její barvu kůže
+    // obličej z atlasu gfx/faces.jpg (10×8, viz faceOf) promítnutý zepředu na hlavu; uFaceC = sloupec, řádek, zapnuto
     if (uFaceC.z > 0.5 && vPos.z > 0.0) {
-      vec2 fu = vec2(0.5 + vPos.x / 0.24, (y - 1.545) / 0.27);
-      if (fu.x > 0.0 && fu.x < 1.0 && fu.y > 0.0 && fu.y < 1.0) {
-        vec3 fc = texture2D(uFace, vec2((uFaceC.x + 0.16 + fu.x * 0.68) / 5.0, (2.0 - uFaceC.y + 0.2 + fu.y * 0.72) / 3.0)).rgb;
-        if (min(fc.r, min(fc.g, fc.b)) < 0.88) c = mix(c, fc, smoothstep(0.0, 0.05, vPos.z));
+      // buňka atlasu: oči tváře (0,405 a 0,595 šířky, 0,41 shora) padnou na oči modelu (x ±0,033, y 1,699); 1 buňka = 0,345 jednotky modelu
+      vec2 fu = vec2(0.5 + vPos.x / 0.345, 0.41 - (y - 1.699) / 0.345);
+      if (abs(fu.x - 0.5) < 0.3 && fu.y > 0.05 && fu.y < 0.8) {
+        vec3 fc = texture2D(uFace, vec2((uFaceC.x + fu.x) / 10.0, 1.0 - (uFaceC.y + fu.y) / 8.0)).rgb;
+        float fe = smoothstep(0.3, 0.24, abs(fu.x - 0.5)) * smoothstep(0.05, 0.11, fu.y) * smoothstep(0.8, 0.75, fu.y);   // měkký okraj do barvy kůže
+        if (distance(fc, vec3(0.827, 0.851, 0.894)) > 0.09) c = mix(c, fc, smoothstep(0.02, 0.075, vPos.z) * fe);
       }
     }
   }
@@ -282,14 +286,14 @@ function bodyMaterialFinish(T, p, c, ref) {
   const tex = canvasTex(c, true, 4);
   const trim = T.trim || '#ffffff';
   const col = (h) => new THREE.Color(h);
-  let fh = 7; for (const ch of String(p.name) + p.num) fh = (fh * 31 + ch.charCodeAt(0)) >>> 0; fh %= 15;   // který obličej z atlasu
+  const fh = faceOf(p), hd = !ref && SPORT === 'hockey' && G3.pheads ? G3.pheads[fh % G3.pheads.length] : null;   // tvář z atlasu, nebo celá hlava z modelu
   const idx = TEAMS.indexOf(T.def), kit = SPORT === 'hockey' && T.def ? KITS[T.def.abbr] : null;
   const m = new THREE.MeshStandardMaterial({ roughness: 0.72, metalness: 0 });
   m.userData.uniforms = {
     uInfl: { value: (p.isGoalie && SPORT === 'hockey' ? 1.55 : 1) * (p.kg && p.cm && !ref ? clamp(1 + ((p.kg / 88) / (p.cm / 184) - 1) * 2.4, 0.55, 1.7) : 1) },   // mohutnost podle váhy vůči výšce uFoot: { value: SPORT !== 'hockey' ? 1 : 0 }, uKit: { value: SPORT === 'football' ? 1 : SPORT === 'polo' ? 2 : 0 },
     uJersey: { value: col(T.jersey) }, uStripe: { value: col(T.stripe) }, uTrim: { value: col(trim) },
     uPants: { value: col(T.pants) }, uGlove: { value: col(ref ? '#d6a184' : SPORT === 'polo' || SPORT === 'curling' ? '#d6a184' : p.isGoalie ? '#f2f2f2' : SPORT === 'football' ? '#d6a184' : (T.helmet === T.jersey ? T.pants : T.helmet)) },
-    uSkin: { value: col('#d6a184') }, uSock: { value: col(ref ? '#111111' : T.jersey) }, uNum: { value: tex }, uFab: { value: fabricTex() }, uFace: { value: faceTex() }, uFaceC: { value: new THREE.Vector3(fh % 5, Math.floor(fh / 5) % 3, ref ? 0 : 1) },
+    uSkin: { value: col(ref ? '#d6a184' : hd ? hd.skin : FACE_SKIN[fh]) }, uHead: { value: hd ? 1 : 0 }, uSock: { value: col(ref ? '#111111' : T.jersey) }, uNum: { value: tex }, uFab: { value: fabricTex() }, uFace: { value: faceTex() }, uFaceC: { value: new THREE.Vector3(fh % 10, Math.floor(fh / 10), ref ? 0 : 1) },
     uRef: { value: ref ? (p.kind === 'R' ? 2 : 1) : 0 },
     uHasMap: { value: 0 },
     uStyle: { value: ref ? 0 : kit ? kit.style : (idx < 0 ? 0 : idx % 4) }, uYoke: { value: ref ? 0 : kit ? kit.yoke : (idx < 0 ? 1 : (idx * 7 % 3 ? 1 : 0)) }, uHem: { value: !ref && kit && kit.hem ? 1 : 0 },
@@ -301,6 +305,7 @@ function bodyMaterialFinish(T, p, c, ref) {
   };
   m.customProgramCacheKey = () => 'hokej-body9';
   m.userData.tex = tex;
+  m.userData.head = hd;
   return m;
 }
 
@@ -388,11 +393,14 @@ class HModel {
       if (o.isSkinnedMesh) {
         o.frustumCulled = false;
         // oči a obočí si nechají vlastní materiál, tělo dostane dres a výstroj
-        if (/eye/i.test(o.name)) { o.castShadow = false; return; }
+        if (/eye/i.test(o.name)) { o.castShadow = false; if (this.mat.userData.uniforms.uFaceC.value.z > 0.5 || this.mat.userData.head) o.visible = false; return; }   // s tváří z atlasu se oči modelu schovají
         if (o.material && o.material.map && !this.mat.map) { this.mat.map = o.material.map; this.mat.userData.uniforms.uHasMap.value = 1; }
         o.material = this.mat; o.castShadow = true; bodyMesh.push(o);
       }
     });
+    // hlava z modelu (models/heads.glb): drží se kosti hlavy stejně jako původní hlava (bind matice), kterou shader zahodí
+    const hd = this.mat.userData.head, hsk = hd && bodyMesh[0] && bodyMesh[0].skeleton, hi = hsk ? hsk.bones.indexOf(B.Head) : -1;
+    if (hi >= 0) { const hm = new THREE.Mesh(hd.geo, hd.mat); hm.matrixAutoUpdate = false; hm.matrix.multiplyMatrices(hsk.boneInverses[hi], bodyMesh[0].bindMatrix); hm.frustumCulled = false; B.Head.add(hm); }
     this.root.updateMatrixWorld(true);
     this.bones = Object.values(U).length ? Object.values(U) : Object.values(B);
     if (SPORT === 'hockey' && B.Head && B.Neck) { B.Head.scale.setScalar(1.1); B.Neck.position.multiplyScalar(0.8); }   // helma sedí níž mezi ramenními chrániči (kratší krk, o něco větší hlava)
