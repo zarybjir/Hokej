@@ -1,11 +1,11 @@
 {
   "build": 139,
   "version": "2.39",
-  "date": "2026-12-04",
+  "date": "2026-12-05",
   "notes": [
-    "Střely míří většinou po ledě nebo nízko, pod břevno jen občas; vystřelený puk letí plochou dráhou místo oblouku",
-    "Bodyček už hru na okamžik nezastavuje (působilo to jako zaseknutí), zůstalo jen trhnutí kamery",
-    "Oprava: když se ovladač během zápasu odpojí a vrátí jako nové zařízení, hráči ho zase poslouchají",
-    "Obtížnost změněná v nastavení z pauzy platí hned v rozehraném zápase"
+    "Záběry na stadion v úvodu zápasu a o přestávkách, A přeskočí rovnou na buly",
+    "Komentář v kariéře: postavení týmů v tabulce, forma, derby, play-off a tlak vedení (česky i anglicky, s titulkem)",
+    "Střely míří většinou po ledě nebo nízko, vystřelený puk letí plochou dráhou místo oblouku",
+    "Bodyček už hru na okamžik nezastavuje, zůstalo jen trhnutí kamery"
   ]
 }

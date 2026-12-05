@@ -405,6 +405,10 @@ hákování“), takže funguje i bez systémové hlasové syntézy (ta na Steam
 přegenerovat skriptem `tools/gen_voice.py` (potřebuje `pip install piper-tts`, ffmpeg a model hlasu).
 U vlastních názvů týmů z editoru komentátor město vynechá.
 
+**Záběry na stadion a příběh zápasu:** před nástupem hráčů a o přestávkách kamera projíždí stadion
+(A přeskočí rovnou na buly). V kariéře komentátor v úvodu řekne, jak jsou oba týmy na tom v tabulce,
+a o přestávkách přidá formu, derby, play-off nebo tlak vedení klubu; totéž se ukáže v titulku dole.
+
 Výchozí je **anglický komentátor** (hlas Piper „joe“, CC0, `sounds/voice-en/`) — má živější intonaci než
 český hlas. Češtinu zapneš v Nastavení → Zvuk → *Jazyk komentáře*. Anglické hlášky se generují
 `python3 tools/gen_voice.py en_US-joe-medium.onnx en`.

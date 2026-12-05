@@ -193,6 +193,14 @@ gameMixin(class {
   sfx(n, ...a) { if (!this.silent) Sfx[n](...a); }
   // postřeh spolukomentátora (jen hokej; hlášky jsou v tools/gen_voice.py COLOR)
   color(text, chance = 1, delay) { this.lastColor = text; if (!this.silent && !this.demo && !this.fb && Math.random() < chance) Voice.color(text, delay); }
+  // příběh zápasu v kariéře (postavení v tabulce, forma, tlak vedení): řádky z Career.matchStory, komentátor je řekne v úvodu a o přestávkách
+  queueStory(wait) { const S = this.cfg.story; this.storyL = S && S[this.storyN] || null; this.storyW = wait; }
+  tellStory() {
+    const L = this.storyL; this.storyL = null; this.storyN++;
+    this.lower = { title: L.title, sub: L.sub, team: this.teams[L.side], t: 0, dur: 5 };
+    if (!this.silent && typeof Voice !== 'undefined') Voice.story(L.cs, L.en);
+    if (this.state === 'intro' && this.storyN < 2) this.queueStory(2.5);
+  }
   say(text, prio, chance) { if (!this.silent) Voice.say(text, prio, chance); }
   showBanner(text, sub, dur = 2, color) { this.banner = { text, sub, t: 0, dur, color }; }
   pop(text, x, y, color = '#fff') {

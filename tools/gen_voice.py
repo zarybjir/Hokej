@@ -73,6 +73,12 @@ COLOR = [
     'They are getting outshot badly. They need more pucks on net.', 'A very even period. Could go either way.', 'They are dominating in shots, but it is not on the scoreboard yet.',
     'Off the iron! So close.', 'Thanks. Should be a good one tonight.', 'Next goal wins. It does not get better than this.',
 ]
+# příběh zápasu v kariéře (js/mgmt.js → STORY): česky hlavní hlas, anglicky spolukomentátor; @ = domácí / hosté
+_st = open(os.path.join(ROOT, 'js', 'mgmt.js'), encoding='utf-8').read(); _st = _st[_st.index('const STORY'):]; _st = _st[:_st.index('};')]
+STORY = re.findall(r"\['([^']+)', '([^']+)'\]", _st)
+def _both(t, a, b): return [t.replace('@', a), t.replace('@', b)] if '@' in t else [t]
+STORY_CS = [q for cs, en in STORY for q in _both(cs, 'Domácí', 'Hosté')]
+COLOR += [q for cs, en in STORY for q in _both(en, 'The home team', 'The visitors')]
 def text_for(t, lang):
     if lang != 'en': return t
     return EN.get(t) or unicodedata.normalize('NFKD', t).encode('ascii', 'ignore').decode()   # jména a města bez diakritiky
@@ -84,6 +90,7 @@ def slug(t):
 def main(model, lang='cs'):
     global OUT, PHRASES
     if lang == 'en': OUT += '-en'
+    else: PHRASES = PHRASES + STORY_CS
     if lang == 'en2': OUT += '-en2'; PHRASES = COLOR; lang = 'en'
     voice = PiperVoice.load(model)
     # svižné tempo; zvolání (končí vykřičníkem) rychleji, proměnlivěji, o kousek výš a hlasitěji
@@ -92,10 +99,13 @@ def main(model, lang='cs'):
     if lang == 'en': cfg, hot = SynthesisConfig(length_scale=0.85, noise_scale=0.667, noise_w_scale=0.6), SynthesisConfig(length_scale=0.8, noise_scale=0.8, noise_w_scale=0.7)
     os.makedirs(OUT, exist_ok=True)
     manifest, used = {}, set()
+    try: old = json.load(open(os.path.join(OUT, 'manifest.json'), encoding='utf-8'))
+    except Exception: old = {}
     for t in PHRASES:
         f = slug(t)
         while f in used: f += '_'
         used.add(f)
+        if old.get(t) == f + '.mp3' and os.path.exists(os.path.join(OUT, f + '.mp3')) and 'all' not in sys.argv: manifest[t] = f + '.mp3'; continue   # hotové hlášky se nepřegenerovávají (jen s „all“)
         buf = io.BytesIO()
         with wave.open(buf, 'wb') as w:
             say = text_for(t, lang); loud = say.endswith('!')

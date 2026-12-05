@@ -138,7 +138,7 @@ gameMixin(class {
     if (this.period >= 4 || (this.period === 3 && this.otMode === 'off')) return this.cfg.shootout !== false && !this.demo ? this.startShootout() : this.finish();
     { const sa = a.shots - (a.shotsP || 0), sb = b.shots - (b.shotsP || 0), lead = sa > sb ? a : b, trail = lead === a ? b : a; a.shotsP = a.shots; b.shotsP = b.shots;
       this.color(Math.abs(sa - sb) < 3 ? 'A very even period. Could go either way.' : lead.score <= trail.score ? 'They are dominating in shots, but it is not on the scoreboard yet.' : 'They are getting outshot badly. They need more pucks on net.', 1, 2.2); }
-    this.state = 'periodEnd'; this.stateT = 0;
+    this.state = 'periodEnd'; this.stateT = 0; if (this.cfg.story && !this.silent) { this.storyN = Math.max(this.storyN, 2); this.queueStory(3); }
     this.say('Konec ' + ['', 'první', 'druhé', 'třetí'][this.period] + ' třetiny.', true);
   }
   // ---------- rolba o přestávce ----------

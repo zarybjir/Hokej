@@ -301,7 +301,7 @@ test('nástup a hvězdy zápasu: hráči dojedou na svá místa, po zápase tři
   const sf = G.Game.prototype.sfx, sy = G.Game.prototype.say; G.Game.prototype.sfx = () => {}; G.Game.prototype.say = () => {};
   try {
     const g = new G.Game({ home: 0, away: 1, humans: [], periodLen: 20 }); const sk = g.all.filter((p) => !p.isGoalie), tgt = sk.map((p) => [p.x, p.y]);
-    for (let i = 0; i < 60; i++) g.update(1 / 60);
+    for (let i = 0; i < 60 * 8; i++) g.update(1 / 60);   // 7 s záběrů na stadion, pak nástup
     ok(g.state === 'intro' && g.lineupShow && sk.some((p, i) => Math.hypot(p.x - tgt[i][0], p.y - tgt[i][1]) > 10), 'hráči při nástupu nevyjíždějí');
     for (let i = 0; i < 60 * 6 && g.state === 'intro'; i++) g.update(1 / 60);
     ok(g.state === 'faceoff' && !g.lineupShow && sk.every((p, i) => Math.hypot(p.x - tgt[i][0], p.y - tgt[i][1]) < 0.01), 'po nástupu nejsou hráči na buly');
@@ -349,7 +349,7 @@ test('útok: počítač nenahazuje bez důvodu, spoluhráči člověka najížd�
 test('vyloučený hráč nezmizí: z místa faulu odjede na trestnou lavici', (G) => {
   const sf = G.Game.prototype.sfx, sy = G.Game.prototype.say, sc = G.Game.prototype.color; G.Game.prototype.sfx = () => {}; G.Game.prototype.say = () => {}; G.Game.prototype.color = () => {};
   try {
-    const g = new G.Game({ home: 0, away: 1, humans: [], periodLen: 300 }); for (let i = 0; i < 60 * 8 && g.state !== 'play'; i++) g.update(1 / 60);
+    const g = new G.Game({ home: 0, away: 1, humans: [], periodLen: 300 }); for (let i = 0; i < 60 * 16 && g.state !== 'play'; i++) g.update(1 / 60);
     const p = g.teams[1].skaters[0]; p.x = 30; p.y = 0; g.assess({ team: p.team, player: p, type: 'hook' });
     const pn = g.penalties[0]; ok(Math.hypot(p.x - 30, p.y) < 0.1 && g.boxPlayers().includes(p), 'vyloučený hráč se přenesl na lavici naráz');
     g.update(1 / 60); for (let i = 0; i < 80; i++) g.update(1 / 60); const mid = Math.hypot(p.x - pn.bx, p.y - pn.by);
@@ -733,6 +733,20 @@ test('střely: většinou nízko, puk letí plochou dráhou (ne obloukem)', (G) 
     ok(gz < G.PH.G, 'vystřelený puk padá pomaleji'); if (zEnd < 1.2) low++; top = Math.max(top, apex);
   }
   between(low / N, 0.45, 0.75, 'podíl nízkých střel'); ok(top < 4.6, 'střela z 55 stop nevyletí nad branku: ' + top.toFixed(1));
+});
+test('úvod: záběry na stadion jdou přeskočit rovnou na buly; příběh zápasu v kariéře', (G) => {
+  const mk = (story) => { const g = new G.Game({ home: 0, away: 1, humans: [{ dev: idleDev(), team: 0, assist: 0 }], periodLen: 120, story }); g.sfx = g.say = () => {}; return g; };
+  let g = mk(); for (let i = 0; i < 60; i++) g.update(1 / 60);
+  ok(g.state === 'intro' && g.tourOn && !g.lineupShow, 'zápas začíná záběry na stadion');
+  for (let i = 0; i < 60 * 7; i++) g.update(1 / 60); ok(g.state === 'intro' && !g.tourOn && g.lineupShow, 'po záběrech nástup se sestavami');
+  for (let i = 0; i < 60 * 6; i++) g.update(1 / 60); ok(g.state !== 'intro', 'pak buly');
+  g = mk(); for (let i = 0; i < 60; i++) g.update(1 / 60); g.confirm(); for (let i = 0; i < 50; i++) g.update(1 / 60);
+  ok(g.state === 'faceoff', 'A při záběrech skočí rovnou na buly: ' + g.state);
+  const C = G.Career; C.newCareer(4); const m = C.userMatch(), st = C.matchStory(m);
+  ok(st.length >= 3 && st[0].side === 0 && st[1].side === 1 && st.every((l) => l.cs && l.en && l.sub && !/@/.test(l.cs + l.en)), 'příběh má řádek pro domácí, hosty a tlak vedení');
+  const man = JSON.parse(require('fs').readFileSync(require('path').join(__dirname, '../sounds/voice/manifest.json'), 'utf8')), man2 = JSON.parse(require('fs').readFileSync(require('path').join(__dirname, '../sounds/voice-en2/manifest.json'), 'utf8'));
+  for (const l of st) ok(man[l.cs] && man2[l.en], 'hláška má nahraný hlas: ' + l.cs);
+  g = mk(st); for (let i = 0; i < 60 * 5; i++) g.update(1 / 60); ok(g.storyN >= 1 && g.lower && g.lower.sub === st[0].sub, 'komentátor v úvodu řekne, jak je na tom domácí tým');
 });
 test('curling: zápas doběhne, bodování endu, síla „do domu“ dojede do kruhů', (G) => {
   const C = G.CURL;

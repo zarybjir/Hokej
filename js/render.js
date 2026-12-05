@@ -160,10 +160,12 @@ const R = {
       G3.rcam = g.replay.pass ? { kind: g.replay.cam, s: last.px >= 0 ? 1 : -1 } : null;
     } else G3.rcam = null;
     const lead = g.state === 'play' ? clamp(pk.vx || 0, -30, 30) * 0.3 : 0;
+    G3.tour = null;
     if (g.state === 'zamboni' && g.zam) { players = []; refs = []; this.updateCam(g.zam.x + Math.cos(g.zam.dir) * 6, dt, false, 0, g.zam.y); }
     else {
       // dynamická kamera (hokej): při buly a přerušení blízko, v pásmu u branky blíž, ve středním pásmu a při brejku dál
       G3.camZ = g.sport !== 'hockey' || Settings.data.dynCam === false ? null : g.state === 'faceoff' || g.state === 'stop' || g.state === 'intro' ? 0.74 : g.state === 'goal' ? 0.8 : g.state === 'play' ? (Math.abs(pk.x) > RINK.BLUE_X ? 0.86 : 1.0) : 0.92;
+      G3.tour = (g.tourOn && g.state === 'intro') || g.state === 'periodEnd' ? g.stateT + (g.state === 'periodEnd' ? 9 * g.period : 0) : null;
       this.updateCam(pk.x + lead, dt, g.camSnap, g.shake, pk.y);
     }
     g.camSnap = false;
@@ -378,6 +380,7 @@ const R = {
     if (g.state === 'zamboni') this.drawZamboniHUD(g, t);
     if (g.state === 'final' && g.starShow) this.drawStars(g, t); else if (g.state === 'final') this.drawFinal(g, t);
     if (g.lineupShow) this.drawLineups(g);
+    if (g.tourOn && g.state === 'intro') { LED.panel(ctx, this.W / 2 - 170, this.H - 46, 340, 34, 2, 0.8); LED.text(ctx, 'A = PŘESKOČIT NA BULY', this.W / 2, this.H - 29, 2, { align: 'center', color: '#ffe066' }); }
     if (Settings.data.fps) LED.text(ctx, Math.round(App.fps) + ' FPS', this.W - 12, 18, 2, { align: 'right', color: '#7dff8a' });
   },
   // nájezdy: kolečka za každý pokus (zelené = gól, červené = neproměnil)
@@ -422,7 +425,7 @@ const R = {
   },
   drawPeriodEnd(g, t) {
     const ctx = this.ctx, w = 600, h = 390, x = this.W / 2 - w / 2, y = 160;
-    ctx.fillStyle = 'rgba(0,0,0,0.45)'; ctx.fillRect(0, 0, this.W, this.H);
+    ctx.fillStyle = 'rgba(0,0,0,0.25)'; ctx.fillRect(0, 0, this.W, this.H);   // za tabulkou běží záběry na stadion
     LED.panel(ctx, x, y, w, h, 4, 0.94);
     LED.text(ctx, g.fb ? (g.period === 1 ? 'POLOČAS' : g.period === 3 ? 'KONEC ZÁKLADNÍ DOBY' : 'KONEC PRODLOUŽENÍ') : 'KONEC ' + (g.period > 3 ? 'PRODLOUŽENÍ' : g.period + '. TŘETINY'), this.W / 2, y + 44, 4, { align: 'center' });
     this.statsTable(g, this.W / 2, y + 110);
@@ -443,7 +446,7 @@ const R = {
   },
   // nástup: základní sestavy obou týmů
   drawLineups(g) {
-    const ctx = this.ctx, k = clamp(g.stateT / 0.5, 0, 1) * clamp((4.4 - g.stateT) / 0.5, 0, 1), w = 470, h = 214;
+    const ctx = this.ctx, k = clamp(g.introT / 0.5, 0, 1) * clamp((4.4 - g.introT) / 0.5, 0, 1), w = 470, h = 214;
     g.teams.forEach((T, i) => {
       const x = i ? this.W - 20 - w + (1 - k) * 380 : 20 - (1 - k) * 380, y = this.H - h - 70;
       LED.panel(ctx, x, y, w, h, 3, 0.9); this.chip(T, x + 12, y + 10, 24);

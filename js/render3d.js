@@ -1637,7 +1637,17 @@ float wH(vec2 p) {
       this.rcT = this.rcT && this.rcK === rc.kind ? this.rcT.lerp(_va.set(rtx, 2.2, -rty), Math.min(1, dt * 6)) : new THREE.Vector3(rtx, 2.2, -rty); this.rcK = rc.kind;
       this.cam.lookAt(this.rcT);
     } else this.rcK = null;
-    if (this.cam.fov !== fov) { this.cam.fov = fov; this.cam.updateProjectionMatrix(); }
+    const tr = !rc && this.tour != null; if (tr) this.tourCam(this.tour);
+    if (tr !== !!this.tourOn) { this.tourOn = tr; this.clipNear.constant = tr ? 1e4 : RINK.HW + 5; if (!tr) this.zf = null; }   // při záběrech na stadion se bližší tribuna neořezává
+    if (this.cam.fov !== (tr ? 46 : fov)) { this.cam.fov = tr ? 46 : fov; this.cam.updateProjectionMatrix(); }
+  },
+  // záběry na stadion (úvod zápasu a přestávky): čtyři pomalé jízdy kamery po 4,5 s, kamera zůstává nad ledem
+  tourCam(t) {
+    const n = Math.floor(t / 4.5), u = t / 4.5 - n, e = u * u * (3 - 2 * u), c = this.cam, k = n % 4;
+    if (k === 0) { c.position.set(-88 + e * 60, 26 - e * 6, 30); c.lookAt(c.position.x + 70, 6, -28); }                                   // přelet podél tribuny
+    else if (k === 1) { const a = 0.5 + e * 1.3; c.position.set(0, 13, 6); c.lookAt(Math.cos(a) * 100, 17, -Math.sin(a) * 100); }          // otočka ze středu po hledišti
+    else if (k === 2) { c.position.set(90, 7 + e * 17, 0); c.lookAt(0, 5, 0); }                                                             // jeřáb za brankou
+    else { c.position.set(-70 + e * 22, 9, -28); c.lookAt(40, 15, 60); }                                                                    // z rohu na protější tribunu
   },
   resize() {
     if (!this.r) return;

@@ -56,7 +56,8 @@ Cíl: Steam Deck / Legion Go S (SteamOS, Chromium v kiosku), funguje i na mobilu
 - `js/input.js` – gamepady + klávesnice, mapování; `js/touch.js` – dotykové ovládání.
 - `js/ach.js` – úspěchy; `js/update.js` – kontrola/instalace aktualizací přes `server.py`.
 - `server.py` + `hokej.sh` – lokální server (port 47098) a spouštěč pro SteamOS, aktualizace z GitHubu.
-- `tools/gen_voice.py` – přegenerování hlášek komentátora (Piper TTS).
+- `tools/gen_voice.py` – hlášky komentátora (Piper TTS); generuje jen chybějící, s `all` všechny. Příběh zápasu v kariéře: `STORY` a `Career.matchStory` v `mgmt.js` → `cfg.story`, `Game.queueStory`/`tellStory`.
+  Záběry na stadion (úvod, přestávky): `g.tourOn`, `G3.tourCam`.
 - `tools/bake_moves.js` – převod klipů motion capture na `models/moves.json` (dráhy chodidel, rukou a pánve
   pro běh, klus a kop; používá je `HModel.poseFoot`, klouby dopočítá IK). Počasí ve fotbale: `Football.groundFx`,
   `G3.syncWeather`. `node tools/bake_moves.js <složka> clips` → `models/clips.json` (oslavy, horní polovina těla,

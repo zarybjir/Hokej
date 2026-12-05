@@ -232,6 +232,9 @@ const Voice = {
       this.buf2.get(text).then((b) => { if (!b || ctx.currentTime < this.busyUntil) return; const s = ctx.createBufferSource(); s.buffer = b; s.connect(this.gain); s.start(); this.srcs.push(s); s.onended = () => { this.srcs = this.srcs.filter((q) => q !== s); }; this.busyUntil = ctx.currentTime + b.duration; this.last = performance.now(); });
     }, delay * 1000);
   },
+  idle() { return !Sfx.ctx || Sfx.ctx.currentTime >= this.busyUntil; },
+  // postřeh k příběhu zápasu: česky hlavní hlas, anglicky spolukomentátor
+  story(cs, en) { if (Settings.data.commLang === 'cs') { this.last = 0; this.say(cs); } else this.color(en, 0.3); },
   stop() { clearTimeout(this.colT); for (const s of this.srcs) { try { s.stop(); } catch (e) {} } this.srcs = []; this.busyUntil = 0; try { speechSynthesis.cancel(); } catch (e) {} },
   say(parts, prio = false, chance = 1) {
     if (!Settings.data.comm) return;

@@ -2,6 +2,21 @@
 // ---------- Kariéra: vedení klubu (cíl, důvěra, nabídky), trofeje a historie, skauting draftu, sehranost formací, styl hry, rivalové ----------
 // Rozšiřuje objekt Career. Data: c.job (cíl, důvěra, pověst), c.rec (rekordy), c.streak, c.aw (ocenění minulé sezóny),
 // u hráčů chem/cw (sehranost a s kým hrál), u hráčů v draftu sq/sc/bio (mlha, úroveň skautingu, zpráva skauta); chybějící se doplní.
+// hlášky k příběhu zápasu: [česky, anglicky]; @ = Domácí/Hosté (The home team/The visitors). Hlasy generuje tools/gen_voice.py (STORY).
+const STORY = {
+  new: ['@ jsou na začátku sezóny, všechno je otevřené.', '@ are just getting their season started.'],
+  top: ['@ vedou tabulku.', '@ sit on top of the standings.'],
+  high: ['@ se drží v horní části tabulky.', '@ are near the top of the standings.'],
+  mid: ['@ jsou uprostřed tabulky.', '@ are in the middle of the pack.'],
+  low: ['@ jsou u dna tabulky a body nutně potřebují.', '@ are near the bottom and badly need points.'],
+  po: ['Je tu play-off. Každá chyba může rozhodnout.', 'This is the playoffs. Every mistake can decide it.'],
+  derby: ['Dnes je to derby, o emoce nebude nouze.', 'This is a rivalry game. Expect plenty of emotion.'],
+  hot: ['@ mají skvělou formu, vyhráli několikrát v řadě.', '@ are on a winning streak.'],
+  cold: ['@ se trápí, prohráli několikrát v řadě.', '@ are struggling. They have lost several in a row.'],
+  press: ['@ jsou pod velkým tlakem, vedení klubu ztrácí trpělivost.', '@ are under huge pressure. The front office is losing patience.'],
+  calm: ['@ mají klid na práci, vedení je spokojené.', '@ have the full confidence of the front office.'],
+  goal: ['@ vědí, co od nich vedení v této sezóně čeká.', '@ know exactly what is expected of them this season.'],
+};
 const GOALS = ['SKONČIT DO 12. MÍSTA', 'POSTUP DO PLAY-OFF', 'SEMIFINÁLE', 'FINÁLE', 'TITUL'];
 const LV_NAMES = ['bez play-off', 'čtvrtfinále', 'semifinále', 'finále', 'titul'];
 const PLAY_STYLES = [['', 'VYVÁŽENÝ', 'bez výkyvů'], ['gun', 'ÚTOK', 'víc střel a gólů, slabší obrana'], ['trap', 'OBRANA A BREJKY', 'pevná obrana, méně šancí vpředu'],
@@ -95,6 +110,24 @@ Object.assign(Career, {
     else if (back && !(J.eval && J.eval.fired)) this.go('summary');
   },
   // ---------- rivalové, série, sehranost (volá advance po každém kole) ----------
+  // ---------- příběh zápasu pro komentátora ----------
+  // řádky {side, title, sub, cs, en}: první dva zazní v úvodu (domácí, hosté), další o přestávkách (forma, tlak vedení, derby, play-off)
+  matchStory(m) {
+    const c = this.c, u = c.user, J = this.job(), S = this.standings(), n = S.length, us = m.h === u ? 0 : 1, out = [];
+    const L = (side, k, sub) => { const e = STORY[k]; out.push({ side, title: this.teamName(side ? m.a : m.h).toUpperCase(), sub, cs: e[0].replace('@', side ? 'Hosté' : 'Domácí'), en: e[1].replace('@', side ? 'The visitors' : 'The home team') }); };
+    [m.h, m.a].forEach((t, side) => {
+      const r = S.indexOf(t) + 1;
+      if (c.table[t].gp < 3 || r < 1) L(side, 'new', 'SEZÓNA TEPRVE ZAČÍNÁ');
+      else L(side, r === 1 ? 'top' : r <= n / 4 ? 'high' : r > n * 0.75 ? 'low' : 'mid', r + '. MÍSTO V TABULCE, ' + c.table[t].pts + ' B.');
+    });
+    const s = c.streak || 0;
+    if (m.comp === 'P') L(us, 'po', 'PLAY-OFF');
+    if (this.rivalOf(u) === (us ? m.h : m.a)) L(us, 'derby', 'DERBY S RIVALEM');
+    if (s >= 3) L(us, 'hot', 'SÉRIE ' + s + ' VÝHER V ŘADĚ'); else if (s <= -3) L(us, 'cold', -s + ' PROHER V ŘADĚ');
+    if (J.trust < 30) L(us, 'press', 'DŮVĚRA VEDENÍ ' + Math.round(J.trust) + ' %'); else if (J.trust > 70) L(us, 'calm', 'DŮVĚRA VEDENÍ ' + Math.round(J.trust) + ' %');
+    L(us, 'goal', 'CÍL SEZÓNY: ' + GOALS[J.goal]);
+    return out;
+  },
   rivalOf(i) { const D = TEAMS.map((t, k) => k).filter((k) => TEAMS[k].div === TEAMS[i].div), n = D.indexOf(i), j = D[n % 2 ? n - 1 : n + 1]; return j != null ? j : D[n - 1]; },
   mgmtRound(um, res) {
     const c = this.c, u = c.user, J = this.job(), K = this.club(), ps = c.teams[u].players, day = c.day || 0; c.day = day + 1;

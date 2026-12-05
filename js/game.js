@@ -23,6 +23,7 @@ function applySport(s) {
   Object.assign(RINK, SPORT === 'football' ? { NET_W: 5, NET_H: 6.5 } : SPORT === 'polo' ? { NET_W: 5, NET_H: 3 } : { NET_W: 3, NET_H: 4 });
 }
 const TEMPO = [1, 0.8, 0.66];   // rychlé (původní) / střední / klidné
+const TOUR_T = 7;   // délka záběrů na stadion před nástupem (s)
 const SHOT_G = 0.35;   // vystřelený puk padá pomaleji než volný (plochá dráha místo oblouku)
 const SWING_T = 0.13; // doba švihu od nápřahu k úderu do puku
 const HUMAN_COLORS = ['#ffd21f', '#2ee6ff', '#ff4fd8', '#7dff4f'];
@@ -141,6 +142,7 @@ class Game {
     if (this.practice) this.showBanner('TRÉNINK', { shoot: 'Střelba a přihrávky', pp: 'Přesilovka 5 na 4', so: 'Nájezdy', sog: 'Nájezdy – jsi brankář' }[this.practice.kind], 2.2);
     else this.showBanner(PERIOD_NAMES[1], this.teams[0].def.city + ' vs ' + this.teams[1].def.city, 2.2);
     if (this.practice && (this.practice.kind === 'so' || this.practice.kind === 'sog')) { this.state = 'play'; this.startShootout(); }
+    this.storyN = 0; if (this.cfg.story && !this.silent) this.queueStory(4.5);
     if (!this.silent && !this.practice) { Sfx.organ(0); this.say([pick(['Vítejte u zápasu.', 'Dobrý večer, vítejte na stadionu.']), this.teams[0].def.city, 'proti', this.teams[1].def.city], true); }
   }
 
@@ -186,6 +188,7 @@ class Game {
       const e = v * v * (3 - 2 * v), D = Math.hypot(cx - ax, cy - ay), T = u < 0.8 ? 2.24 : 0.56;
       p.x = lerp(ax, cx, e); p.y = lerp(ay, cy, e); p.spdN = D * 6 * v * (1 - v) / T; p.stride += dt * p.spdN * 0.3; p.dir = u < 0.97 && D > 0.3 ? Math.atan2(cy - ay, cx - ax) : Math.PI / 2;
     }
+    if (this.storyL && (this.storyW -= dt) <= 0 && (typeof Voice === 'undefined' || Voice.idle())) this.tellStory();
     if (this.lower) { this.lower.t += dt; if (this.lower.t > this.lower.dur) this.lower = null; }
     if (this.tv) { this.tv.t += dt; if (this.tv.t > this.tv.dur || this.state === 'play' && this.tv.t > 1.5) this.tv = null; }
     for (const p of this.pops) p.t += dt;
@@ -221,14 +224,16 @@ class Game {
     switch (this.state) {
       case 'intro': {
         // nástup: hráči vyjedou od vlastní branky na svá místa, na obrazovce základní sestavy (A přeskočí)
-        const show = !this.fb && !this.silent && !this.demo && !this.practice, dur = show ? 5 : 2.2;
-        if (show && this.stateT < dur - 0.6) {
+        // před nástupem krátké záběry na stadion (kameru vede G3.tourCam); A přeskočí rovnou na buly
+        const show = !this.fb && !this.silent && !this.demo && !this.practice, tour = show ? TOUR_T : 0, dur = (show ? 5 : 2.2) + tour, st = this.introT = this.stateT - tour;
+        this.introDur = dur; this.tourOn = st < 0;
+        if (show && st < 4.4) {
           if (!this.introPos) this.introPos = this.all.filter((p) => !p.isGoalie).map((p, i) => ({ p, tx: p.x, ty: p.y, sx: -p.team.dir * 72, sy: p.y * 0.35 + ((i % 5) - 2) * 2.5 }));
-          const u = clamp(this.stateT / (dur - 0.6), 0, 1), e = u * u * (3 - 2 * u), de = 6 * u * (1 - u) / (dur - 0.6);
+          const u = clamp(st / 4.4, 0, 1), e = u * u * (3 - 2 * u), de = 6 * u * (1 - u) / 4.4;
           for (const q of this.introPos) { const p = q.p; p.x = lerp(q.sx, q.tx, e); p.y = lerp(q.sy, q.ty, e); p.spdN = Math.hypot(q.tx - q.sx, q.ty - q.sy) * de; p.vx = p.vy = 0; p.dir = Math.atan2(q.ty - q.sy, q.tx - q.sx); p.stride += h * p.spdN * 0.3; p.carry = false; }
-          this.lineupShow = true;
+          this.lineupShow = st > 0;
         } else { if (this.introPos) { for (const q of this.introPos) { q.p.x = q.tx; q.p.y = q.ty; } this.introPos = null; } this.lineupShow = false; this.freeze(); }
-        if (this.stateT > dur) { this.state = this.practice && this.practice.kind === 'shoot' ? 'play' : 'faceoff'; this.stateT = 0; }
+        if (this.stateT > dur) { this.tourOn = false; this.state = this.practice && this.practice.kind === 'shoot' ? 'play' : 'faceoff'; this.stateT = 0; }
         break;
       }
       case 'faceoff':
@@ -307,7 +312,7 @@ class Game {
     if (this.state === 'replay') this.endReplay();
     else if (this.state === 'goal' && this.stateT > 1.2) this.afterGoal();
     else if (this.state === 'periodEnd' && this.stateT > 1.2) this.nextPeriod();
-    else if (this.state === 'intro' && this.introPos && this.stateT > 0.5) this.stateT = 4.4;
+    else if (this.state === 'intro' && this.introPos && this.stateT > 0.5) this.stateT = Math.max(this.stateT, (this.introDur || 5) - 0.6);
     else if (this.state === 'final' && this.starShow) { if (this.stateT > 1) this.endStars(); }
     else if (this.state === 'final' && this.stateT > 1.5) this.over = true;
   }

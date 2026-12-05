@@ -514,7 +514,7 @@ const Career = {
     const humans = devs.slice(0, 4).map((d, i) => ({ dev: d, team: side, assist: App.assistFor(d, i) }));
     Sfx.init(); Sfx.resume();
     // kariéra: zápas vždy končí vítězstvím (prodloužení, nájezdy)
-    App.game = new Game({ home: m.h, away: m.a, humans, ...App.ruleCfg(), outdoor: this.isOut(m), styles: side ? [null, this.club().style || ''] : [this.club().style || '', null], shootout: true, rosters: [this.rosterFor(m.h), this.rosterFor(m.a)], career: true });
+    App.game = new Game({ home: m.h, away: m.a, humans, ...App.ruleCfg(), story: this.matchStory(m), outdoor: this.isOut(m), styles: side ? [null, this.club().style || ''] : [this.club().style || '', null], shootout: true, rosters: [this.rosterFor(m.h), this.rosterFor(m.a)], career: true });
     App.careerMatch = m; App.screen = 'game'; App.sel = 0;
   },
   finishPlayed(g) {
