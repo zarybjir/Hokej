@@ -411,6 +411,8 @@ Výchozí je **anglický komentátor** (hlas Piper „joe“, CC0, `sounds/voice
 
 ## Postavy a pohyby
 
+Bruslení rozlišuje rozjezd, klouzání, sprint, jízdu vzad a smyk podle rychlosti a zrychlení hráče. V klidu se fáze kroku zastaví, při běžné jízdě je pohupování trupu mírnější a při sprintu odrazy zesílí. Výška postavy odpovídá soupisce a kontakt bruslí s ledem se přizpůsobuje její velikosti. U mantinelu sleduje čepel skutečnou korigovanou polohu puku. Stejné údaje o pohybu používá i záznam gólu.
+
 Hráči jsou postava **Universal Base Character** od Quaternius (CC0) s dresem a výstrojí
 (objemné kalhoty, chrániče holení a kolen, ramenní a loketní chrániče, helma, brusle). Střely a oslavy
 používají **skutečné pohyby z motion capture** (CMU Graphics Lab Motion Capture Database,
