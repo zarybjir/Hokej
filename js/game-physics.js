@@ -50,12 +50,12 @@ gameMixin(class {
         if (p.boost <= 0) p.boostLock = true;
       } else { p.sprK = Math.max(0, (p.sprK || 0) - h * 1.5); maxV *= 1 + (PH.TURBO - 1) * p.sprK; p.sprint = false; p.boost = Math.min(1, p.boost + h / 5); if (p.boost > 0.33) p.boostLock = false; }
       if (p.recoverT > 0) acc *= 0.35;
+      p.braking = false;   // smyk je aktuální stav, po uvolnění páčky nesmí animace zůstat zabrzděná
       if (p.winding || p.swingT > 0) { const f = 1 - 1.3 * h; p.vx *= f; p.vy *= f; }
       else if (m > 0.12) {
         // bruslení se setrvačností: v rychlosti se zatáčí po oblouku (boční přilnavost brusle),
         // proti směru jízdy se brzdí smykem, rozjezd z místa je přímý; vše podle obratnosti hráče
         const sp0 = Math.hypot(p.vx, p.vy), tx = ix / m, ty = iy / m, want = maxV * m, ag = p.agil * (1 - 0.1 * snow);
-        p.braking = false;
         if (sp0 < 5) {
           let dvx = tx * want - p.vx, dvy = ty * want - p.vy;
           const dl = Math.hypot(dvx, dvy), lim = acc * (p.cutT > 0 ? 1.7 : 1.1) * ag * h;   // po ostrém zastavení rychlý výpad novým směrem
@@ -329,7 +329,6 @@ gameMixin(class {
       // po sebrání puk plynule doklouže na čepel (neskáče)
       if (pk.snapT > 0) { pk.snapT -= h; const k = Math.max(0, pk.snapT / 0.16); off[0] += (pk.sx - off[0]) * k; off[1] += (pk.sy - off[1]) * k; }
       pk.x = o.x + off[0]; pk.y = o.y + off[1]; pk.z = 0; pk.vx = o.vx; pk.vy = o.vy; pk.vz = 0;
-      o.pkOff = [off[0], off[1]];   // kde je puk vůči hráči: hůl se kreslí přesně k němu
       const c = rinkContact(pk.x, pk.y, PH.PR);
       if (c) { pk.x -= c.nx * c.pen; pk.y -= c.ny * c.pen; }
       for (const sN of [-1, 1]) {
@@ -339,6 +338,7 @@ gameMixin(class {
           else pk.y = (pk.y >= 0 ? 1 : -1) * (RINK.NET_W + 0.4);
         }
       }
+      o.pkOff = [pk.x - o.x, pk.y - o.y];   // čepel sleduje skutečný puk i po korekci u mantinelu a branky
       return;
     }
     const px = pk.x, py = pk.y, pz = pk.z;
