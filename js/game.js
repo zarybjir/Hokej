@@ -205,7 +205,7 @@ class Game {
         if (dt > 0 && p.sv0 > 15 && (p.sv0 - v) / dt > 55 && this.time - (p.scrT || -9) > 0.7 && !(p.downT > 0)) { p.scrT = this.time; this.sfx('scrape', clamp(p.sv0 / 60, 0.15, 0.5)); }
         p.sv0 = v;
         // odrazy bruslí hráčů poblíž puku: říznutí při každém kroku
-        const sn = Math.floor((p.stride || 0) / Math.PI); if (sn !== p.strN) { p.strN = sn; if (v > 9 && this.time - (this.strT || 0) > 0.11 && Math.hypot(p.x - this.puck.x, p.y - this.puck.y) < 40) { this.strT = this.time; this.sfx('stride', clamp(v / 90, 0.08, 0.28)); } }
+        const motion = p.skMotion, sn = Math.floor((motion ? motion.phase : p.stride || 0) / Math.PI); if (sn !== p.strN) { p.strN = sn; if (v > 9 && (!motion || motion.drive > 0.3 && motion.brake < 0.5) && this.time - (this.strT || 0) > 0.11 && Math.hypot(p.x - this.puck.x, p.y - this.puck.y) < 40) { this.strT = this.time; this.sfx('stride', clamp(v / 90, 0.08, 0.28)); } }
       }
       sk /= Math.max(1, this.all.length) * 22;
     }
