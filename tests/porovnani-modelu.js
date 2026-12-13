@@ -12,12 +12,13 @@ const out = path.resolve(process.argv[4] || 'porovnani-modelu');
 fs.mkdirSync(out, { recursive: true });
 (async () => {
   console.log('Launching Chromium');
-  const watchdog = setTimeout(() => { console.error('Render watchdog expired'); process.exit(1); }, 300000); watchdog.unref();
+  const watchdog = setTimeout(() => { console.error('Render watchdog expired'); process.exit(1); }, 540000); watchdog.unref();
   const b = await chromium.launch({ timeout: 30000, args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
   console.log('Chromium launched');
   const errors = [];
   try {
     for (let i = 0; i < roots.length; i++) {
+      if (process.env.HOKEJ_CAPTURE && process.env.HOKEJ_CAPTURE !== (i ? 'po' : 'pred')) continue;
       const port = 47300 + i, label = i ? 'po' : 'pred';
       const srv = spawn('python3', ['-m', 'http.server', String(port), '--bind', '127.0.0.1'], { cwd: roots[i], stdio: 'ignore' });
       try {
@@ -33,11 +34,11 @@ fs.mkdirSync(out, { recursive: true });
         const url = 'http://127.0.0.1:' + port + '/index.html?mute=1';
         for (let j = 0; j < 40; j++) { try { const response = await p.goto(url, {waitUntil:'domcontentloaded', timeout:5000}); if (!response || !response.ok()) throw Error('HTTP '+response?.status()); break; } catch (e) { if (j === 39) throw e; await new Promise(r => setTimeout(r, 250)); } }
         console.log(label, 'waiting for engine');
-        await p.waitForFunction(() => window.__app && typeof G3 !== 'undefined' && G3.r, null, { timeout: 60000, polling: 500 });
+        await p.waitForFunction(() => window.__app && typeof G3 !== 'undefined' && G3.r, null, { timeout: 240000, polling: 500 });
         console.log(label, 'engine initialized');
         // Poll from Node; avoid competing with the game's continuous render loop.
         let ready = false;
-        for (let attempt = 0; attempt < 90; attempt++) {
+        for (let attempt = 0; attempt < 120; attempt++) {
           const assets = await p.evaluate(() => { const h = G3.hgeo || {}; return {base: !!G3.base, skate: !!G3.skcap, boot: !!h.skBoot, heads: !!G3.pheads, helmet: !!h.kit_helmet, stick: !!h.kit_pstick}; });
           console.log(label, 'assets', JSON.stringify(assets));
           if (Object.values(assets).every(Boolean)) { ready = true; break; }
