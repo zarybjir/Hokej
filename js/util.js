@@ -57,6 +57,15 @@ function skateMotion(p, h, time) {
   return m;
 }
 
+// Obálka zákroku brankáře: rychlý zásah, krátká výdrž a návrat do postoje.
+// Čas vychází z herního záznamu, nikoli z frekvence vykreslení.
+function goaliePoseWeights(saveT, kind, held) {
+  const smooth = (x) => { x = clamp(x, 0, 1); return x * x * (3 - 2 * x); };
+  const elapsed = clamp(0.5 - (saveT || 0), 0, 0.5);
+  const k = saveT > 0 && kind ? smooth(elapsed / 0.055) * (1 - smooth((elapsed - 0.18) / 0.32)) : 0;
+  return { k, butterfly: kind === 1 ? k : kind === 4 ? k * 0.8 : k * 0.22, kick: kind === 4 ? k : 0, catch: kind === 2 ? k : 0, blocker: kind === 3 ? k : 0, cover: held ? 1 : 0 };
+}
+
 // Směry kamery na ledě (vodorovně): r = doprava na obrazovce, f = nahoru/dál
 const VIEW = { rx: 0, ry: -1, fx: 1, fy: 0 };
 
