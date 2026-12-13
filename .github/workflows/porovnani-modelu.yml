@@ -8,6 +8,10 @@ permissions:
 jobs:
   render:
     runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        capture: [pred, po]
     timeout-minutes: 12
     steps:
       - uses: actions/checkout@v4
@@ -25,8 +29,10 @@ jobs:
           npm install --no-save playwright
           npx playwright install --with-deps chromium
       - run: node after/tests/porovnani-modelu.js before after screenshots
+        env:
+          HOKEJ_CAPTURE: ${{ matrix.capture }}
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: hokej-skutecne-screenshoty-pred-a-po
+          name: hokej-skutecne-screenshoty-${{ matrix.capture }}
           path: screenshots/*.png
