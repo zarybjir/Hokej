@@ -51,7 +51,7 @@ float torsoM0(vec3 p) {
   float armM = aArm;
   return (1.0 - armM) * smoothstep(0.87, 0.96, p.y) * (1.0 - smoothstep(1.43, 1.5, p.y));
 }
-vec2 torsoR(float y) { return vec2(mix(0.215, 0.249, smoothstep(1.05, 1.38, y)), mix(0.145, 0.17, smoothstep(1.05, 1.32, y))); }   // volný dres přes chrániče: skoro rovný od ramen k bokům
+vec2 torsoR(float y) { float chest = smoothstep(1.05, 1.38, y), hem = 1.0 - smoothstep(0.96, 1.10, y); return vec2(0.208 + 0.041 * chest + 0.014 * hem, 0.145 + 0.025 * chest + 0.008 * hem); }   // volný dres přes chrániče: skoro rovný od ramen k bokům
 `;
 const LEG_FN = `
 // nohy: hokejové kalhoty ke kolenům, chránič kolene a holeně pod štulpnou (válec kolem osy nohy)
@@ -112,7 +112,7 @@ vPos = position; vArm = aArm;
   float armM = aArm;
   float bodyM = 1.0 - armM;
   float inf = 0.0;
-  float back = smoothstep(0.02, -0.06, position.z);
+  float back = 1.0 - smoothstep(-0.06, 0.02, position.z);
   inf += bodyM * smoothstep(0.56, 0.62, y) * (1.0 - smoothstep(0.9, 0.97, y)) * 0.0; // kalhoty: tvar řeší válec kolem osy nohy
   inf += bodyM * smoothstep(0.97, 1.04, y) * (1.0 - smoothstep(1.46, 1.5, y)) * (0.012 + 0.02 * smoothstep(1.25, 1.42, y)); // dres
   // chrániče holení: tvar řeší válec kolem osy nohy
@@ -120,7 +120,7 @@ vPos = position; vArm = aArm;
   inf += armM * exp(-pow((ax - 0.45) / 0.04, 2.0)) * 0.024;                                         // loketní chránič
   inf += armM * smoothstep(0.64, 0.68, ax) * 0.02;                                                   // rukavice
   inf += (1.0 - uFoot) * bodyM * smoothstep(1.4, 1.47, y) * (1.0 - smoothstep(1.52, 1.57, y)) * 0.03;   // límec ramenních chráničů kolem krku
-  transformed += normal * inf * uInfl;
+  transformed += normal * inf * uInfl * (1.0 - uFoot);
 }
 `;
 const BODY_FRAG_HEAD = `
@@ -291,7 +291,7 @@ function bodyMaterialFinish(T, p, c, ref) {
   const m = new THREE.MeshStandardMaterial({ roughness: 0.72, metalness: 0 });
   m.userData.uniforms = {
     uInfl: { value: (p.isGoalie && SPORT === 'hockey' ? 1.55 : 1) * (p.kg && p.cm && !ref ? clamp(1 + ((p.kg / 88) / (p.cm / 184) - 1) * 2.4, 0.55, 1.7) : 1) },   // mohutnost podle váhy vůči výšce
-    uFoot: { value: SPORT !== 'hockey' ? 1 : 0 }, uKit: { value: SPORT === 'football' ? 1 : SPORT === 'polo' ? 2 : 0 },
+    uFoot: { value: SPORT !== 'hockey' || ref ? 1 : 0 }, uKit: { value: SPORT === 'football' ? 1 : SPORT === 'polo' ? 2 : 0 },
     uJersey: { value: col(T.jersey) }, uStripe: { value: col(T.stripe) }, uTrim: { value: col(trim) },
     uPants: { value: col(T.pants) }, uGlove: { value: col(ref ? '#d6a184' : SPORT === 'polo' || SPORT === 'curling' ? '#d6a184' : p.isGoalie ? '#f2f2f2' : SPORT === 'football' ? '#d6a184' : (T.helmet === T.jersey ? T.pants : T.helmet)) },
     uSkin: { value: col(ref ? '#d6a184' : hd ? hd.skin : FACE_SKIN[fh]) }, uHead: { value: hd ? 1 : 0 }, uSock: { value: col(ref ? '#111111' : T.jersey) }, uNum: { value: tex }, uFab: { value: fabricTex() }, uFace: { value: faceTex() }, uFaceC: { value: new THREE.Vector3(fh % 10, Math.floor(fh / 10), ref ? 0 : 1) },
@@ -304,7 +304,7 @@ function bodyMaterialFinish(T, p, c, ref) {
     sh.vertexShader = BODY_VERT_HEAD + LEG_FN + sh.vertexShader.replace('#include <beginnormal_vertex>', BODY_NORMAL).replace('#include <begin_vertex>', BODY_VERT);
     sh.fragmentShader = BODY_FRAG_HEAD + sh.fragmentShader.replace('#include <color_fragment>', '#include <color_fragment>\n' + BODY_FRAG);
   };
-  m.customProgramCacheKey = () => 'hokej-body10';
+  m.customProgramCacheKey = () => 'hokej-body11';
   m.userData.tex = tex;
   m.userData.head = hd;
   return m;
@@ -868,12 +868,26 @@ class HModel {
     const [bA, bF, bH, bM] = topSide > 0 ? [B.RightArm, B.RightForeArm, B.RightHand, B.RightHandMiddle1] : [B.LeftArm, B.LeftForeArm, B.LeftHand, B.LeftHandMiddle1];
     const dn = new THREE.Vector3(0, -1, 0);
     if (cs && cs.w > 0.5) { const pm = cs.clip === 'pump'; this.placeStick(J(0.5, pm ? 1.1 : p.hand * 1.1, 0.1), wpos(pm ? B.LeftHand : bH), F.clone(), F); return; }   // (při pumpování drží hůl levá ruka, pravá pumpuje)   // oslava: ruce podle klipu, hůl opřená o led u ruky (jinak by zůstala ležet tam, kde byla naposled)
+    // Úchop na téměř neměnné délce hole: při práci s pukem nesmí čepel odskočit, proto se hledá dosažitelný bod zápěstí na kouli kolem paty.
+    const stickLen = 5.0 * this.fsc * this.hScale;
+    if (!down && (p.carry || wind || poke || ftk || take || ready || p.passFT > 0) && !p.scrum) {
+      const shoulder = wpos(tA), axis = shoulder.clone().sub(heel), d = axis.length(), reach = (this.L.upper + this.L.fore) * 0.96;
+      const pref = topT.clone().sub(heel);
+      if (d > 1e-4 && pref.lengthSq() > 1e-6) {
+        axis.divideScalar(d); pref.normalize();
+        const c = (stickLen * stickLen + d * d - reach * reach) / (2 * stickLen * d);
+        if (c <= 1) {
+          if (pref.dot(axis) < c) { const tang = pref.clone().addScaledVector(axis, -pref.dot(axis)); if (tang.lengthSq() < 1e-6) tang.copy(Lv).addScaledVector(axis, -Lv.dot(axis)); if (tang.lengthSq() > 1e-6) pref.copy(axis).multiplyScalar(c).addScaledVector(tang.normalize(), Math.sqrt(Math.max(0, 1 - c * c))); }
+          topT.lerp(heel.clone().addScaledVector(pref, stickLen), 0.85);
+        }
+      }
+    }
     ik2(tA, tF, tH, topT, new THREE.Vector3(0, -0.35, 0).addScaledVector(Lv, topSide * 1.5).addScaledVector(F, -0.5), this.L.upper, this.L.fore);   // loket ven od těla a dozadu, ne pod trup
     const top = wpos(tH);
     // hokejka má stálou délku: při volné jízdě bez puku se čepel na ledě odsune tak daleko, aby hůl nevycházela krátká a strmá
     if (!p.carry && !down && !wind && !poke && !ftk && !take && !ready && !chk && !(swipe > 0) && !(p.passFT > 0) && !p.scrum) {
-      const Ls = 5.3 * this.fsc, dy = top.y - heel.y, hx = heel.x - top.x, hz = heel.z - top.z, hd = Math.hypot(hx, hz), need = Math.sqrt(Math.max(0, Ls * Ls - dy * dy));
-      if (hd > 1e-3 && hd < need) { heel.x = top.x + hx / hd * need; heel.z = top.z + hz / hd * need; }
+      const dy = top.y - heel.y, hx = heel.x - top.x, hz = heel.z - top.z, hd = Math.hypot(hx, hz), need = Math.sqrt(Math.max(0, stickLen * stickLen - dy * dy));
+      if (hd > 1e-3) { heel.x = top.x + hx / hd * need; heel.z = top.z + hz / hd * need; }
     }
     const sdir = new THREE.Vector3().subVectors(heel, top), slen = sdir.length(); if (slen > 1e-4) sdir.divideScalar(slen); else sdir.copy(F);
     const sh = wpos(bA);
