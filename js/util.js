@@ -53,6 +53,8 @@ function skateMotion(p, h, time) {
   m.push = lerp(m.push, clamp(0.18 + 0.55 * m.drive + m.acc / 40 + (p.sprint ? 0.25 : 0), 0.12, 1.08), k(6));
   const rate = (1.7 + 0.24 * speed) * (0.32 + 0.68 * m.drive) * (1 - 0.75 * m.brake);
   if (moving) m.phase = (m.phase + h * rate * clamp(speed / 4, 0, 1)) % TAU;
+  if (!Number.isFinite(m.mocapPhase)) m.mocapPhase = m.phase;
+  if (moving) m.mocapPhase = (m.mocapPhase + h * mocapSkateRate(speed, m.push, m.brake)) % TAU;
   m.speed = speed; m.angle = angle; m.time = time;
   return m;
 }
