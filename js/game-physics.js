@@ -235,7 +235,7 @@ gameMixin(class {
     g.holdT = 0;
     this.sfx('stick', 0.3);
   }
-  goalieSaves(px, py) {
+  goalieSaves(px, py, pz) {
     const pk = this.puck, sp = Math.hypot(pk.vx, pk.vy);
     for (const t of this.teams) {
       const g = t.goalie, sN = -t.dir;
@@ -249,8 +249,8 @@ gameMixin(class {
       if (pk.vx * sN <= 0 || pk.z > RINK.NET_H + 2) continue;
       // puk míjí rovinu brankáře (nebo letí přímo do něj)
       const gu = sN * g.x, pu = sN * px, cu = sN * pk.x;
-      let lat;
-      if (pu < gu && cu >= gu) { const f = (gu - pu) / (cu - pu); lat = Math.abs(py + (pk.y - py) * f - g.y); }
+      let lat, contact = null;
+      if (pu < gu && cu >= gu) { const f = (gu - pu) / (cu - pu); const y = lerp(py, pk.y, f); lat = Math.abs(y - g.y); contact = { x: g.x, y, z: lerp(pz == null ? pk.z : pz, pk.z, f) }; }
       else if (d < 1.4) lat = d;
       else continue;
       const tt = (sN * RINK.GOAL_X - pk.x) / pk.vx;
@@ -290,11 +290,11 @@ gameMixin(class {
       sv -= clamp((Math.hypot(g.vx, g.vy) - 6) / 40, 0, 0.1);
       sv += (g.conf || 0) * 0.012 + (t.mom - this.other(t).mom) * 0.008;   // jistota brankáře a momentum (mírně)
       sv = clamp(sv, 0.25, 0.97);
-      if (Math.random() < sv) { this.save(g, sp, onNet); return; }
+      if (Math.random() < sv) { this.save(g, sp, onNet, contact); return; }
       pk.ignore.set(g, this.time + 0.6);
     }
   }
-  save(g, sp, onNet) {
+  save(g, sp, onNet, contact) {
     const pk = this.puck, sN = -g.team.dir;
     if (onNet && pk.shot && pk.shot.log) pk.shot.log.res = 'save';
     if (onNet && pk.shot && !pk.shot.counted && this.state !== 'shootout') {
@@ -304,9 +304,9 @@ gameMixin(class {
     if (onNet) { g.conf = Math.min(1, (g.conf || 0) + 0.1); this.addMom(g.team, 0.05); if (sp > 70 || pk.oneTimer) { this.hl = { t: this.time, what: 'ZÁKROK' }; this.color(pick(['Huge save. That kept them in it.', 'Robbery! How did he stop that?', 'He read that all the way.']), 0.45, 1.6); } }
     // druh zákroku podle toho, kam puk letí vůči brankáři: nízko uprostřed rozklek, nízko stranou vykopnutý beton,
     // výš lapačka (levá ruka) nebo vyrážečka; ruka i beton jdou přesně za pukem (saveL = stranou, saveZ = výška)
-    const sl = (pk.x - g.x) * -Math.sin(g.dir) + (pk.y - g.y) * Math.cos(g.dir);
-    g.saveT = 0.5; g.saveL = clamp(sl, -3.2, 3.2); g.saveZ = clamp(pk.z, 0, 4.2);
-    g.saveKind = pk.z < 1.0 ? (!this.fb && Math.abs(sl) > 1.3 ? 4 : 1) : this.fb ? ((pk.y - g.y) * sN > 0 ? 2 : 3) : sl > 0 ? 2 : 3;
+    const at = contact || pk, sl = (at.x - g.x) * -Math.sin(g.dir) + (at.y - g.y) * Math.cos(g.dir);
+    g.saveT = 0.5; g.saveL = clamp(sl, -3.2, 3.2); g.saveZ = clamp(at.z, 0, 4.2);
+    g.saveKind = at.z < 1.0 ? (!this.fb && Math.abs(sl) > 1.3 ? 4 : 1) : this.fb ? ((pk.y - g.y) * sN > 0 ? 2 : 3) : sl > 0 ? 2 : 3;
     if ((sp < 62 && pk.z > 0.7 && Math.random() < 0.55) || (sp < 40 && Math.random() < 0.5)) {
       this.goalieCover(g);
       if (onNet) this.say(pick(['Chytil to!', 'Lapačka!', 'Jistý zákrok.']), false, 0.3);
@@ -390,8 +390,8 @@ gameMixin(class {
         if (vn > 30) pk.shot = null;
       }
     }
-    if (this.state === 'play') { this.goalieSaves(px, py); if (!pk.held) this.pickups(); }
-    else if (this.state === 'shootout') { this.goalieSaves(px, py); if (!pk.held && !this.shootout.shot) this.pickups(); }
+    if (this.state === 'play') { this.goalieSaves(px, py, pz); if (!pk.held) this.pickups(); }
+    else if (this.state === 'shootout') { this.goalieSaves(px, py, pz); if (!pk.held && !this.shootout.shot) this.pickups(); }
   }
   keepInNet() {
     const pk = this.puck, sN = pk.inNet, u = sN * pk.x;
