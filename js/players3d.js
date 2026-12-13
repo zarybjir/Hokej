@@ -536,6 +536,7 @@ class HModel {
   }
   reset() { this.bones.forEach((b, i) => { b.quaternion.copy(this.bind[i][0]); b.position.copy(this.bind[i][1]); }); }
   pose(p, t) {
+    this.skContacts = null;
     // rychlost otáčení (pro náklon v zatáčce a překládání)
     const dtp = clamp(t - (this.lastT == null ? t : this.lastT), 0, 0.1); this.lastT = t; this.dtp = dtp;
     // Po vhazování, střídání nebo skoku v záznamu neodvozuj zrychlení z přesunu postavy.
@@ -812,6 +813,10 @@ class HModel {
       const edgeL = (0.12 * puL + 0.10 * crossK * ts) * (1 - L.lift) * (1 - br);
       const edgeR = (-0.12 * puR + 0.10 * crossK * ts) * (1 - R.lift) * (1 - br);
       rotAxis(B.LeftFoot, Fw, edgeL); rotAxis(B.RightFoot, Fw, edgeR);
+    }
+    if (!down) {
+      const contact = (bone, target) => { const v = wpos(bone); return { x: v.x, y: -v.z, on: target.y < 0.12 && v.y < ah + 0.15 }; };
+      this.skContacts = [contact(B.LeftFoot, fL), contact(B.RightFoot, fR)];
     }
     // hůl a ruce
     const bo = bladeOffset(p.dir, p.hand, p.carry && !wind, t, wind, poke, p.reach || (p.ref && p.ref.reach) || 1, p.stk);
