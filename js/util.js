@@ -57,6 +57,22 @@ function skateMotion(p, h, time) {
   return m;
 }
 
+// Takt skutečného mocapu: vzdálenost za celý cyklus roste s rychlostí.
+// Nezamykat opěrnou brusli k bodu na ledě – po hraně smí klouzat.
+function mocapSkateRate(speed, push, brake) {
+  const v = Math.max(0, speed || 0);
+  return TAU * v / (9 + 1.15 * v) * (1 + 0.30 * clamp(push || 0, 0, 1)) * (1 - 0.7 * clamp(brake || 0, 0, 1));
+}
+// Omez jen příčnou složku prokluzu opěrné brusle; podélná zůstává beze změny.
+// dx,dz = posun kotníku mezi snímky, fx,fz = směr nože v rovině ledu.
+function skateEdgeCorrection(dx, dz, fx, fz, weight, limit) {
+  const n = Math.hypot(fx, fz);
+  if (n < 1e-6 || weight <= 0) return [0, 0];
+  const nx = -fz / n, nz = fx / n;
+  const slip = clamp(dx * nx + dz * nz, -limit, limit) * clamp(weight, 0, 1);
+  return [-nx * slip, -nz * slip];
+}
+
 // Obálka zákroku brankáře: rychlý zásah, krátká výdrž a návrat do postoje.
 // Čas vychází z herního záznamu, nikoli z frekvence vykreslení.
 function goaliePoseWeights(saveT, kind, held) {
