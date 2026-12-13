@@ -1812,6 +1812,7 @@ float wH(vec2 p) {
     if (g) this.setSport(g.sport || 'hockey');
     this.setOutdoor(!!(g && g.cfg && g.cfg.outdoor)); if (this.outOn) this.syncOutdoor(t, dt);
     if (g && this.modelGame !== g) this.buildModels(g);
+    this.pkNow = pk;   // hráči sledují puk z tohoto snímku, ne z předchozího
     const vis = new Set();
     for (const p of refs ? players.concat(refs) : players) {
       const m = this.modelFor(p.ref || p); if (!m) continue;
@@ -1824,7 +1825,6 @@ float wH(vec2 p) {
     }
     this.benchModels(g, t, dt, vis);
     for (const m of this.modelMap.values()) if (!vis.has(m)) m.setVisible(false);
-    this.pkNow = pk;
     if (g !== this.bhGame) { this.bhGame = g; this.bhSeen = g && g.boardHits ? g.boardHits.length : 0; }
     if (g && g.boardHits && this.boardMark) { const H = g.boardHits; while (this.bhSeen < H.length) { const h = H[this.bhSeen]; if (this.boardMark(h.x, h.y, h.z, h.a) === false) break; this.bhSeen++; } if ((this.bhT = (this.bhT || 0) + dt) > 0.3) { this.bhT = 0; this.boardFlush(); } }
     if (this.glassU) { const H = (g && g.gHits) || [], gt = g ? g.time : 0; this.glassU.value.forEach((v, i) => { const q = H[i]; if (q && gt - q.t < 1.6) v.set(q.x, q.y, gt - q.t, q.a); else v.w = 0; }); }
