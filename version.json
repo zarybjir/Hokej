@@ -1,11 +1,9 @@
 {
-  "build": 139,
-  "version": "2.39",
+  "build": 140,
+  "version": "2.40",
   "date": "2026-12-13",
   "notes": [
-    "Nový model bruslení: odrazy, klouzání, couvání a zatáčky podle skutečného pohybu",
-    "Přirozenější proporce hráčů, držení hole a stopy bruslí",
-    "Stabilnější srážky a přenos hybnosti hráčů",
-    "Plynulejší zákroky brankářů a animace v opakovaných záběrech"
+    "Návrat k přirozenému bruslení z verze 2.38: pohyb z reálného videa včetně nohou a pánve",
+    "Zachované úpravy kolizí, grafiky a zákroků brankářů"
   ]
 }
