@@ -26,11 +26,16 @@ fs.mkdirSync(out, { recursive: true });
         p.on('pageerror', e => { console.error(label, e.message); errors.push(label + ': ' + e.message); });
         p.setDefaultTimeout(30000);
         p.on('console', m => { if (m.type() === 'error' && /shader|WebGLProgram/i.test(m.text())) errors.push(label + ': ' + m.text()); });
-        await p.addInitScript(() => { localStorage.setItem('hokej98', JSON.stringify({ gfx: 'medium', autoUpdate: false })); });
+        await p.addInitScript(() => { if (location.protocol === 'http:') { try { localStorage.setItem('hokej98', JSON.stringify({ gfx: 'medium', autoUpdate: false })); } catch (e) { console.warn(e.message); } } });
+        p.on('requestfailed', r => console.error(label, 'request failed', r.url(), r.failure()?.errorText));
+        p.on('response', r => { if (r.status() >= 400) console.error(label, 'HTTP', r.status(), r.url()); });
+        p.on('console', m => { if (m.type() === 'error' || m.text().startsWith('assets ')) console.log(label, m.text()); });
         const url = 'http://127.0.0.1:' + port + '/index.html?mute=1';
-        for (let j = 0; j < 40; j++) { try { await p.goto(url, {waitUntil:'domcontentloaded', timeout:5000}); break; } catch (e) { if (j === 39) throw e; await new Promise(r => setTimeout(r, 250)); } }
+        for (let j = 0; j < 40; j++) { try { const response = await p.goto(url, {waitUntil:'domcontentloaded', timeout:5000}); if (!response || !response.ok()) throw Error('HTTP '+response?.status()); break; } catch (e) { if (j === 39) throw e; await new Promise(r => setTimeout(r, 250)); } }
         console.log(label, 'waiting for engine');
-        await p.waitForFunction(() => window.__app && G3.base && G3.skcap && G3.hgeo.skBoot && G3.pheads && G3.hgeo.kit_helmet && G3.hgeo.kit_pstick, null, { timeout: 60000 });
+        await p.waitForFunction(() => window.__app && typeof G3 !== 'undefined' && G3.r, null, { timeout: 60000, polling: 500 });
+        console.log(label, 'engine initialized');
+        await p.waitForFunction(() => { const h = G3.hgeo || {}; console.log('assets', !!G3.base, !!G3.skcap, !!h.skBoot, !!G3.pheads, !!h.kit_helmet, !!h.kit_pstick); return G3.base && G3.skcap && h.skBoot && G3.pheads && h.kit_helmet && h.kit_pstick; }, null, { timeout: 90000, polling: 1000 });
         for (const [name, speed] of [['postoj',0], ['jizda',16], ['sprint',26]]) {
           console.log(label, name, 'render start');
           const result = await p.evaluate(({speed}) => {
