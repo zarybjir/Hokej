@@ -26,7 +26,7 @@ fs.mkdirSync(out, { recursive: true });
         p.on('pageerror', e => { console.error(label, e.message); errors.push(label + ': ' + e.message); });
         p.setDefaultTimeout(30000);
         p.on('console', m => { if (m.type() === 'error' && /shader|WebGLProgram/i.test(m.text())) errors.push(label + ': ' + m.text()); });
-        await p.addInitScript(() => { if (location.protocol === 'http:') { try { localStorage.setItem('hokej98', JSON.stringify({ gfx: 'medium', autoUpdate: false })); } catch (e) { console.warn(e.message); } } });
+        await p.addInitScript(() => { if (location.protocol === 'http:') { window.requestAnimationFrame = () => 0; window.cancelAnimationFrame = () => {}; try { localStorage.setItem('hokej98', JSON.stringify({ gfx: 'medium', autoUpdate: false })); } catch (e) { console.warn(e.message); } } });
         p.on('requestfailed', r => console.error(label, 'request failed', r.url(), r.failure()?.errorText));
         p.on('response', r => { if (r.status() >= 400) console.error(label, 'HTTP', r.status(), r.url()); });
         p.on('console', m => { if (m.type() === 'error' || m.text().startsWith('assets ')) console.log(label, m.text()); });
@@ -35,7 +35,15 @@ fs.mkdirSync(out, { recursive: true });
         console.log(label, 'waiting for engine');
         await p.waitForFunction(() => window.__app && typeof G3 !== 'undefined' && G3.r, null, { timeout: 60000, polling: 500 });
         console.log(label, 'engine initialized');
-        await p.waitForFunction(() => { const h = G3.hgeo || {}; console.log('assets', !!G3.base, !!G3.skcap, !!h.skBoot, !!G3.pheads, !!h.kit_helmet, !!h.kit_pstick); return G3.base && G3.skcap && h.skBoot && G3.pheads && h.kit_helmet && h.kit_pstick; }, null, { timeout: 90000, polling: 1000 });
+        // Poll from Node; avoid competing with the game's continuous render loop.
+        let ready = false;
+        for (let attempt = 0; attempt < 90; attempt++) {
+          const assets = await p.evaluate(() => { const h = G3.hgeo || {}; return {base: !!G3.base, skate: !!G3.skcap, boot: !!h.skBoot, heads: !!G3.pheads, helmet: !!h.kit_helmet, stick: !!h.kit_pstick}; });
+          console.log(label, 'assets', JSON.stringify(assets));
+          if (Object.values(assets).every(Boolean)) { ready = true; break; }
+          await new Promise(r => setTimeout(r, 1000));
+        }
+        if (!ready) throw Error(label + ': required model assets unavailable');
         for (const [name, speed] of [['postoj',0], ['jizda',16], ['sprint',26]]) {
           console.log(label, name, 'render start');
           const result = await p.evaluate(({speed}) => {
