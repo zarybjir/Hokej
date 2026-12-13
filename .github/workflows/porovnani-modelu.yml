@@ -1,0 +1,32 @@
+name: Porovnání modelů před a po
+on:
+  push:
+    branches: [facelift-hracu]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  render:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: after
+      - uses: actions/checkout@v4
+        with:
+          ref: 415a684ce2ed72fc36205e4c67c15cbf6a8b8a46
+          path: before
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: |
+          cd after
+          npm install --no-save playwright
+          npx playwright install --with-deps chromium
+      - run: node after/tests/porovnani-modelu.js before after screenshots
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: hokej-skutecne-screenshoty-pred-a-po
+          path: screenshots/*.png
