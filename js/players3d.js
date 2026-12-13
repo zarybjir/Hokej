@@ -677,7 +677,7 @@ class HModel {
     // plynulé bruslení: z pohybu modelu se odhadne zrychlení, brzdění a jízda vzad a póza mezi nimi plynule přechází
     const dts = this.dtp || 0, K = (r) => Math.min(1, dts * r);
     if (sm && !down) {
-      this.sAcc = sm.acc; this.sBack = sm.back; this.sSide = -sm.side; this.sv = sm.speed;
+      this.sAcc = sm.acc; this.sBack = sm.back; this.sSide = sm.side; this.sv = sm.speed;
     } else if (this.so && dts > 0 && !down) {
       const vx = Number.isFinite(p.vx) && Number.isFinite(p.vy) ? p.vx : (O.x - this.so.x) / dts, vz = Number.isFinite(p.vx) && Number.isFinite(p.vy) ? -p.vy : (O.z - this.so.z) / dts, v = Math.hypot(vx, vz);
       if (v < 90) {
