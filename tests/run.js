@@ -804,6 +804,18 @@ test('replay: stav bruslení je uložen jako nezávislý snímek', (G) => {
   ok(snap.skMotion && snap.skMotion.phase === phase, 'replay změnil starý snímek animace');
 });
 
+test('brankář: zákrok má plynulý náběh, výdrž a návrat, zakrytí se uloží do replaye', (G) => {
+  const w = G.goaliePoseWeights;
+  ok(w(0.5, 1, false).k === 0 && w(0, 1, false).k === 0, 'nespojitá krajní fáze zákroku');
+  ok(w(0.4, 1, false).butterfly > 0.99 && w(0.1, 1, false).butterfly < 0.5, 'nesprávný průběh rozkleku');
+  ok(w(0.4, 2, false).catch > 0.99 && w(0.4, 3, false).blocker > 0.99 && w(0.4, 4, false).kick > 0.99, 'chybí specializovaný zákrok');
+  ok(w(0, 0, true).cover === 1, 'zakrytí se ztratilo po skončení zákroku');
+  const g = new G.Game({ home: 0, away: 1, humans: [], silent: true }), goal = g.teams[0].goalie;
+  g.puck.held = goal; g.recSkip = 1; g.record(); const fr = g.rec[g.rec.length - 1];
+  g.puck.held = null;
+  ok(fr.held === goal, 'replay nezachoval zakrytí puku');
+});
+
 // ---------- spuštění ----------
 const filter = process.argv[2];
 let fail = 0; const t0 = Date.now();
