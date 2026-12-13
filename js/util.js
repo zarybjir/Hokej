@@ -22,6 +22,50 @@ function mulberry32(seed) {
 }
 function gauss() { return (Math.random() + Math.random() + Math.random() - 1.5) / 0.5; }
 
+// ---------- Bruslařský cyklus: společný pro fyziku, animaci a záznam ----------
+// Čas kroku je v radiánech, pravá a levá brusle mají fáze posunuté o půl cyklu.
+// Odraz po ledě → krátké dokončení → návrat nad ledem → klouzání na nové hraně.
+function skateFoot(phase, left) {
+  const u = ((phase / TAU + (left ? 0.5 : 0)) % 1 + 1) % 1;
+  const smooth = (x) => { x = clamp(x, 0, 1); return x * x * (3 - 2 * x); };
+  if (u < 0.34) return { ext: smooth(u / 0.34), lift: 0 };
+  if (u < 0.42) return { ext: 1, lift: 0 };
+  if (u < 0.72) { const k = (u - 0.42) / 0.30; return { ext: 1 - smooth(k), lift: Math.pow(Math.sin(Math.PI * k), 2) }; }
+  return { ext: 0, lift: 0 };
+}
+// Pouze údaje pro animaci; nemění rychlost, skóre, AI ani ovládání.
+// Simulace má pevný krok, takže výsledek není závislý na FPS monitoru.
+function skateMotion(p, h, time) {
+  const speed = Math.hypot(p.vx, p.vy), angle = speed > 1 ? Math.atan2(p.vy, p.vx) : p.dir;
+  let m = p.skMotion;
+  if (!m || time - m.time > 0.12 || time < m.time) m = p.skMotion = { phase: (p.stride || 0) % TAU, speed, angle, acc: 0, turn: 0, push: 0.25, back: 0, side: 0, brake: 0, drive: 0, time };
+  const k = (r) => 1 - Math.exp(-h * r);
+  const a = clamp((speed - m.speed) / h, -100, 100);
+  const face = angDiff(p.dir, angle), input = Math.min(1, Math.hypot(p.inX || 0, p.inY || 0));
+  const moving = p.downT <= 0 && speed > 0.3;
+  m.acc = lerp(m.acc, moving ? a : 0, k(9));
+  m.turn = lerp(m.turn, moving && speed > 4 && m.speed > 4 ? clamp(angDiff(m.angle, angle) / h, -6, 6) : 0, k(8));
+  m.back = lerp(m.back, moving ? clamp((-Math.cos(face) - 0.1) / 0.55, 0, 1) : 0, k(8));
+  m.side = lerp(m.side, moving && speed > 2 ? Math.sin(face) : 0, k(8));
+  m.brake = lerp(m.brake, moving ? Math.max(p.braking ? 0.9 : 0, clamp((-m.acc - 25) / 40, 0, 1)) : 0, k(p.braking ? 18 : 8));
+  const drive = moving ? clamp(input * 0.72 + Math.max(0, m.acc) / 55 + (p.sprint ? 0.3 : 0), 0, 1) : 0;
+  m.drive = lerp(m.drive, drive, k(7));
+  m.push = lerp(m.push, clamp(0.18 + 0.55 * m.drive + m.acc / 40 + (p.sprint ? 0.25 : 0), 0.12, 1.08), k(6));
+  const rate = (1.7 + 0.24 * speed) * (0.32 + 0.68 * m.drive) * (1 - 0.75 * m.brake);
+  if (moving) m.phase = (m.phase + h * rate * clamp(speed / 4, 0, 1)) % TAU;
+  m.speed = speed; m.angle = angle; m.time = time;
+  return m;
+}
+
+// Obálka zákroku brankáře: rychlý zásah, krátká výdrž a návrat do postoje.
+// Čas vychází z herního záznamu, nikoli z frekvence vykreslení.
+function goaliePoseWeights(saveT, kind, held) {
+  const smooth = (x) => { x = clamp(x, 0, 1); return x * x * (3 - 2 * x); };
+  const elapsed = clamp(0.5 - (saveT || 0), 0, 0.5);
+  const k = saveT > 0 && kind ? smooth(elapsed / 0.055) * (1 - smooth((elapsed - 0.18) / 0.32)) : 0;
+  return { k, butterfly: kind === 1 ? k : kind === 4 ? k * 0.8 : k * 0.22, kick: kind === 4 ? k : 0, catch: kind === 2 ? k : 0, blocker: kind === 3 ? k : 0, cover: held ? 1 : 0 };
+}
+
 // Směry kamery na ledě (vodorovně): r = doprava na obrazovce, f = nahoru/dál
 const VIEW = { rx: 0, ry: -1, fx: 1, fy: 0 };
 

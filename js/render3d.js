@@ -605,20 +605,23 @@ const G3 = {
     for (const p of players) {
       const ref = p.ref || p; seen.add(ref);
       if (p.isRef || p.isGoalie && !play) continue;
-      const prev = W.last.get(ref), sp = p.spdN || 0;
-      W.last.set(ref, { x: p.x, y: p.y, sp, dir: p.dir, sn: prev ? prev.sn : -9 });
+      const prev = W.last.get(ref), sp = p.spdN || 0, model = this.modelMap.get(ref), feet = model && model.skContacts;
+      W.last.set(ref, { x: p.x, y: p.y, sp, dir: p.dir, feet, sn: prev ? prev.sn : -9, sprayT: prev ? prev.sprayT : -9 });
       if (!prev || !play) continue;
       const jump = Math.hypot(p.x - prev.x, p.y - prev.y); if (jump > 6 || jump < 0.05) continue;
       // dvě stopy bruslí, šířka podle rychlosti a fáze kroku
       const lx = -Math.sin(p.dir), ly = Math.cos(p.dir), off = 0.55 + 0.35 * Math.abs(Math.sin(p.stride || 0)) * clamp(sp / 20, 0, 1);
       g.strokeStyle = 'rgba(236,241,247,0.24)'; g.lineWidth = Math.max(1, 0.1 * ppf); g.lineCap = 'butt';   // tenká světlá rýha (konce bez kulatých čepiček, jinak se překrývají do teček)
       this.markDirty(p.x, p.y);
-      for (const sd of [1, -1]) {
+      if (feet && prev.feet) {
+        for (let i = 0; i < 2; i++) { const a = prev.feet[i], b = feet[i], d = Math.hypot(b.x - a.x, b.y - a.y); if (!a.on || !b.on || d < 0.02 || d > 5) continue; g.beginPath(); g.moveTo(X(a.x), Y(a.y)); g.lineTo(X(b.x), Y(b.y)); g.stroke(); }
+      } else if (!(p.downT > 0) && !feet && !prev.feet) for (const sd of [1, -1]) {
         g.beginPath(); g.moveTo(X(prev.x + lx * off * sd), Y(prev.y + ly * off * sd)); g.lineTo(X(p.x + lx * off * sd), Y(p.y + ly * off * sd)); g.stroke();
       }
       // prudké brzdění / ostrá zatáčka: sníh
-      const decel = (prev.sp - sp) / Math.max(dt, 1e-3), turn = Math.abs(angDiff(prev.dir, p.dir)) / Math.max(dt, 1e-3);
-      if ((decel > 55 && prev.sp > 12) || (turn > 6 && sp > 16)) {
+      const m = p.skMotion, decel = m ? -m.acc : (prev.sp - sp) / Math.max(dt, 1e-3), turn = m ? Math.abs(m.turn) : Math.abs(angDiff(prev.dir, p.dir)) / Math.max(dt, 1e-3);
+      if (!(p.downT > 0) && this.time3 - (prev.sprayT || 0) > 0.045 && ((decel > 45 && prev.sp > 12) || (turn * sp > 82 && sp > 16) || (m && m.brake > 0.6 && sp > 9))) {
+        W.last.get(ref).sprayT = this.time3;
         const pw = clamp(Math.max(decel / 120, turn * sp / 120), 0.3, 1);
         this.spray(p.x + Math.cos(p.dir) * 1.2, p.y + Math.sin(p.dir) * 1.2, p.dir + (Math.random() < 0.5 ? 1 : -1) * 1.2, pw);
         // smyk: pás jemných rovnoběžných rýh ve směru jízdy (šířka nože), žádný kulatý flek
@@ -1812,6 +1815,8 @@ float wH(vec2 p) {
     if (g) this.setSport(g.sport || 'hockey');
     this.setOutdoor(!!(g && g.cfg && g.cfg.outdoor)); if (this.outOn) this.syncOutdoor(t, dt);
     if (g && this.modelGame !== g) this.buildModels(g);
+    this.pkNow = pk;   // hráči sledují puk z tohoto snímku, ne z předchozího
+    this.motionTime = g ? g.time : null;
     const vis = new Set();
     for (const p of refs ? players.concat(refs) : players) {
       const m = this.modelFor(p.ref || p); if (!m) continue;
@@ -1824,15 +1829,14 @@ float wH(vec2 p) {
     }
     this.benchModels(g, t, dt, vis);
     for (const m of this.modelMap.values()) if (!vis.has(m)) m.setVisible(false);
-    this.pkNow = pk;
     if (g !== this.bhGame) { this.bhGame = g; this.bhSeen = g && g.boardHits ? g.boardHits.length : 0; }
     if (g && g.boardHits && this.boardMark) { const H = g.boardHits; while (this.bhSeen < H.length) { const h = H[this.bhSeen]; if (this.boardMark(h.x, h.y, h.z, h.a) === false) break; this.bhSeen++; } if ((this.bhT = (this.bhT || 0) + dt) > 0.3) { this.bhT = 0; this.boardFlush(); } }
     if (this.glassU) { const H = (g && g.gHits) || [], gt = g ? g.time : 0; this.glassU.value.forEach((v, i) => { const q = H[i]; if (q && gt - q.t < 1.6) v.set(q.x, q.y, gt - q.t, q.a); else v.w = 0; }); }
     this.puck.position.set(pk.x, (pk.z || 0) + 0.07, -pk.y);
-    { const hz = pk.z || 0, hk = 1 + hz * 0.22, hs = this.sportOn === 'hockey' && !!g && !g.puck.held && g.state !== 'zamboni'; this.halo.visible = hs; this.halo.position.set(pk.x, 0.03, -pk.y); this.halo.scale.set(hk, 1, hk); this.halo.material.opacity = clamp(0.85 - hz * 0.05, 0.45, 0.85);
+    { const hz = pk.z || 0, hk = 1 + hz * 0.22, hs = this.sportOn === 'hockey' && !!g && !pk.held && g.state !== 'zamboni'; this.halo.visible = hs; this.halo.position.set(pk.x, 0.03, -pk.y); this.halo.scale.set(hk, 1, hk); this.halo.material.opacity = clamp(0.85 - hz * 0.05, 0.45, 0.85);
       if (this.benchGrp) this.benchGrp.visible = this.sportOn === 'hockey';
       this.endNets.forEach((m, i) => { m.visible = this.sportOn === 'hockey' && (this.view === 'side' || !!this.rcam || i === 1); }); }   // v pohledu shora by bližší síť clonila
-    this.puck.visible = this.sportOn === 'hockey' && !(g && g.puck.held && g.state !== 'replay');
+    this.puck.visible = this.sportOn === 'hockey' && !pk.held;
     if (g && g.stones) {
       if (!this.stoneM) this.buildStones();
       this.stoneM.forEach((m, i) => { const s = g.stones[i]; m.visible = !!s && !s.out; if (!m.visible) return; m.position.set(s.x, 0, -s.y); m.userData.col.color.set(s.team.jersey); if (s.moving) m.rotation.y -= (s.spin || 0) * dt * 1.6; });

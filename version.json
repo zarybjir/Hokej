@@ -1,10 +1,11 @@
 {
-  "build": 138,
-  "version": "2.38",
-  "date": "2026-12-04",
+  "build": 139,
+  "version": "2.39",
+  "date": "2026-12-13",
   "notes": [
-    "Oprava: když se ovladač během zápasu odpojí a vrátí jako nové zařízení, hráči ho zase poslouchají",
-    "Obtížnost změněná v nastavení z pauzy platí hned v rozehraném zápase",
-    "3D hlavy hráčů mají celou bradu a krk"
+    "Nový model bruslení: odrazy, klouzání, couvání a zatáčky podle skutečného pohybu",
+    "Přirozenější proporce hráčů, držení hole a stopy bruslí",
+    "Stabilnější srážky a přenos hybnosti hráčů",
+    "Plynulejší zákroky brankářů a animace v opakovaných záběrech"
   ]
 }

@@ -24,6 +24,7 @@ gameMixin(class {
       p.dekeT = Math.max(0, p.dekeT - h); p.recoverT = Math.max(0, p.recoverT - h); if (p.shotFT > 0) p.shotFT -= h; if (p.passFT > 0) p.passFT -= h; if (p.foSwipe > 0) p.foSwipe -= h; if (p.celebT > 0) p.celebT -= h;
       p.carry = pk.owner === p;
       if (p.downT > 0) {
+        p.braking = p.sprint = false;
         p.downT -= h; const f = 1 - 3 * h; p.vx *= f; p.vy *= f; p.spdN = Math.hypot(p.vx, p.vy);
         this.integrate(p, h); continue;
       }
@@ -50,12 +51,12 @@ gameMixin(class {
         if (p.boost <= 0) p.boostLock = true;
       } else { p.sprK = Math.max(0, (p.sprK || 0) - h * 1.5); maxV *= 1 + (PH.TURBO - 1) * p.sprK; p.sprint = false; p.boost = Math.min(1, p.boost + h / 5); if (p.boost > 0.33) p.boostLock = false; }
       if (p.recoverT > 0) acc *= 0.35;
+      p.braking = false;   // smyk je aktuální stav, po uvolnění páčky nesmí animace zůstat zabrzděná
       if (p.winding || p.swingT > 0) { const f = 1 - 1.3 * h; p.vx *= f; p.vy *= f; }
       else if (m > 0.12) {
         // bruslení se setrvačností: v rychlosti se zatáčí po oblouku (boční přilnavost brusle),
         // proti směru jízdy se brzdí smykem, rozjezd z místa je přímý; vše podle obratnosti hráče
         const sp0 = Math.hypot(p.vx, p.vy), tx = ix / m, ty = iy / m, want = maxV * m, ag = p.agil * (1 - 0.1 * snow);
-        p.braking = false;
         if (sp0 < 5) {
           let dvx = tx * want - p.vx, dvy = ty * want - p.vy;
           const dl = Math.hypot(dvx, dvy), lim = acc * (p.cutT > 0 ? 1.7 : 1.1) * ag * h;   // po ostrém zastavení rychlý výpad novým směrem
@@ -99,15 +100,17 @@ gameMixin(class {
       this.remember(p);
     }
     this.collidePlayers();
+    // Skutečný pohyb po všech kontaktech a kolizích, ne jen požadovaný směr páčky.
+    if (!this.fb) for (const p of this.all) if (!p.isGoalie) { p.spdN = Math.hypot(p.vx, p.vy); skateMotion(p, h, this.time); }
   }
-  integrate(p, h) {
+  integrate(p, h, contactOnly = false) {
     p.x += p.vx * h; p.y += p.vy * h;
     const r = p.isGoalie ? PH.GR : PH.PLR;
     const c = rinkContact(p.x, p.y, r);
     if (c) {
       p.x -= c.nx * c.pen; p.y -= c.ny * c.pen;
       const vn = p.vx * c.nx + p.vy * c.ny;
-      if (vn > 0) { p.vx -= 1.25 * vn * c.nx; p.vy -= 1.25 * vn * c.ny; if (vn > 14) this.sfx('board', clamp(vn / 40, 0.2, 0.8)); if (vn > 8) this.glassHit(p.x, p.y, vn / 60); }
+      if (vn > 0) { const e = contactOnly ? 1 : 1.25; p.vx -= e * vn * c.nx; p.vy -= e * vn * c.ny; if (!contactOnly) { if (vn > 14) this.sfx('board', clamp(vn / 40, 0.2, 0.8)); if (vn > 8) this.glassHit(p.x, p.y, vn / 60); } }
     }
     if (!p.isGoalie) {
       for (const sN of [-1, 1]) {
@@ -123,22 +126,29 @@ gameMixin(class {
   }
   collidePlayers() {
     const A = this.all;
+    let contact = false;
     for (let i = 0; i < A.length; i++) for (let j = i + 1; j < A.length; j++) {
       const a = A[i], b = A[j];
       const ra = a.isGoalie ? PH.GR : PH.PLR, rb = b.isGoalie ? PH.GR : PH.PLR;
       const dx = b.x - a.x, dy = b.y - a.y, d = Math.hypot(dx, dy), min = ra + rb;
-      if (d >= min || d < 0.001) continue;
-      const nx = dx / d, ny = dy / d, pen = min - d;
+      if (d >= min) continue;
+      contact = true;
+      // I přesně překryté postavy mají normálu (podle relativní rychlosti, jinak směru hráče).
+      const rvx = a.vx - b.vx, rvy = a.vy - b.vy, rv = Math.hypot(rvx, rvy);
+      const nx = d > 0.001 ? dx / d : rv > 0.001 ? rvx / rv : Math.cos(a.dir), ny = d > 0.001 ? dy / d : rv > 0.001 ? rvy / rv : Math.sin(a.dir), pen = min - d;
       const ma = a.pMass, mb = b.pMass, mt = ma + mb;
       a.x -= nx * pen * mb / mt; a.y -= ny * pen * mb / mt; b.x += nx * pen * ma / mt; b.y += ny * pen * ma / mt;
       const rel = (a.vx - b.vx) * nx + (a.vy - b.vy) * ny;
-      if (a.team !== b.team && this.state === 'play') {
+      if (rel > 0.3 && a.team !== b.team && this.state === 'play') {
         if (a.checkT > 0 && !b.isGoalie && b.downT <= 0) this.hit(a, b, rel, nx, ny);
         else if (b.checkT > 0 && !a.isGoalie && a.downT <= 0) this.hit(b, a, rel, -nx, -ny);
       }
       if (rel > 0) {
-        const imp = rel * 0.8;
-        a.vx -= imp * nx * mb / mt; a.vy -= imp * ny * mb / mt; b.vx += imp * nx * ma / mt; b.vy += imp * ny * ma / mt;
+        // Bodyček už mohl udělit impuls. Zbylý kontakt nesmí znovu přidat stejnou sílu.
+        const closing = Math.max(0, (a.vx - b.vx) * nx + (a.vy - b.vy) * ny), imp = closing * 1.02;
+        const tx = -ny, ty = nx, slip = (a.vx - b.vx) * tx + (a.vy - b.vy) * ty, tang = clamp(slip, -0.1 * imp, 0.1 * imp);
+        const ix = imp * nx + tang * tx, iy = imp * ny + tang * ty;
+        a.vx -= ix * mb / mt; a.vy -= iy * mb / mt; b.vx += ix * ma / mt; b.vy += iy * ma / mt;
         // kontakt je cítit: lidský hráč dostane vibraci, při větší rychlosti se lehce otřese obraz
         // tělem do soupeře s pukem: zpomalí ho a puk může odskočit
         if (rel > 9 && this.state === 'play' && a.team !== b.team) {
@@ -149,6 +159,8 @@ gameMixin(class {
         if (rel > 6 && this.state === 'play') { this.feel(a, rel / 40, 90); this.feel(b, rel / 40, 90); if (a.ctrl >= 0 || b.ctrl >= 0) this.shake = Math.max(this.shake, clamp(rel / 60, 0, 0.35)); }
       }
     }
+    // Korekce překryvu nesmí vytlačit hráče do mantinelu nebo do konstrukce branky.
+    if (contact) for (const p of A) this.integrate(p, 0, true);
   }
 
   // ---------- brankáři ----------
@@ -223,7 +235,7 @@ gameMixin(class {
     g.holdT = 0;
     this.sfx('stick', 0.3);
   }
-  goalieSaves(px, py) {
+  goalieSaves(px, py, pz) {
     const pk = this.puck, sp = Math.hypot(pk.vx, pk.vy);
     for (const t of this.teams) {
       const g = t.goalie, sN = -t.dir;
@@ -237,8 +249,8 @@ gameMixin(class {
       if (pk.vx * sN <= 0 || pk.z > RINK.NET_H + 2) continue;
       // puk míjí rovinu brankáře (nebo letí přímo do něj)
       const gu = sN * g.x, pu = sN * px, cu = sN * pk.x;
-      let lat;
-      if (pu < gu && cu >= gu) { const f = (gu - pu) / (cu - pu); lat = Math.abs(py + (pk.y - py) * f - g.y); }
+      let lat, contact = null;
+      if (pu < gu && cu >= gu) { const f = (gu - pu) / (cu - pu); const y = lerp(py, pk.y, f); lat = Math.abs(y - g.y); contact = { x: g.x, y, z: lerp(pz == null ? pk.z : pz, pk.z, f) }; }
       else if (d < 1.4) lat = d;
       else continue;
       const tt = (sN * RINK.GOAL_X - pk.x) / pk.vx;
@@ -278,11 +290,11 @@ gameMixin(class {
       sv -= clamp((Math.hypot(g.vx, g.vy) - 6) / 40, 0, 0.1);
       sv += (g.conf || 0) * 0.012 + (t.mom - this.other(t).mom) * 0.008;   // jistota brankáře a momentum (mírně)
       sv = clamp(sv, 0.25, 0.97);
-      if (Math.random() < sv) { this.save(g, sp, onNet); return; }
+      if (Math.random() < sv) { this.save(g, sp, onNet, contact); return; }
       pk.ignore.set(g, this.time + 0.6);
     }
   }
-  save(g, sp, onNet) {
+  save(g, sp, onNet, contact) {
     const pk = this.puck, sN = -g.team.dir;
     if (onNet && pk.shot && pk.shot.log) pk.shot.log.res = 'save';
     if (onNet && pk.shot && !pk.shot.counted && this.state !== 'shootout') {
@@ -292,9 +304,9 @@ gameMixin(class {
     if (onNet) { g.conf = Math.min(1, (g.conf || 0) + 0.1); this.addMom(g.team, 0.05); if (sp > 70 || pk.oneTimer) { this.hl = { t: this.time, what: 'ZÁKROK' }; this.color(pick(['Huge save. That kept them in it.', 'Robbery! How did he stop that?', 'He read that all the way.']), 0.45, 1.6); } }
     // druh zákroku podle toho, kam puk letí vůči brankáři: nízko uprostřed rozklek, nízko stranou vykopnutý beton,
     // výš lapačka (levá ruka) nebo vyrážečka; ruka i beton jdou přesně za pukem (saveL = stranou, saveZ = výška)
-    const sl = (pk.x - g.x) * -Math.sin(g.dir) + (pk.y - g.y) * Math.cos(g.dir);
-    g.saveT = 0.5; g.saveL = clamp(sl, -3.2, 3.2); g.saveZ = clamp(pk.z, 0, 4.2);
-    g.saveKind = pk.z < 1.0 ? (!this.fb && Math.abs(sl) > 1.3 ? 4 : 1) : this.fb ? ((pk.y - g.y) * sN > 0 ? 2 : 3) : sl > 0 ? 2 : 3;
+    const at = contact || pk, sl = (at.x - g.x) * -Math.sin(g.dir) + (at.y - g.y) * Math.cos(g.dir);
+    g.saveT = 0.5; g.saveL = clamp(sl, -3.2, 3.2); g.saveZ = clamp(at.z, 0, 4.2);
+    g.saveKind = at.z < 1.0 ? (!this.fb && Math.abs(sl) > 1.3 ? 4 : 1) : this.fb ? ((pk.y - g.y) * sN > 0 ? 2 : 3) : sl > 0 ? 2 : 3;
     if ((sp < 62 && pk.z > 0.7 && Math.random() < 0.55) || (sp < 40 && Math.random() < 0.5)) {
       this.goalieCover(g);
       if (onNet) this.say(pick(['Chytil to!', 'Lapačka!', 'Jistý zákrok.']), false, 0.3);
@@ -329,7 +341,6 @@ gameMixin(class {
       // po sebrání puk plynule doklouže na čepel (neskáče)
       if (pk.snapT > 0) { pk.snapT -= h; const k = Math.max(0, pk.snapT / 0.16); off[0] += (pk.sx - off[0]) * k; off[1] += (pk.sy - off[1]) * k; }
       pk.x = o.x + off[0]; pk.y = o.y + off[1]; pk.z = 0; pk.vx = o.vx; pk.vy = o.vy; pk.vz = 0;
-      o.pkOff = [off[0], off[1]];   // kde je puk vůči hráči: hůl se kreslí přesně k němu
       const c = rinkContact(pk.x, pk.y, PH.PR);
       if (c) { pk.x -= c.nx * c.pen; pk.y -= c.ny * c.pen; }
       for (const sN of [-1, 1]) {
@@ -339,6 +350,7 @@ gameMixin(class {
           else pk.y = (pk.y >= 0 ? 1 : -1) * (RINK.NET_W + 0.4);
         }
       }
+      o.pkOff = [pk.x - o.x, pk.y - o.y];   // čepel sleduje skutečný puk i po korekci u mantinelu a branky
       return;
     }
     const px = pk.x, py = pk.y, pz = pk.z;
@@ -378,8 +390,8 @@ gameMixin(class {
         if (vn > 30) pk.shot = null;
       }
     }
-    if (this.state === 'play') { this.goalieSaves(px, py); if (!pk.held) this.pickups(); }
-    else if (this.state === 'shootout') { this.goalieSaves(px, py); if (!pk.held && !this.shootout.shot) this.pickups(); }
+    if (this.state === 'play') { this.goalieSaves(px, py, pz); if (!pk.held) this.pickups(); }
+    else if (this.state === 'shootout') { this.goalieSaves(px, py, pz); if (!pk.held && !this.shootout.shot) this.pickups(); }
   }
   keepInNet() {
     const pk = this.puck, sN = pk.inNet, u = sN * pk.x;
