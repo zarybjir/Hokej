@@ -816,6 +816,26 @@ test('brankář: zákrok má plynulý náběh, výdrž a návrat, zakrytí se ul
   ok(fr.held === goal, 'replay nezachoval zakrytí puku');
 });
 
+test('mocap: takt podle rychlosti a korekce pouze příčného prokluzu', (G) => {
+  const rate = G.mocapSkateRate, edge = G.skateEdgeCorrection;
+  ok(rate(0, 0.5, 0) === 0, 'bruslení v klidu');
+  ok(rate(24, 0.5, 0) > rate(12, 0.5, 0), 'rychlejší jízda nemá rychlejší takt');
+  ok(rate(24, 0.5, 1) < rate(24, 0.5, 0), 'brzdění nesnížilo takt');
+  const a = edge(1, 0, 1, 0, 1, 0.16);
+  ok(Math.hypot(...a) < 1e-8, 'korekce brání jízdě podél nože');
+  const b = edge(1, 0.4, 1, 0, 1, 0.16);
+  ok(Math.abs(b[0]) < 1e-8 && Math.abs(b[1] + 0.16) < 1e-8, 'příčný prokluz není omezený');
+  const c = edge(0.3, -0.5, 1, 1, 0.5, 0.16);
+  ok(Math.abs(c[0] + c[1]) < 1e-8 && Math.hypot(...c) <= 0.08000001, 'korekce není kolmá na nůž');
+  const p = {vx: 20, vy: 0, dir: 0, downT: 0, inX: 1, inY: 0};
+  G.skateMotion(p, 1 / 120, 0); const phase = p.skMotion.mocapPhase;
+  G.skateMotion(p, 1 / 120, 1 / 120);
+  ok(p.skMotion.mocapPhase !== phase, 'simulace neposouvá mocap');
+  p.vx = 0; const stop = p.skMotion.mocapPhase;
+  G.skateMotion(p, 1 / 120, 2 / 120);
+  ok(p.skMotion.mocapPhase === stop, 'mocap se po zastavení nezastavil');
+});
+
 // ---------- spuštění ----------
 const filter = process.argv[2];
 let fail = 0; const t0 = Date.now();
