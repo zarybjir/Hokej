@@ -24,6 +24,7 @@ gameMixin(class {
       p.dekeT = Math.max(0, p.dekeT - h); p.recoverT = Math.max(0, p.recoverT - h); if (p.shotFT > 0) p.shotFT -= h; if (p.passFT > 0) p.passFT -= h; if (p.foSwipe > 0) p.foSwipe -= h; if (p.celebT > 0) p.celebT -= h;
       p.carry = pk.owner === p;
       if (p.downT > 0) {
+        p.braking = p.sprint = false;
         p.downT -= h; const f = 1 - 3 * h; p.vx *= f; p.vy *= f; p.spdN = Math.hypot(p.vx, p.vy);
         this.integrate(p, h); continue;
       }
@@ -100,16 +101,16 @@ gameMixin(class {
     }
     this.collidePlayers();
     // Skutečný pohyb po všech kontaktech a kolizích, ne jen požadovaný směr páčky.
-    if (!this.fb) for (const p of this.all) if (!p.isGoalie) skateMotion(p, h, this.time);
+    if (!this.fb) for (const p of this.all) if (!p.isGoalie) { p.spdN = Math.hypot(p.vx, p.vy); skateMotion(p, h, this.time); }
   }
-  integrate(p, h) {
+  integrate(p, h, contactOnly = false) {
     p.x += p.vx * h; p.y += p.vy * h;
     const r = p.isGoalie ? PH.GR : PH.PLR;
     const c = rinkContact(p.x, p.y, r);
     if (c) {
       p.x -= c.nx * c.pen; p.y -= c.ny * c.pen;
       const vn = p.vx * c.nx + p.vy * c.ny;
-      if (vn > 0) { p.vx -= 1.25 * vn * c.nx; p.vy -= 1.25 * vn * c.ny; if (vn > 14) this.sfx('board', clamp(vn / 40, 0.2, 0.8)); if (vn > 8) this.glassHit(p.x, p.y, vn / 60); }
+      if (vn > 0) { const e = contactOnly ? 1 : 1.25; p.vx -= e * vn * c.nx; p.vy -= e * vn * c.ny; if (!contactOnly) { if (vn > 14) this.sfx('board', clamp(vn / 40, 0.2, 0.8)); if (vn > 8) this.glassHit(p.x, p.y, vn / 60); } }
     }
     if (!p.isGoalie) {
       for (const sN of [-1, 1]) {
@@ -125,22 +126,29 @@ gameMixin(class {
   }
   collidePlayers() {
     const A = this.all;
+    let contact = false;
     for (let i = 0; i < A.length; i++) for (let j = i + 1; j < A.length; j++) {
       const a = A[i], b = A[j];
       const ra = a.isGoalie ? PH.GR : PH.PLR, rb = b.isGoalie ? PH.GR : PH.PLR;
       const dx = b.x - a.x, dy = b.y - a.y, d = Math.hypot(dx, dy), min = ra + rb;
-      if (d >= min || d < 0.001) continue;
-      const nx = dx / d, ny = dy / d, pen = min - d;
+      if (d >= min) continue;
+      contact = true;
+      // I přesně překryté postavy mají normálu (podle relativní rychlosti, jinak směru hráče).
+      const rvx = a.vx - b.vx, rvy = a.vy - b.vy, rv = Math.hypot(rvx, rvy);
+      const nx = d > 0.001 ? dx / d : rv > 0.001 ? rvx / rv : Math.cos(a.dir), ny = d > 0.001 ? dy / d : rv > 0.001 ? rvy / rv : Math.sin(a.dir), pen = min - d;
       const ma = a.pMass, mb = b.pMass, mt = ma + mb;
       a.x -= nx * pen * mb / mt; a.y -= ny * pen * mb / mt; b.x += nx * pen * ma / mt; b.y += ny * pen * ma / mt;
       const rel = (a.vx - b.vx) * nx + (a.vy - b.vy) * ny;
-      if (a.team !== b.team && this.state === 'play') {
+      if (rel > 0.3 && a.team !== b.team && this.state === 'play') {
         if (a.checkT > 0 && !b.isGoalie && b.downT <= 0) this.hit(a, b, rel, nx, ny);
         else if (b.checkT > 0 && !a.isGoalie && a.downT <= 0) this.hit(b, a, rel, -nx, -ny);
       }
       if (rel > 0) {
-        const imp = rel * 0.8;
-        a.vx -= imp * nx * mb / mt; a.vy -= imp * ny * mb / mt; b.vx += imp * nx * ma / mt; b.vy += imp * ny * ma / mt;
+        // Bodyček už mohl udělit impuls. Zbylý kontakt nesmí znovu přidat stejnou sílu.
+        const closing = Math.max(0, (a.vx - b.vx) * nx + (a.vy - b.vy) * ny), imp = closing * 1.02;
+        const tx = -ny, ty = nx, slip = (a.vx - b.vx) * tx + (a.vy - b.vy) * ty, tang = clamp(slip, -0.1 * imp, 0.1 * imp);
+        const ix = imp * nx + tang * tx, iy = imp * ny + tang * ty;
+        a.vx -= ix * mb / mt; a.vy -= iy * mb / mt; b.vx += ix * ma / mt; b.vy += iy * ma / mt;
         // kontakt je cítit: lidský hráč dostane vibraci, při větší rychlosti se lehce otřese obraz
         // tělem do soupeře s pukem: zpomalí ho a puk může odskočit
         if (rel > 9 && this.state === 'play' && a.team !== b.team) {
@@ -151,6 +159,8 @@ gameMixin(class {
         if (rel > 6 && this.state === 'play') { this.feel(a, rel / 40, 90); this.feel(b, rel / 40, 90); if (a.ctrl >= 0 || b.ctrl >= 0) this.shake = Math.max(this.shake, clamp(rel / 60, 0, 0.35)); }
       }
     }
+    // Korekce překryvu nesmí vytlačit hráče do mantinelu nebo do konstrukce branky.
+    if (contact) for (const p of A) this.integrate(p, 0, true);
   }
 
   // ---------- brankáři ----------
