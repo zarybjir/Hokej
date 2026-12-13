@@ -758,6 +758,52 @@ test('bruslení a hůl: po uvolnění páčky skončí smyk, čepel sleduje puk 
   ok(Math.abs(p.pkOff[0] - (pk.x - p.x)) < 1e-6 && Math.abs(p.pkOff[1] - (pk.y - p.y)) < 1e-6, 'čepel neodpovídá poloze puku');
 });
 
+test('bruslařský cyklus: opěrná brusle je vždy na ledě, dojezd bez páčky utlumí odrazy', (G) => {
+  for (let i = 0; i < 720; i++) {
+    const ph = i * Math.PI / 360, l = G.skateFoot(ph, true), r = G.skateFoot(ph, false);
+    ok(l.ext >= 0 && l.ext <= 1 && r.ext >= 0 && r.ext <= 1, 'neplatný odraz');
+    ok(l.lift < 1e-8 || r.lift < 1e-8, 'obě brusle ve vzduchu');
+  }
+  const h = 1 / 120, p = { vx: 0, vy: 0, dir: 0, stride: 0.3, downT: 0, inX: 1, inY: 0 };
+  for (let i = 1; i <= 240; i++) { p.vx = Math.min(24, i / 6); G.skateMotion(p, h, i * h); }
+  ok(p.skMotion.drive > 0.6 && p.skMotion.push > 0.5, 'rozjezd bez odrazů');
+  p.inX = 0;
+  for (let i = 241; i <= 480; i++) G.skateMotion(p, h, i * h);
+  ok(p.skMotion.drive < 0.02, 'hráč při dojezdu stále šlape');
+  p.vx = -15;
+  for (let i = 481; i <= 600; i++) G.skateMotion(p, h, i * h);
+  ok(p.skMotion.back > 0.95, 'couvání nebylo rozpoznáno');
+  p.braking = true;
+  for (let i = 601; i <= 660; i++) G.skateMotion(p, h, i * h);
+  ok(p.skMotion.brake > 0.8, 'smyk nebyl rozpoznán');
+  p.vx = 0; const ph = p.skMotion.phase;
+  for (let i = 661; i <= 780; i++) G.skateMotion(p, h, i * h);
+  ok(Math.abs(p.skMotion.phase - ph) < 1e-9, 'kroky pokračují v klidu');
+});
+
+test('kontakt hráčů: překryv se rozřeší, hybnost se zachová a mantinel hráče nepustí', (G) => {
+  const g = new G.Game({ home: 0, away: 1, humans: [], silent: true });
+  const a = g.teams[0].skaters[0], b = g.teams[0].skaters[1]; g.all = [a, b]; g.state = 'stop';
+  Object.assign(a, { x: 0, y: 0, vx: 12, vy: 3, dir: 0 });
+  Object.assign(b, { x: 0, y: 0, vx: -5, vy: 0, dir: Math.PI });
+  const px = a.pMass * a.vx + b.pMass * b.vx, py = a.pMass * a.vy + b.pMass * b.vy;
+  g.collidePlayers();
+  ok(Math.hypot(a.x - b.x, a.y - b.y) >= 2 * G.PH.PLR - 1e-6, 'překryté postavy se nerozdělily');
+  ok(Math.abs(px - a.pMass * a.vx - b.pMass * b.vx) < 1e-6 && Math.abs(py - a.pMass * a.vy - b.pMass * b.vy) < 1e-6, 'kontakt změnil celkovou hybnost');
+  Object.assign(a, { x: G.RINK.HL - G.PH.PLR, y: 0, vx: 0, vy: 0 });
+  Object.assign(b, { x: a.x - 0.3, y: 0, vx: 2, vy: 0 });
+  g.collidePlayers();
+  ok(!G.rinkContact(a.x, a.y, G.PH.PLR) && !G.rinkContact(b.x, b.y, G.PH.PLR), 'kontakt vytlačil hráče za mantinel');
+});
+
+test('replay: stav bruslení je uložen jako nezávislý snímek', (G) => {
+  const g = new G.Game({ home: 0, away: 1, humans: [], silent: true }), p = g.all.find(q => !q.isGoalie);
+  p.vx = 12; G.skateMotion(p, 1 / 120, 1); const phase = p.skMotion.phase;
+  g.recSkip = 1; g.record(); const snap = g.rec[g.rec.length - 1].pl.find(q => q.ref === p);
+  p.skMotion.phase += 0.4;
+  ok(snap.skMotion && snap.skMotion.phase === phase, 'replay změnil starý snímek animace');
+});
+
 // ---------- spuštění ----------
 const filter = process.argv[2];
 let fail = 0; const t0 = Date.now();
