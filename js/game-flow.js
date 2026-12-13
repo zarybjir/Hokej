@@ -123,7 +123,7 @@ gameMixin(class {
     if (this.recSkip) return;
     const pk = this.puck;
     this.rec.push({
-      px: pk.x, py: pk.y, pz: pk.z,
+      px: pk.x, py: pk.y, pz: pk.z, held: pk.held || null,
       refs: this.refs.map((r) => ({ ref: r, isRef: true, team: r.team, kind: r.kind, x: r.x, y: r.y, dir: r.dir, stride: r.stride, spdN: r.spdN, arm: r.arm, armDir: r.armDir, downT: 0 })),
       pl: this.all.map((p) => ({ ref: p, x: p.x, y: p.y, dir: p.dir, stride: p.stride, spdN: p.spdN, downT: p.downT, lie: p.lie,
         vx: p.vx, vy: p.vy, sprint: p.sprint, braking: p.braking, skMotion: p.skMotion ? { ...p.skMotion } : null,
