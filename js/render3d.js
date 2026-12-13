@@ -1813,6 +1813,7 @@ float wH(vec2 p) {
     this.setOutdoor(!!(g && g.cfg && g.cfg.outdoor)); if (this.outOn) this.syncOutdoor(t, dt);
     if (g && this.modelGame !== g) this.buildModels(g);
     this.pkNow = pk;   // hráči sledují puk z tohoto snímku, ne z předchozího
+    this.motionTime = g ? g.time : null;
     const vis = new Set();
     for (const p of refs ? players.concat(refs) : players) {
       const m = this.modelFor(p.ref || p); if (!m) continue;
