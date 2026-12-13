@@ -99,6 +99,8 @@ gameMixin(class {
       this.remember(p);
     }
     this.collidePlayers();
+    // Skutečný pohyb po všech kontaktech a kolizích, ne jen požadovaný směr páčky.
+    if (!this.fb) for (const p of this.all) if (!p.isGoalie) skateMotion(p, h, this.time);
   }
   integrate(p, h) {
     p.x += p.vx * h; p.y += p.vy * h;
