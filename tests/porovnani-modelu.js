@@ -11,21 +11,28 @@ if (roots.length !== 2) throw Error('Zadej složky obou verzí.');
 const out = path.resolve(process.argv[4] || 'porovnani-modelu');
 fs.mkdirSync(out, { recursive: true });
 (async () => {
-  const b = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
+  console.log('Launching Chromium');
+  const watchdog = setTimeout(() => { console.error('Render watchdog expired'); process.exit(1); }, 300000); watchdog.unref();
+  const b = await chromium.launch({ timeout: 30000, args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
+  console.log('Chromium launched');
   const errors = [];
   try {
     for (let i = 0; i < roots.length; i++) {
       const port = 47300 + i, label = i ? 'po' : 'pred';
       const srv = spawn('python3', ['-m', 'http.server', String(port), '--bind', '127.0.0.1'], { cwd: roots[i], stdio: 'ignore' });
       try {
+        console.log(label, 'opening page');
         const p = await b.newPage({ viewport: { width: 1280, height: 800 }, deviceScaleFactor: 1 });
-        p.on('pageerror', e => errors.push(label + ': ' + e.message));
+        p.on('pageerror', e => { console.error(label, e.message); errors.push(label + ': ' + e.message); });
+        p.setDefaultTimeout(30000);
         p.on('console', m => { if (m.type() === 'error' && /shader|WebGLProgram/i.test(m.text())) errors.push(label + ': ' + m.text()); });
         await p.addInitScript(() => { localStorage.setItem('hokej98', JSON.stringify({ gfx: 'medium', autoUpdate: false })); });
         const url = 'http://127.0.0.1:' + port + '/index.html?mute=1';
-        for (let j = 0; j < 40; j++) { try { await p.goto(url); break; } catch (e) { if (j === 39) throw e; await new Promise(r => setTimeout(r, 250)); } }
-        await p.waitForFunction(() => window.__app && G3.base && G3.skcap && G3.hgeo.skBoot && G3.pheads && G3.hgeo.kit_helmet && G3.hgeo.kit_pstick, null, { timeout: 120000 });
+        for (let j = 0; j < 40; j++) { try { await p.goto(url, {waitUntil:'domcontentloaded', timeout:5000}); break; } catch (e) { if (j === 39) throw e; await new Promise(r => setTimeout(r, 250)); } }
+        console.log(label, 'waiting for engine');
+        await p.waitForFunction(() => window.__app && G3.base && G3.skcap && G3.hgeo.skBoot && G3.pheads && G3.hgeo.kit_helmet && G3.hgeo.kit_pstick, null, { timeout: 60000 });
         for (const [name, speed] of [['postoj',0], ['jizda',16], ['sprint',26]]) {
+          console.log(label, name, 'render start');
           const result = await p.evaluate(({speed}) => {
             Math.random = mulberry32(1234);
             const g = new Game({home: 3, away: 8, humans: [], silent: true});
@@ -53,5 +60,5 @@ fs.mkdirSync(out, { recursive: true });
       } finally { srv.kill(); }
     }
     if (errors.length) throw Error(errors.join('\n'));
-  } finally { await b.close(); }
+  } finally { await b.close(); clearTimeout(watchdog); }
 })().catch(e => { console.error(e); process.exitCode = 1; });
