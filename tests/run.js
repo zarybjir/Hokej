@@ -744,6 +744,20 @@ test('curling: zápas doběhne, bodování endu, síla „do domu“ dojede do k
   ok(!s.out && d.inHouse(s), 'kámen se silou do domu skončil mimo kruhy: x ' + s.x.toFixed(1) + ' y ' + s.y.toFixed(1));
 });
 
+test('bruslení a hůl: po uvolnění páčky skončí smyk, čepel sleduje puk u mantinelu', (G) => {
+  const g = new G.Game({ home: 0, away: 1, humans: [], silent: true });
+  const p = g.teams[0].skaters[0], pk = g.puck, h = 1 / 120;
+  g.state = 'play';
+  Object.assign(p, { x: 0, y: 0, vx: 15, vy: 0, inX: 0, inY: 0, braking: true, downT: 0, winding: false, swingT: 0 });
+  g.movePlayers(h);
+  ok(!p.braking, 'po uvolnění páčky zůstal smyk aktivní');
+  Object.assign(p, { x: G.RINK.HL - 2, y: 0, dir: 0, winding: false, swingT: 0, stk: null });
+  Object.assign(pk, { owner: p, held: null, snapT: 0, inNet: 0 });
+  g.updatePuck(h);
+  ok(pk.x <= G.RINK.HL - G.PH.PR + 1e-6, 'puk prošel mantinelem');
+  ok(Math.abs(p.pkOff[0] - (pk.x - p.x)) < 1e-6 && Math.abs(p.pkOff[1] - (pk.y - p.y)) < 1e-6, 'čepel neodpovídá poloze puku');
+});
+
 // ---------- spuštění ----------
 const filter = process.argv[2];
 let fail = 0; const t0 = Date.now();
