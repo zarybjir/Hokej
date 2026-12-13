@@ -53,8 +53,26 @@ function skateMotion(p, h, time) {
   m.push = lerp(m.push, clamp(0.18 + 0.55 * m.drive + m.acc / 40 + (p.sprint ? 0.25 : 0), 0.12, 1.08), k(6));
   const rate = (1.7 + 0.24 * speed) * (0.32 + 0.68 * m.drive) * (1 - 0.75 * m.brake);
   if (moving) m.phase = (m.phase + h * rate * clamp(speed / 4, 0, 1)) % TAU;
+  if (!Number.isFinite(m.mocapPhase)) m.mocapPhase = m.phase;
+  if (moving) m.mocapPhase = (m.mocapPhase + h * mocapSkateRate(speed, m.push, m.brake)) % TAU;
   m.speed = speed; m.angle = angle; m.time = time;
   return m;
+}
+
+// Takt skutečného mocapu: vzdálenost za celý cyklus roste s rychlostí.
+// Nezamykat opěrnou brusli k bodu na ledě – po hraně smí klouzat.
+function mocapSkateRate(speed, push, brake) {
+  const v = Math.max(0, speed || 0);
+  return TAU * v / (9 + 1.15 * v) * (1 + 0.30 * clamp(push || 0, 0, 1)) * (1 - 0.7 * clamp(brake || 0, 0, 1));
+}
+// Omez jen příčnou složku prokluzu opěrné brusle; podélná zůstává beze změny.
+// dx,dz = posun kotníku mezi snímky, fx,fz = směr nože v rovině ledu.
+function skateEdgeCorrection(dx, dz, fx, fz, weight, limit) {
+  const n = Math.hypot(fx, fz);
+  if (n < 1e-6 || weight <= 0) return [0, 0];
+  const nx = -fz / n, nz = fx / n;
+  const slip = clamp(dx * nx + dz * nz, -limit, limit) * clamp(weight, 0, 1);
+  return [-nx * slip, -nz * slip];
 }
 
 // Obálka zákroku brankáře: rychlý zásah, krátká výdrž a návrat do postoje.

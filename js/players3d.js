@@ -40,7 +40,7 @@ function ik2(a, b, c, target, pole, la, lb) {
 
 // ---------- materiál těla: barvy podle oblastí + objem výstroje ----------
 const BODY_VERT_HEAD = `
-uniform float uInfl, uFoot;
+uniform float uInfl, uFoot, uFit;
 attribute float aArm;
 varying vec3 vPos;
 varying float vArm;
@@ -51,15 +51,22 @@ float torsoM0(vec3 p) {
   float armM = aArm;
   return (1.0 - armM) * smoothstep(0.87, 0.96, p.y) * (1.0 - smoothstep(1.43, 1.5, p.y));
 }
-vec2 torsoR(float y) { float chest = smoothstep(1.05, 1.38, y), hem = 1.0 - smoothstep(0.96, 1.10, y); return vec2(0.208 + 0.041 * chest + 0.014 * hem, 0.145 + 0.025 * chest + 0.008 * hem); }   // volný dres přes chrániče: skoro rovný od ramen k bokům
+vec2 torsoR(float y) {
+  float chest = smoothstep(1.05, 1.38, y), hem = 1.0 - smoothstep(0.96, 1.10, y);
+  vec2 oldR = vec2(0.208 + 0.041 * chest + 0.014 * hem, 0.145 + 0.025 * chest + 0.008 * hem);
+  // Hokejový dres: širší hrudník, plošší profil zad, volný spodní lem.
+  float shoulder = smoothstep(1.22, 1.38, y) * (1.0 - smoothstep(1.40, 1.50, y));
+  vec2 newR = vec2(0.199 + 0.038 * chest + 0.022 * hem + 0.013 * shoulder, 0.128 + 0.018 * chest + 0.015 * hem);
+  return mix(oldR, newR, uFit);
+}   // volný dres přes chrániče: skoro rovný od ramen k bokům
 `;
 const LEG_FN = `
 // nohy: hokejové kalhoty ke kolenům, chránič kolene a holeně pod štulpnou (válec kolem osy nohy)
 float legM(vec3 p) { return (1.0 - uFoot) * (1.0 - aArm) * smoothstep(0.1, 0.16, p.y) * (1.0 - smoothstep(0.93, 0.99, p.y)); }
 vec2 legC(vec3 p) { return vec2(sign(p.x + 1e-5) * 0.105, mix(-0.045, -0.02, smoothstep(0.1, 0.9, p.y))); }
 float legR(float y) {
-  float r = mix(0.078, 0.093, smoothstep(0.44, 0.53, y));             // holeň → koleno
-  r = mix(r, 0.125 + 0.03 * smoothstep(0.65, 0.92, y), smoothstep(0.56, 0.64, y)); // kalhoty
+  float r = mix(0.078, mix(0.093, 0.100, uFit), smoothstep(0.44, 0.53, y));             // holeň → koleno
+  r = mix(r, mix(0.125, 0.118, uFit) + mix(0.03, 0.024, uFit) * smoothstep(0.65, 0.92, y), smoothstep(0.56, 0.64, y)); // kalhoty
   return r * (1.0 + 0.25 * (uInfl - 1.0));
 }
 `;
@@ -114,12 +121,12 @@ vPos = position; vArm = aArm;
   float inf = 0.0;
   float back = 1.0 - smoothstep(-0.06, 0.02, position.z);
   inf += bodyM * smoothstep(0.56, 0.62, y) * (1.0 - smoothstep(0.9, 0.97, y)) * 0.0; // kalhoty: tvar řeší válec kolem osy nohy
-  inf += bodyM * smoothstep(0.97, 1.04, y) * (1.0 - smoothstep(1.46, 1.5, y)) * (0.012 + 0.02 * smoothstep(1.25, 1.42, y)); // dres
+  inf += bodyM * smoothstep(0.97, 1.04, y) * (1.0 - smoothstep(1.46, 1.5, y)) * (mix(0.012, 0.007, uFit) + mix(0.02, 0.013, uFit) * smoothstep(1.25, 1.42, y)); // dres
   // chrániče holení: tvar řeší válec kolem osy nohy
-  inf += armM * (1.0 - smoothstep(0.64, 0.68, ax)) * (0.036 + 0.042 * (1.0 - smoothstep(0.2, 0.34, ax)));   // rukávy, ramenní chrániče
+  inf += armM * (1.0 - smoothstep(0.64, 0.68, ax)) * (mix(0.036, 0.029, uFit) + mix(0.042, 0.032, uFit) * (1.0 - smoothstep(0.2, 0.34, ax)));   // rukávy, ramenní chrániče
   inf += armM * exp(-pow((ax - 0.45) / 0.04, 2.0)) * 0.024;                                         // loketní chránič
   inf += armM * smoothstep(0.64, 0.68, ax) * 0.02;                                                   // rukavice
-  inf += (1.0 - uFoot) * bodyM * smoothstep(1.4, 1.47, y) * (1.0 - smoothstep(1.52, 1.57, y)) * 0.03;   // límec ramenních chráničů kolem krku
+  inf += (1.0 - uFoot) * bodyM * smoothstep(1.4, 1.47, y) * (1.0 - smoothstep(1.52, 1.57, y)) * mix(0.03, 0.012, uFit);   // límec ramenních chráničů kolem krku
   transformed += normal * inf * uInfl * (1.0 - uFoot);
 }
 `;
@@ -291,6 +298,7 @@ function bodyMaterialFinish(T, p, c, ref) {
   const m = new THREE.MeshStandardMaterial({ roughness: 0.72, metalness: 0 });
   m.userData.uniforms = {
     uInfl: { value: (p.isGoalie && SPORT === 'hockey' ? 1.55 : 1) * (p.kg && p.cm && !ref ? clamp(1 + ((p.kg / 88) / (p.cm / 184) - 1) * 2.4, 0.55, 1.7) : 1) },   // mohutnost podle váhy vůči výšce
+    uFit: { value: SPORT === 'hockey' && !ref && !p.isGoalie ? 1 : 0 },
     uFoot: { value: SPORT !== 'hockey' || ref ? 1 : 0 }, uKit: { value: SPORT === 'football' ? 1 : SPORT === 'polo' ? 2 : 0 },
     uJersey: { value: col(T.jersey) }, uStripe: { value: col(T.stripe) }, uTrim: { value: col(trim) },
     uPants: { value: col(T.pants) }, uGlove: { value: col(ref ? '#d6a184' : SPORT === 'polo' || SPORT === 'curling' ? '#d6a184' : p.isGoalie ? '#f2f2f2' : SPORT === 'football' ? '#d6a184' : (T.helmet === T.jersey ? T.pants : T.helmet)) },
@@ -304,7 +312,7 @@ function bodyMaterialFinish(T, p, c, ref) {
     sh.vertexShader = BODY_VERT_HEAD + LEG_FN + sh.vertexShader.replace('#include <beginnormal_vertex>', BODY_NORMAL).replace('#include <begin_vertex>', BODY_VERT);
     sh.fragmentShader = BODY_FRAG_HEAD + sh.fragmentShader.replace('#include <color_fragment>', '#include <color_fragment>\n' + BODY_FRAG);
   };
-  m.customProgramCacheKey = () => 'hokej-body11';
+  m.customProgramCacheKey = () => 'hokej-body12';
   m.userData.tex = tex;
   m.userData.head = hd;
   return m;
@@ -404,7 +412,12 @@ class HModel {
     if (hi >= 0) { const hm = new THREE.Mesh(hd.geo, hd.mat); hm.matrixAutoUpdate = false; hm.matrix.multiplyMatrices(hsk.boneInverses[hi], bodyMesh[0].bindMatrix); hm.frustumCulled = false; B.Head.add(hm); }
     this.root.updateMatrixWorld(true);
     this.bones = Object.values(U).length ? Object.values(U) : Object.values(B);
-    if (SPORT === 'hockey' && B.Head && B.Neck) { B.Head.scale.setScalar(1.04); B.Neck.position.multiplyScalar(0.88); }   // helma sedí níž mezi ramenními chrániči (kratší krk, o něco větší hlava)
+    if (SPORT === 'hockey' && B.Head && B.Neck) {
+      const skater = !p.isGoalie && !p.isRef;
+      B.Head.scale.setScalar(skater ? 1 : 1.04);
+      B.Neck.position.multiplyScalar(skater ? 1.02 : 0.88);
+      this.root.updateMatrixWorld(true);
+    }   // helma sedí níž mezi ramenními chrániči (kratší krk, o něco větší hlava)
     this.bind = this.bones.map((b) => [b.quaternion.clone(), b.position.clone()]);
     // výstroj (v metrech, v bind póze) připnutá ke kostem
     const bname = new Map(Object.entries(B).map(([k, v]) => [v, k]));
@@ -541,7 +554,7 @@ class HModel {
     const dtp = clamp(t - (this.lastT == null ? t : this.lastT), 0, 0.1); this.lastT = t; this.dtp = dtp;
     // Po vhazování, střídání nebo skoku v záznamu neodvozuj zrychlení z přesunu postavy.
     if (this.so && Math.hypot(p.x - this.so.x, -p.y - this.so.z) > Math.max(3, dtp * 55)) {
-      this.so = null; this.sv = p.spdN || 0; this.sAcc = this.sBack = this.sSide = this.sBrake = this.sTurn = this.sCap = this.turn = this.sDrive = 0; this.prevDir = null; this.sb = null;
+      this.so = null; this.sv = p.spdN || 0; this.sAcc = this.sBack = this.sSide = this.sBrake = this.sTurn = this.sCap = this.turn = this.sDrive = 0; this.prevDir = null; this.sb = null; this.edgePrev = null;
     }
     if (this.prevDir != null && dtp > 0) { const tr = angDiff(this.prevDir, p.dir) / dtp; this.turn += (clamp(tr, -6, 6) - this.turn) * Math.min(1, dtp * 8); }
     this.prevDir = p.dir;
@@ -648,7 +661,9 @@ class HModel {
     this.bh = p.hand;
     const B = this.b, spd = Math.min(1, (p.spdN || 0) / 26), wind = p.windT || 0, poke = p.pokeA || 0;
     // takt kroků podle skutečné rychlosti (podle videí: 25 km/h ≈ 0,8 s na levý + pravý odraz, pomalá jízda ≈ 1,4 s a víc)
-    this.skPh = (this.skPh || 0) + (this.dtp || 0) * (1.0 + 0.2 * (p.spdN || 0)) * (0.55 + 0.7 * clamp(this.sPush == null ? 0.5 : this.sPush, 0.3, 1.1));   // při rozjezdu výrazně rychlejší
+    const sm = p.skMotion && (p.ref || (this.G.motionTime != null && Math.abs(this.G.motionTime - p.skMotion.time) < 0.12)) && Math.abs((p.spdN || 0) - p.skMotion.speed) < 5 ? p.skMotion : null;
+    const rate = mocapSkateRate(p.spdN, this.sPush, this.sBrake);
+    this.skPh = sm && Number.isFinite(sm.mocapPhase) ? sm.mocapPhase : ((this.skPh || 0) + (down ? 0 : (this.dtp || 0) * rate)) % TAU;
     // každý půlkrok: rychlé zaříznutí a odraz, pak pomalé klouzání a návrat nohy (plynulé zrychlení a zpomalení fáze)
     const hp = Math.floor(this.skPh / Math.PI), u0 = this.skPh - hp * Math.PI, ph = hp * Math.PI + u0 + 0.3 * (1 - Math.cos(2 * u0)) / 2;
     const chk = !down && p.checkT > 0 ? Math.sin(clamp(p.checkT / 0.4, 0, 1) * Math.PI) : 0;   // bodyček: rameno dopředu
@@ -661,8 +676,10 @@ class HModel {
     const breathe = Math.sin(t * 2.6 + this.phase) * 0.03 * (1 - spd);
     // plynulé bruslení: z pohybu modelu se odhadne zrychlení, brzdění a jízda vzad a póza mezi nimi plynule přechází
     const dts = this.dtp || 0, K = (r) => Math.min(1, dts * r);
-    if (this.so && dts > 0 && !down) {
-      const vx = (O.x - this.so.x) / dts, vz = (O.z - this.so.z) / dts, v = Math.hypot(vx, vz);
+    if (sm && !down) {
+      this.sAcc = sm.acc; this.sBack = sm.back; this.sSide = sm.side; this.sv = sm.speed;
+    } else if (this.so && dts > 0 && !down) {
+      const vx = Number.isFinite(p.vx) && Number.isFinite(p.vy) ? p.vx : (O.x - this.so.x) / dts, vz = Number.isFinite(p.vx) && Number.isFinite(p.vy) ? -p.vy : (O.z - this.so.z) / dts, v = Math.hypot(vx, vz);
       if (v < 90) {
         const a0 = (v - (this.sv || 0)) / dts; this.sv = v;
         this.sAcc = (this.sAcc || 0) + (clamp(a0, -90, 90) - (this.sAcc || 0)) * K(7);
@@ -673,8 +690,8 @@ class HModel {
     }
     this.so = this.so || new THREE.Vector3(); this.so.copy(O);
     const acc = down ? 0 : this.sAcc || 0, back = down ? 0 : this.sBack || 0;
-    const push = clamp(0.35 + acc / 22 + (p.turbo ? 0.4 : 0), 0.22, 1.15) * (1 - back * 0.4);   // síla odrazu: při rozjezdu dlouhé kroky, při dojezdu klouže
-    const brake = spd > 0.2 ? clamp((-acc - 24) / 34, 0, 1) : 0, bs = (this.sSide || 0) >= 0 ? 1 : -1;   // prudké brzdění: zastavení hranami bokem
+    const push = clamp(0.35 + acc / 22 + (p.sprint || p.turbo ? 0.4 : 0), 0.22, 1.15) * (1 - back * 0.4);   // síla odrazu: při rozjezdu dlouhé kroky, při dojezdu klouže
+    const brake = spd > 0.2 ? Math.max(sm ? sm.brake : 0, clamp((-acc - 24) / 34, 0, 1)) : 0, bs = (this.sSide || 0) >= 0 ? 1 : -1;   // prudké brzdění: zastavení hranami bokem
     this.sPush = (this.sPush == null ? push : this.sPush + (push - this.sPush) * K(5)); this.sBrake = (this.sBrake || 0) + (brake - (this.sBrake || 0)) * K(brake > (this.sBrake || 0) ? 14 : 5);
     const pw = this.sPush, br = this.sBrake;
     // švih z nasnímané střely a přihrávky (Uthana přes Scenario, moves.json → shot/pass): natočení boků, přetočení ramen proti bokům, předklon a podřep
@@ -693,7 +710,7 @@ class HModel {
     const swChk = swK && swK === SWm.check ? swW : 0, swStop = swK && swK === SWm.stop ? swF : 0;
     // v klidu hráč stojí skoro vzpřímeně (kolena jen lehce pokrčená), do podřepu a předklonu jde až s jízdou; přechod plynulý
     this.sMv = (this.sMv == null ? 0 : this.sMv) + (clamp(spd / 0.22, 0, 1) - (this.sMv || 0)) * K(3.5); const mvk = down ? 0 : this.sMv;
-    const drop = (swK ? (1 - swV('pz')) * 3 * swF * (swStop > 0 ? 0.4 : 1) : 0) + (down ? 0.05 : 0.45 * cLoad - 0.2 * cHit + 0.08 + 0.24 * mvk + 0.46 * spd * (0.75 + 0.3 * pw) + 0.4 * wind + 0.25 * ready + 0.25 * take + breathe + 0.3 * br + 0.3 * back * mvk);
+    const drop = (swK ? (1 - swV('pz')) * 3 * swF * (swStop > 0 ? 0.4 : 1) : 0) + (down ? 0.05 : 0.45 * cLoad - 0.2 * cHit + 0.06 + 0.13 * mvk + 0.37 * spd * (0.75 + 0.3 * pw) + 0.4 * wind + 0.25 * ready + 0.25 * take + breathe + 0.3 * br + 0.3 * back * mvk);
     // přenos váhy nad klouzající bruslí a pohupování při každém odrazu
     // výška: při každém odrazu tělo klesne do pokrčené nohy a zvedne se (asi 5 cm), s odrazem kousek vystřelí dopředu
     const glide = down ? 0 : spd * clamp(0.4 + 0.6 * pw, 0.5, 1.1) * (1 - br) * (1 - back * 0.6) * (p.carry ? 0.6 : 1) * (1 - clamp(poke * 2, 0, 1)) /* s pukem a při šťouchnutí se tělo vychyluje méně, ať sedí dosah hole */, wx = Math.sin(ph) * 0.3 * glide, spr = clamp((pw - 0.5) / 0.5, 0, 1), bob = (1 - Math.cos(2 * ph)) * (0.1 + 0.14 * spr) * glide, surge = Math.sin(2 * ph - 0.5) * (0.2 + 0.3 * spr) * glide;
@@ -703,7 +720,7 @@ class HModel {
     this.root.updateMatrixWorld(true);
     // trup: předklon, kolébání do stran při odrazu
     const cs = this.cs, cw0 = cs ? cs.w : 0;
-    const hipP = (down ? 0.05 : (0.12 + 0.2 * mvk + 0.22 * spd * (0.6 + 0.5 * pw) + 0.15 * wind + 0.18 * ready + 0.22 * take) * (1 - 0.4 * br) * (1 - 0.45 * back)) * (1 - 0.55 * cw0) * (p.scrum ? 0.45 : 1);   // při brzdění zůstává trup v mírném předklonu
+    const hipP = (down ? 0.05 : (0.08 + 0.13 * mvk + 0.16 * spd * (0.6 + 0.5 * pw) + 0.15 * wind + 0.18 * ready + 0.22 * take) * (1 - 0.4 * br) * (1 - 0.45 * back)) * (1 - 0.55 * cw0) * (p.scrum ? 0.45 : 1);   // při brzdění zůstává trup v mírném předklonu
     rotAxis(B.Hips, Lv, hipP);
     rotAxis(B.Hips, UPV, -Math.sin(ph) * 0.2 * spd * clamp(pw, 0.3, 1.1) * (1 - back) + bs * br * 0.55 * (1 - swStop) + wYaw * 0.7);   // při brzdění se boky stočí napříč jízdě
     if (br > 0) rotAxis(B.Hips, F, -bs * br * 0.3);
@@ -712,7 +729,7 @@ class HModel {
     const roll = Math.sin(ph) * spd * clamp(pw, 0.3, 1) * (1 - br) * (1 - back);
     rotAxis(B.Hips, F, -roll * 0.13 - clamp(turn * 0.13 * spd, -0.45, 0.45)); // celé tělo se nakloní nad opěrnou nohu (odrazová noha a trup v jedné čáře), náklon do zatáčky
     const tired = p.stamina != null ? 1 - clamp(p.stamina / 0.45, 0, 1) : 0;   // unavený hráč se hrbí
-    const lean = down ? 0.1 : (0.08 + 0.14 * mvk + 0.19 * spd * (0.55 + 0.55 * pw)) * (1 - 0.3 * br) * (1 - 0.4 * back) + 0.15 * wind + 0.2 * ready + 0.3 * take - 0.25 * swipe + 0.35 * chk + 0.16 * tired - (p.scrum ? 0.18 : 0);
+    const lean = down ? 0.1 : (0.05 + 0.09 * mvk + 0.14 * spd * (0.55 + 0.55 * pw)) * (1 - 0.3 * br) * (1 - 0.4 * back) + 0.15 * wind + 0.2 * ready + 0.3 * take - 0.25 * swipe + 0.35 * chk + 0.16 * tired - (p.scrum ? 0.18 : 0);
     if (p.stagT > 0 && !down) rotAxis(B.Hips, F, Math.sin(p.stagT * 22) * 0.16 * (p.stagT / 0.4));   // zapotácení po srážce
     if (p.battleT > 0 && !down && p.battleDir != null) { const rel = angDiff(p.dir, p.battleDir), k = Math.min(1, p.battleT / 0.1); rotAxis(B.Hips, UPV, clamp(rel, -1.1, 1.1) * 0.7 * k); rotAxis(B.Hips, Lv, (0.3 + Math.sin(t * 13 + this.phase) * 0.07) * k); }   // souboj: rameno do soupeře, tlačí se a cuká
     if (chk > 0) rotAxis(B.Spine1, UPV, (p.hip ? 0.9 : 0.5) * p.hand * chk * (1 - swChk));
@@ -781,6 +798,47 @@ class HModel {
       const yl = wpos(B.LeftFoot).y, yr = wpos(B.RightFoot).y, ah = (this.G.hgeo.skBoot ? 0.485 : 0.42) * this.fsc * this.hScale;
       this.root.position.y += (ah - Math.min(yl, yr)) * w; this.root.updateMatrixWorld(true);
     }
+    // U běžné jízdy otevři hrudník o několik stupňů, bez zásahu do kostí nohou/pánve z videa.
+    // Sprint, střela, buly, pád a hluboká zatáčka si ponechají svůj sportovní předklon.
+    const openChest = (this.sCap || 0) * (1 - spr) * (1 - cross) * (1 - br) * (1 - ready) * (1 - clamp(wind * 3 + chk + swF, 0, 1)) * (down || p.scrum ? 0 : 1);
+    if (openChest > 0) {
+      rotAxis(B.Spine1, Lv, -0.09 * openChest);
+      rotAxis(B.Spine2, Lv, -0.10 * openChest);
+      rotAxis(B.Neck, Lv, 0.10 * openChest);
+      this.root.updateMatrixWorld(true);
+    }
+    // U klidné jízdy zvedni pánev, ale nenech brusle odlepit od ledu. IK zachová
+    // původní pozice nohou z mocapu, směr kolena i orientaci nože. Příčný prokluz
+    // koriguj jen u opěrné brusle – podélné klouzání je fyzikálně správné.
+    const relaxed = (this.sCap || 0) * (1 - 0.8 * spr) * (1 - cross) * (1 - br) * (1 - ready) * (1 - clamp(wind * 3 + chk + swF, 0, 1)) * (down || p.scrum ? 0 : 1);
+    if (relaxed > 0.05 && B.LeftToeBase && B.RightToeBase) {
+      const ah = (this.G.hgeo.skBoot ? 0.485 : 0.42) * this.fsc * this.hScale;
+      const feet = [[B.LeftUpLeg, B.LeftLeg, B.LeftFoot, B.LeftToeBase], [B.RightUpLeg, B.RightLeg, B.RightFoot, B.RightToeBase]].map(([up, lo, ft, toe]) => {
+        const A = wpos(up), K = wpos(lo), T = wpos(ft), D = wpos(toe).sub(T);
+        return {up, lo, ft, A, K, T, D, la: A.distanceTo(K), lb: K.distanceTo(T), q: ft.getWorldQuaternion(new THREE.Quaternion())};
+      });
+      const prev = this.edgePrev, next = [];
+      let lift = 0.26 * this.fsc * this.hScale * relaxed;
+      feet.forEach((f,i) => {
+        f.on = f.T.y < ah + 0.15;
+        if (f.on && prev && prev[i].on && dts > 0 && dts < 0.08 && f.T.distanceTo(prev[i].T) < 2) {
+          const dx = f.T.x - prev[i].T.x, dz = f.T.z - prev[i].T.z;
+          const corr = skateEdgeCorrection(dx, dz, f.D.x, f.D.z, relaxed * 0.75, Math.min(0.16, dts * 5));
+          f.T.x += corr[0]; f.T.z += corr[1];
+        }
+        const reach = (f.la + f.lb) * 0.985, h = Math.hypot(f.T.x - f.A.x, f.T.z - f.A.z);
+        lift = Math.min(lift, Math.max(0, Math.sqrt(Math.max(0, reach * reach - h * h)) - (f.A.y - f.T.y)));
+      });
+      if (lift > 0) { this.root.position.y += lift; this.root.updateMatrixWorld(true); }
+      feet.forEach(f => {
+        const A = wpos(f.up), pole = f.K.clone().sub(f.A);
+        ik2(f.up, f.lo, f.ft, f.T, pole, f.la, f.lb);
+        f.ft.quaternion.copy(f.ft.parent.getWorldQuaternion(new THREE.Quaternion()).invert().multiply(f.q));
+        f.ft.updateMatrixWorld(true);
+        next.push({T: wpos(f.ft), on: f.on});
+      });
+      this.edgePrev = next;
+    } else this.edgePrev = null;
     // Stopy se odvozují od výsledné pózy z videa, ne od odhadované dráhy.
     if (!down) {
       const ah = (this.G.hgeo.skBoot ? 0.485 : 0.42) * this.fsc * this.hScale;
