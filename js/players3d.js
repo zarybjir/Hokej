@@ -474,7 +474,8 @@ class HModel {
     }
     // výška hráče (mírně): vyšší hráč je větší model
     this.fsc = SPORT === 'football' ? 0.62 : 1;   // fotbal: menší postavy, ať hřiště působí větší
-    this.root.scale.setScalar(this.fsc * FT * (p.cm && !p.isRef ? p.cm / 184 : 1));   // přirozený poměr výšek hráčů, bez umělého zvětšování rozdílů
+    this.hScale = p.cm && !p.isRef ? p.cm / 184 : 1;
+    this.root.scale.setScalar(this.fsc * FT * this.hScale);   // přirozený poměr výšek hráčů, bez umělého zvětšování rozdílů
     this.root.updateMatrixWorld(true);
     const len = (a, b) => wpos(a).distanceTo(wpos(b));
     this.L = {
@@ -616,7 +617,7 @@ class HModel {
   legs(fL, fR, poleL, poleR, splayL, splayR, F, lift) {
     const B = this.b, ah = this.G.hgeo.skBoot && !this.foot ? 0.485 : 0.42;   // brusle z modelu mají vyšší držák s nožem (o 2 cm)
     for (const [up, lo, ft, toe, tgt, pole, spl] of [[B.LeftUpLeg, B.LeftLeg, B.LeftFoot, B.LeftToeBase, fL, poleL, splayL], [B.RightUpLeg, B.RightLeg, B.RightFoot, B.RightToeBase, fR, poleR, splayR]]) {
-      const target = tgt.clone(); target.y += ah * this.fsc;
+      const target = tgt.clone(); target.y += ah * this.fsc * this.hScale;
       // brusle nesmí viset ve vzduchu: když cíl leží dál, než noha z kyčle dosáhne, zkrátí se vodorovně (výška zůstane na ledě)
       const hp = wpos(up), rch = (this.L.thigh + this.L.shin) * 0.985, dy = hp.y - target.y, dx = target.x - hp.x, dz = target.z - hp.z, dh = Math.hypot(dx, dz);
       if (Math.abs(dy) < rch && Math.hypot(dh, dy) > rch && dh > 1e-4) { const k = Math.sqrt(rch * rch - dy * dy) / dh; target.x = hp.x + dx * k; target.z = hp.z + dz * k; }
@@ -766,7 +767,7 @@ class HModel {
       const pv = this.ue.pelvis; if (pv) { const r0 = this.pvRest || (this.pvRest = this.bind[this.bones.indexOf(pv)][1].clone()); pv.position.lerp(_hv1.set(r0.x + px3[0], r0.y + px3[1], r0.z + px3[2]), w); }
       this.root.position.set(O.x, lerp(this.root.position.y, 0, w), O.z); this.root.updateMatrixWorld(true);
       // nižší brusle na led
-      const yl = wpos(B.LeftFoot).y, yr = wpos(B.RightFoot).y, ah = (this.G.hgeo.skBoot ? 0.485 : 0.42) * this.fsc;
+      const yl = wpos(B.LeftFoot).y, yr = wpos(B.RightFoot).y, ah = (this.G.hgeo.skBoot ? 0.485 : 0.42) * this.fsc * this.hScale;
       this.root.position.y += (ah - Math.min(yl, yr)) * w; this.root.updateMatrixWorld(true);
     }
     // ostrá zatáčka ze skutečného videa (SC.turn): hluboký podřep, široký postoj a náklon dovnitř oblouku; pro druhý směr zrcadlová póza
@@ -777,7 +778,7 @@ class HModel {
       for (const bn in Bn) { const b = this.ue[bn]; if (b) b.quaternion.slerp(_hq3.fromArray(Bn[bn]), w); }
       const pv = this.ue.pelvis; if (pv) { const r0 = this.pvRest || (this.pvRest = this.bind[this.bones.indexOf(pv)][1].clone()); pv.position.lerp(_hv1.set(r0.x, r0.y, r0.z + TP.dz), w); }
       this.root.position.set(O.x, lerp(this.root.position.y, 0, w), O.z); this.root.updateMatrixWorld(true);
-      const yl = wpos(B.LeftFoot).y, yr = wpos(B.RightFoot).y, ah = (this.G.hgeo.skBoot ? 0.485 : 0.42) * this.fsc;
+      const yl = wpos(B.LeftFoot).y, yr = wpos(B.RightFoot).y, ah = (this.G.hgeo.skBoot ? 0.485 : 0.42) * this.fsc * this.hScale;
       this.root.position.y += (ah - Math.min(yl, yr)) * w; this.root.updateMatrixWorld(true);
     }
     // hůl a ruce
