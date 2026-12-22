@@ -154,7 +154,7 @@ const R = {
     let players = g.penalties.length ? g.all.concat(g.boxPlayers()) : g.all, pk = g.puck, refs = g.refs;
     if (g.state === 'replay' && g.replay) {
       const fr = g.replay.frames[Math.min(g.replay.frames.length - 1, Math.floor(g.replay.f))];
-      players = fr.pl; pk = { x: fr.px, y: fr.py, z: fr.pz, vx: 0, vy: 0 };
+      players = fr.pl; pk = { x: fr.px, y: fr.py, z: fr.pz, vx: 0, vy: 0, held: fr.held || null };
       refs = fr.refs || [];
       const last = g.replay.frames[g.replay.frames.length - 1];
       G3.rcam = g.replay.pass ? { kind: g.replay.cam, s: last.px >= 0 ? 1 : -1 } : null;

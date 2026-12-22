@@ -415,6 +415,8 @@ Výchozí je **anglický komentátor** (hlas Piper „joe“, CC0, `sounds/voice
 
 ## Postavy a pohyby
 
+Bruslení využívá původní nasnímané pohyby z reálného videa (rozjezd, ustálená jízda a zatáčka) včetně nohou, trupu a pánve; při couvání, smyku a dalších akcích je doplňuje procedurální animace. Stopy bruslí vycházejí ze skutečné výsledné polohy nohou. Simulace dál ukládá pohybové údaje do replaye a používá je pro efekty smyku. Výška postavy odpovídá soupisce a u mantinelu sleduje čepel skutečnou polohu puku. Při srážce hráčů se přenáší hybnost podle hmotnosti a kontaktní tření, korekce překryvu hráče nepustí za mantinel. Brankáři mají plynulejší přesuny a zákroky.
+
 Hráči jsou postava **Universal Base Character** od Quaternius (CC0) s dresem a výstrojí
 (objemné kalhoty, chrániče holení a kolen, ramenní a loketní chrániče, helma, brusle). Střely a oslavy
 používají **skutečné pohyby z motion capture** (CMU Graphics Lab Motion Capture Database,
