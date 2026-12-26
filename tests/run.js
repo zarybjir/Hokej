@@ -67,6 +67,13 @@ test('počítač: hráči necukají (směr se nepřeklápí mezi snímky) a při
   const g = new G.Game({ home: 0, away: 1, humans: [], silent: true }), t = g.teams[0], pk = g.puck;
   pk.owner = pk.held = null; pk.x = -t.dir * 40; pk.passTarget = t.skaters[1]; ok(g.attacking(t) && !g.attacking(g.teams[1]), 'přihrávka ve vlastním pásmu se nebere jako útok');
 });
+test('přihrávky počítače: příjemce jede puku naproti a riziko počítá s rozjetým obráncem', (G) => {
+  const g = new G.Game({ home: 0, away: 1, humans: [], silent: true }), t = g.teams[0], [p, q] = t.skaters, pk = g.puck, os = g.teams[1].skaters; while (g.state !== 'play') g.update(1 / 60);
+  for (const o of g.all) if (o !== p && o !== q) Object.assign(o, { x: -70, y: 30, vx: 0, vy: 0 });
+  Object.assign(p, { x: -25, y: 0, vx: 0, vy: 0, downT: 0 }); Object.assign(q, { x: 15, y: 0, vx: 0, vy: 0, downT: 0 }); q.ai.ix = q.ai.iy = 0;
+  ok(g.laneRisk(p, q) < 0.1, 'volná dráha má riziko'); os[0].x = 0; os[0].y = 14; const r0 = g.laneRisk(p, q); os[0].vy = -28; ok(g.laneRisk(p, q) > r0 + 0.3, 'obránce, který do dráhy najíždí, se nepočítá');
+  Object.assign(pk, { owner: null, held: null, x: -15, y: 6, vx: 50, vy: 0, passTarget: q }); for (let i = 0; i < 10; i++) g.aiSkater(q, 1 / 60); ok(q.inY > 0.5, 'příjemce nejede k dráze puku: ' + q.inY.toFixed(2));
+});
 test('bodyčeky: k zemi pošle jen tvrdý náraz, ostatní hráč ustojí nebo ho jen odstrčí', (G) => {
   let n = 0, down = 0, lie = 0; const h = G.Game.prototype.hit;
   G.Game.prototype.hit = function (a, b, ...r) { n++; const d0 = b.downT; h.call(this, a, b, ...r); if (b.downT > d0 + 0.3) { down++; lie += b.downT; } };

@@ -169,7 +169,11 @@ gameMixin(class {
     if (pk.owner === p) return this.aiCarrier(p, h);
     let tx, ty, urg = false, turbo = false, brake = false;
     p.faceDir = null;
-    if (t.chaser === p) {
+    if (!pk.owner && !pk.held && pk.passTarget === p) {
+      // příjemce přihrávky jede puku naproti: na první místo jeho dráhy, kam stihne dojet
+      let k = 0.05; while (k < 1.5 && Math.hypot(pk.x + pk.vx * k - p.x - p.vx * k * 0.5, pk.y + pk.vy * k - p.y - p.vy * k * 0.5) > 2 + 14 * k) k += 0.05;
+      [tx, ty] = k < 1.5 ? [pk.x + pk.vx * k, pk.y + pk.vy * k] : this.predictPuck(0.6); urg = true; turbo = Math.hypot(tx - p.x, ty - p.y) > 14 && p.stamina > 0.3;
+    } else if (t.chaser === p) {
       const d = Math.hypot(pk.x - p.x, pk.y - p.y);
       [tx, ty] = this.predictPuck(clamp(d / 32, 0, 1.1));
       turbo = d > 18 && p.stamina > 0.35; urg = true;
@@ -249,6 +253,16 @@ gameMixin(class {
     const ka = Math.min(1, h * 14), ai = p.ai; p.inX = ai.ix = (ai.ix || 0) + (p.inX - (ai.ix || 0)) * ka; p.inY = ai.iy = (ai.iy || 0) + (p.inY - (ai.iy || 0)) * ka;
     if (d < 4 && !urg) p.faceDir = Math.atan2(pk.y - p.y, pk.x - p.x);
     p.turbo = turbo;
+  }
+  // hrozí, že přihrávku někdo vypíchne? 0 = volno, 1 = skoro jistě; počítá, kam obránci dojedou, než k nim puk doletí
+  laneRisk(p, q) {
+    const d0 = Math.hypot(q.x - p.x, q.y - p.y), v = clamp(d0 * 0.7 + 40, 46, 84), T = d0 / v, qx = q.x + q.vx * T * 0.8, qy = q.y + q.vy * T * 0.8, dx = qx - p.x, dy = qy - p.y, L = Math.hypot(dx, dy) || 1; let r = 0;
+    for (const o of this.other(p.team).skaters) {
+      if (o.downT > 0) continue;
+      const k = clamp(((o.x - p.x) * dx + (o.y - p.y) * dy) / (L * L), 0.02, 1), t = k * L / v, m = Math.hypot(p.x + dx * k - o.x - o.vx * t, p.y + dy * k - o.y - o.vy * t) - 2.6 - 5 * t;
+      r = Math.max(r, clamp(1 - m / 3, 0, 1));
+    }
+    return r;
   }
   // útočí tým? Puk na cestě k vlastnímu spoluhráči je pořád náš útok; u volného puku tým zůstává v tom, co dělal, dokud puk nepřejede znatelně jinam
   attacking(t) {
@@ -398,7 +412,7 @@ gameMixin(class {
     const pressure = td < 9 && front;
     const back = best && s * (best.x - p.x) < -6;
     const pm = (t.style === 'pass' ? 1.3 : 1) * (p.trait === 'P' ? 1.3 : p.trait === 'S' ? 0.8 : 1);
-    if (best && ((pressure && bs > my - (back ? -6 : 4) && Math.random() < (back ? 0.3 : 0.55) * pm) || (bs > my + (back ? 18 : 10) && Math.random() < 0.4 * pm))) {
+    if (best && ((pressure && bs > my - (back ? -5 : 8) && Math.random() < (back ? 0.35 : 0.65) * pm) || (bs > my + (back ? 15 : 7) && Math.random() < 0.45 * pm))) {
       if (this.laneBlocked(p, best) && Math.abs(p.x) < 65 && Math.random() < 0.35) this.bankPass(p, best); else this.pass(p, best, false);
       return;
     }
@@ -427,7 +441,7 @@ gameMixin(class {
     let sc = open * 1.2 + clamp(u, -60, 85) * 0.3;
     if (u > 55 && Math.abs(v) < 22) sc += 12;
     if (q !== from) {
-      if (this.laneBlocked(from, q)) sc -= 25;
+      if (this.laneBlocked(from, q)) sc -= 25; else sc -= this.laneRisk(from, q) * 18;
       // ofsajd: přihrávka zpoza modré na hráče v útočném pásmu (nebo když tam někdo zůstal) je zakázaná
       if (this.cfg.offside !== false && s * from.x <= RINK.BLUE_X && (u > RINK.BLUE_X - 1 || q.team.skaters.some((o) => o !== from && s * o.x > RINK.BLUE_X + 0.5))) sc -= 200;
       // dopředu je lepší; dozadu jen když to opravdu stojí za to

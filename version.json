@@ -1,9 +1,9 @@
 {
-  "build": 145,
-  "version": "2.45",
+  "build": 146,
+  "version": "2.46",
   "date": "2026-12-26",
   "notes": [
-    "Bodyček: útočník po nárazu dokončí pohyb ramenem a projede soupeřem, dřív se animace v okamžiku nárazu utnula",
-    "Hokejové zastavení s bruslemi napříč a záklonem"
+    "Počítač lépe kombinuje: příjemce jede přihrávce naproti a nahrávač počítá s tím, kam obránce dojede",
+    "Bodyček po nárazu dojede až do konce"
   ]
 }
