@@ -646,6 +646,7 @@ class HModel {
   }
   poseSkater(p, t, O, F, Lv, J, down) {
     this.bh = p.hand;
+    if (!this.hdF) { this.root.updateMatrixWorld(true); this.hdF = F.clone().applyQuaternion(this.b.Head.getWorldQuaternion(new THREE.Quaternion()).invert()); }   // kam v základní póze kouká hlava
     const B = this.b, spd = Math.min(1, (p.spdN || 0) / 26), wind = p.windT || 0, poke = p.pokeA || 0;
     // takt kroků podle skutečné rychlosti (podle videí: 25 km/h ≈ 0,8 s na levý + pravý odraz, pomalá jízda ≈ 1,4 s a víc)
     this.skPh = (this.skPh || 0) + (this.dtp || 0) * (1.0 + 0.2 * (p.spdN || 0)) * (0.55 + 0.7 * clamp(this.sPush == null ? 0.5 : this.sPush, 0.3, 1.1)) * (1 + 0.7 * (this.sBack || 0));   // vzad kratší a rychlejší obloučky; při rozjezdu výrazně rychlejší
@@ -824,6 +825,16 @@ class HModel {
         this.root.updateMatrixWorld(true); ground();
       }
     } else this.bF = this.bL = this.bT = this.sStop = 0;
+    // pohled: hlava se plynule otáčí za pukem (nejvýš asi 70° od těla), nosič se dívá před sebe k brance; oči ve výšce hry, ne do ledu ani do stropu
+    if (!down && !cs && this.G.pkNow) {
+      const pk = this.G.pkNow, gx = p.team && p.team.dir ? p.team.dir * RINK.GOAL_X : pk.x, look = p.carry && !wind ? [gx, 0] : [pk.x, pk.y], ld = Math.hypot(look[0] - p.x, look[1] - p.y);
+      const hq = B.Head.getWorldQuaternion(_hq4), v = _hv1.copy(this.hdF).applyQuaternion(hq), cy = Math.atan2(-v.z, v.x), cp = Math.asin(clamp(v.y, -1, 1));
+      const ty = p.dir + clamp(angDiff(p.dir, Math.atan2(look[1] - p.y, look[0] - p.x)), -1.2, 1.2) * (p.carry ? 0.6 : 1), tp = -clamp(4.5 / Math.max(ld, 6), 0.06, 0.5);
+      const wy = ld > 1.5 ? clamp(angDiff(cy, ty), -1.3, 1.3) : 0;
+      this.lkY = (this.lkY || 0) + (wy - (this.lkY || 0)) * K(9); this.lkP = (this.lkP || 0) + (clamp(tp - cp, -0.6, 0.6) - (this.lkP || 0)) * K(9);
+      rotAxis(B.Neck, UPV, this.lkY * 0.4); rotAxis(B.Head, UPV, this.lkY * 0.6);
+      const sA = new THREE.Vector3(Math.sin(cy + this.lkY), 0, Math.cos(cy + this.lkY)); rotAxis(B.Neck, sA, this.lkP * 0.4); rotAxis(B.Head, sA, this.lkP * 0.6);
+    } else this.lkY = this.lkP = 0;
     // Stopy se odvozují od výsledné pózy z videa, ne od odhadované dráhy.
     if (!down) {
       const ah = (this.G.hgeo.skBoot ? 0.485 : 0.42) * this.fsc * this.hScale;

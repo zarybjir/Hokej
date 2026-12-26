@@ -103,6 +103,17 @@ try { ({ chromium } = require('playwright')); } catch (e) { console.log('Playwri
       return [A.braking, across(B.LeftFoot, B.LeftToeBase), across(B.RightFoot, B.RightToeBase), (L.x + R.x) / 2 - H.x, Math.abs(L.y - R.y)];
     });
     step('hokejové zastavení: brusle napříč a před tělem', hs[0] && hs[1] > 0.9 && hs[2] > 0.9 && hs[3] > 0.6 && hs[4] < 0.1, JSON.stringify(hs));
+    // hlava sleduje puk (do stran nejvýš asi 70°), oči zhruba vodorovně
+    const lk = await p.evaluate(() => {
+      const g = __app.game, up = Object.getPrototypeOf(g).update.bind(g), A = g.teams[0].skaters[0], m = G3.modelFor(A), r = [];
+      for (const [px, py] of [[0, 30], [0, -30], [40, 0]]) {
+        Object.assign(A, { x: 0, y: 0, dir: 0, vx: 20, vy: 0, inX: 1, inY: 0, downT: 0 });
+        for (let i = 0; i < 60; i++) { up(1 / 60); Object.assign(g.puck, { owner: null, x: A.x + px, y: py, vx: 0, vy: 0 }); G3.pkNow = g.puck; G3.motionTime = g.time; m.pose(A, g.time); m.root.updateMatrixWorld(true); }
+        const v = m.hdF.clone().applyQuaternion(m.b.Head.getWorldQuaternion(new THREE.Quaternion())); r.push(Math.atan2(-v.z, v.x), Math.asin(v.y));
+      }
+      return r;
+    });
+    step('hlava se otáčí za pukem', lk[0] > 0.7 && lk[2] < -0.7 && Math.abs(lk[4]) < 0.35 && [1, 3, 5].every((i) => lk[i] > -0.6 && lk[i] < 0.3), JSON.stringify(lk.map((x) => +x.toFixed(2))));
     // golfák: ramena se natočí dozadu a protočí dopředu bez skoku, čepel vyletí k rameni a hokejka drží délku
     const sl = await p.evaluate(() => {
       const g = __app.game, up = Object.getPrototypeOf(g).update.bind(g), A = g.teams[0].skaters[0], m = G3.modelFor(A), B = m.b, W = (q) => q.getWorldPosition(new THREE.Vector3());

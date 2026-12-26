@@ -1,9 +1,9 @@
 {
-  "build": 147,
-  "version": "2.47",
+  "build": 148,
+  "version": "2.48",
   "date": "2026-12-26",
   "notes": [
-    "Obránci řízení počítačem ustupují pozpátku a sledují puk, otočí se, až když je útočník předjíždí",
-    "Počítač lépe kombinuje, příjemce jede přihrávce naproti"
+    "Hráči se otáčejí hlavou za pukem, hráč s pukem jede s hlavou nahoře",
+    "Obránci řízení počítačem ustupují pozpátku a sledují puk"
   ]
 }
