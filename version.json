@@ -1,9 +1,9 @@
 {
-  "build": 144,
-  "version": "2.44",
+  "build": 145,
+  "version": "2.45",
   "date": "2026-12-26",
   "notes": [
-    "Hokejové zastavení: brusle se postaví napříč směru jízdy před tělo a hráč se zakloní",
-    "Golfák má pořádný nápřah a protočení trupu, hokejka se při střele nezkracuje"
+    "Bodyček: útočník po nárazu dokončí pohyb ramenem a projede soupeřem, dřív se animace v okamžiku nárazu utnula",
+    "Hokejové zastavení s bruslemi napříč a záklonem"
   ]
 }

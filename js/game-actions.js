@@ -271,7 +271,7 @@ gameMixin(class {
     const force = (Math.max(rel, 0) + sp * 0.35) * Math.pow(mr, 0.5) + 6 * a.chk * this.fat(a) - 6 * (b.chk * this.fat(b) - 0.9) + (a.turbo ? 3 : 0) + (mr - 1) * 8
       + (a.hip ? 4 + Math.hypot(b.vx, b.vy) * 0.25 : 0) + (a.trait === 'E' ? 3 : 0);
     if (a.hip && force > 16) this.pop('BOKEM!', b.x, b.y, '#ff9a5a');
-    a.checkT = 0; a.checkHit = true;
+    a.checkT = 0; a.checkHit = true; a.hitFT = 0.34;   // náraz: hra bodyček ukončí, animace ho dokončí (jen vzhled)
     if (force < 18 * Math.sqrt(b.mass)) {
       this.sfx('board', 0.3);
       if (mr < 0.88) { const k = (1 - mr) * 10; a.vx -= nx * k; a.vy -= ny * k; if (mr < 0.8 && sp > 18) this.pop('ODRAZIL SE', a.x, a.y, '#cfd8ea'); }

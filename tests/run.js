@@ -72,6 +72,7 @@ test('bodyčeky: k zemi pošle jen tvrdý náraz, ostatní hráč ustojí nebo h
   G.Game.prototype.hit = function (a, b, ...r) { n++; const d0 = b.downT; h.call(this, a, b, ...r); if (b.downT > d0 + 0.3) { down++; lie += b.downT; } };
   try { for (let i = 0; i < 3; i++) playGame(G, { home: i * 2, away: i * 2 + 1, periodLen: 300 }); } finally { G.Game.prototype.hit = h; }
   ok(n > 10, 'málo bodyčeků: ' + n);
+  { const g = new G.Game({ home: 0, away: 1, humans: [], silent: true }), a = g.teams[0].skaters[0], b = g.teams[1].skaters[0]; a.checkT = 0.3; a.vx = 25; a.hitFT = 0; g.hit(a, b, 25, 1, 0); ok(a.checkT === 0 && a.hitFT > 0.2, 'po nárazu se bodyček utne místo dojetí (hitFT)'); }
   between(down / n, 0.15, 0.65, 'podíl bodyčeků, po kterých hráč spadne');
   ok(lie / Math.max(1, down) < 1.7, 'sražený hráč leží moc dlouho: ' + (lie / down).toFixed(2) + ' s');
 });
