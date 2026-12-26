@@ -781,6 +781,36 @@ class HModel {
       const yl = wpos(B.LeftFoot).y, yr = wpos(B.RightFoot).y, ah = (this.G.hgeo.skBoot ? 0.485 : 0.42) * this.fsc * this.hScale;
       this.root.position.y += (ah - Math.min(yl, yr)) * w; this.root.updateMatrixWorld(true);
     }
+    // rovnováha: klipy z videa mají vlastní těžiště, proto se celé tělo vyklopí tak, aby bylo nad opěrnou bruslí;
+    // náklon zůstane jen takový, jaký odpovídá zrychlení (dopředu/dozadu) a odstředivé síle v zatáčce (dovnitř oblouku)
+    if (!down) {
+      const ah = (this.G.hgeo.skBoot ? 0.485 : 0.42) * this.fsc * this.hScale;
+      const ground = () => { this.root.position.y += ah - Math.min(wpos(B.LeftFoot).y, wpos(B.RightFoot).y); this.root.updateMatrixWorld(true); };
+      const wB = clamp((spd - 0.1) / 0.2, 0, 1) * (1 - back) * (1 - ready) * (wind > 0 || chk > 0 || p.shotFT > 0 || p.scrum || p.battleT > 0 || p.stagT > 0 || cs ? 0 : 1);
+      const lf = wpos(B.LeftFoot), rf = wpos(B.RightFoot), mn = Math.min(lf.y, rf.y), wl = Math.exp((mn - lf.y) / 0.12), wr = Math.exp((mn - rf.y) / 0.12);
+      const c = _hv1.set(0, 0, 0); for (const [b, k] of [[B.Hips, 0.35], [B.Spine2, 0.4], [B.Head, 0.08], [B.LeftLeg, 0.085], [B.RightLeg, 0.085]]) c.addScaledVector(wpos(b), k);
+      const sx = (lf.x * wl + rf.x * wr) / (wl + wr) - c.x, sz = (lf.z * wl + rf.z * wr) / (wl + wr) - c.z, h = Math.max(1.5, c.y - mn);
+      const wantF = clamp(acc / 40, -0.42, 0.24), wantL = Math.tan(clamp(Math.atan((this.turn || 0) * (p.spdN || 0) / 32) * 0.75, -0.62, 0.62));
+      const eF = clamp(wantF + (sx * F.x + sz * F.z) / h, -0.55, 0.55) * wB, eL = clamp(wantL + (sx * Lv.x + sz * Lv.z) / h, -0.5, 0.5) * wB;
+      // průměr přes celý krok (vyhlazení), ať zůstane přirozené přenášení váhy z nohy na nohu
+      this.bF = (this.bF || 0) + (eF - (this.bF || 0)) * K(5); this.bL = (this.bL || 0) + (eL - (this.bL || 0)) * K(5); this.bT = (this.bT || 0) + (wantL * wB - (this.bT || 0)) * K(6);
+      if (Math.abs(this.bF) + Math.abs(this.bL) > 0.005) {
+        rotAxis(B.Hips, Lv, this.bF); rotAxis(B.Hips, F, -this.bL);
+        rotAxis(B.LeftFoot, Lv, -this.bF); rotAxis(B.RightFoot, Lv, -this.bF);   // nůž zůstává naplocho na ledě
+        rotAxis(B.Neck, Lv, -this.bF * 0.6); rotAxis(B.Neck, F, this.bL * 0.6);   // hlava drží pohled dopředu
+        this.root.position.addScaledVector(Lv, -this.bT * h * 0.35);   // při náklonu jsou brusle vně a tělo uvnitř oblouku, střed zůstává nad stínem
+      }
+      ground();
+      // ostrý oblouk: obě brusle na ledě, vnitřní vpředu, vnější vzadu, obě vně těžiště podle náklonu
+      const wP = clamp(Math.abs(this.sTurn || 0) * 1.3 - 0.15, 0, 1) * wB;
+      if (wP > 0.01) {
+        const q = [B.LeftUpLeg, B.LeftLeg, B.LeftFoot, B.RightUpLeg, B.RightLeg, B.RightFoot], q0 = q.map((x) => x.quaternion.clone()), s = Math.sign(this.sTurn), hp = wpos(B.Hips), k = this.fsc;
+        const at = (sd) => new THREE.Vector3(hp.x, 0, hp.z).addScaledVector(Lv, -this.bT * hp.y * 0.6 + sd * 0.62 * k).addScaledVector(F, (0.25 + sd * s * 0.5) * k);
+        this.legs(at(1), at(-1), F.clone().addScaledVector(Lv, 0.2), F.clone().addScaledVector(Lv, -0.2), s * 0.15, s * 0.15, F);
+        q.forEach((x, i) => { _hq3.copy(x.quaternion); x.quaternion.copy(q0[i]).slerp(_hq3, wP); });
+        this.root.updateMatrixWorld(true); ground();
+      }
+    } else this.bF = this.bL = this.bT = 0;
     // Stopy se odvozují od výsledné pózy z videa, ne od odhadované dráhy.
     if (!down) {
       const ah = (this.G.hgeo.skBoot ? 0.485 : 0.42) * this.fsc * this.hScale;

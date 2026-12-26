@@ -73,6 +73,27 @@ try { ({ chromium } = require('playwright')); } catch (e) { console.log('Playwri
     if (sb[0] !== 'game' || sb[1] !== false || sb[2]) throw new Error('nastavení z pauzy se nevrátilo do zápasu: ' + sb);
     await p.evaluate(() => { __app.statView = true; __app.statTeam = 0; }); await p.waitForTimeout(500);
     step('statistiky zápasu se vykreslí', errs.length === 0, errs[0] || '');
+    // rovnováha bruslaře: těžiště nad bruslemi, nůž na ledě (ne v něm), v ostrém oblouku obě brusle na ledě
+    await p.waitForFunction(() => G3.falls && G3.pheads && G3.hgeo.kit_helmet && G3.skcap, null, { timeout: 60000 });
+    const bal = await p.evaluate(() => {
+      const g = __app.game = new Game({ home: 0, away: 7, humans: [], silent: true }), up = g.update.bind(g), A = g.teams[0].skaters[0], W = (q) => q.getWorldPosition(new THREE.Vector3()), res = {};
+      for (let i = 0; i < 900 && g.state !== 'play'; i++) up(1 / 60);
+      g.state = 'play'; g.update = () => {}; g.thinkAll = () => {}; g.checkOffside = g.checkIcing = () => {}; G3.buildModels(g);
+      for (const o of g.all) if (o !== A) { o.x = -85; o.y = 30; }
+      const m = G3.modelFor(A), B = m.b;
+      for (const sc of ['cruise', 'turn']) {
+        Object.assign(g.puck, { owner: null, held: null, x: -70, y: 35, vx: 0, vy: 0 }); Object.assign(A, { x: -60, y: 0, dir: 0, vx: 10, vy: 0, downT: 0 });
+        let fwd = 0, n = 0, lo = 9, hi = 0;
+        for (let i = 0; i < 150; i++) {
+          const a = sc === 'turn' ? i / 60 * 2.2 : 0; A.inX = Math.cos(a); A.inY = Math.sin(a); up(1 / 60); G3.motionTime = g.time; m.pose(A, g.time); if (i < 75) continue;
+          m.root.updateMatrixWorld(true); const L = W(B.LeftFoot), R = W(B.RightFoot), mn = Math.min(L.y, R.y), wl = Math.exp((mn - L.y) / 0.12), wr = Math.exp((mn - R.y) / 0.12), H = W(B.Hips), S = W(B.Spine2);
+          fwd += ((H.x + S.x) / 2 - (L.x * wl + R.x * wr) / (wl + wr)) * Math.cos(A.dir) - ((H.z + S.z) / 2 - (L.z * wl + R.z * wr) / (wl + wr)) * Math.sin(A.dir); n++; lo = Math.min(lo, mn); hi = Math.max(hi, Math.abs(L.y - R.y));
+        }
+        res[sc] = [fwd / n, lo, hi];
+      }
+      return res;
+    });
+    step('bruslař jede v rovnováze a s bruslemi na ledě', Math.abs(bal.cruise[0]) < 0.3 && Math.abs(bal.turn[0]) < 0.4 && Math.min(bal.cruise[1], bal.turn[1]) > 0.4 && bal.turn[2] < 0.25, JSON.stringify(bal));
   } catch (e) { step('test v prohlížeči', false, e.message.split('\n')[0]); }
   await b.close(); srv.kill();
   console.log(fail ? fail + ' kroků selhalo' : 'Test v prohlížeči prošel');
