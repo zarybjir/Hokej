@@ -1,11 +1,10 @@
 {
-  "build": 141,
-  "version": "2.41",
+  "build": 142,
+  "version": "2.42",
   "date": "2026-12-26",
   "notes": [
-    "Hráči při bruslení drží rovnováhu nad bruslemi, v ostrém oblouku jedou po obou nožích a nože se neboří do ledu",
-    "Záběry na stadion v úvodu a o přestávkách (A přeskočí) a komentář podle dění v kariéře",
-    "Střely míří většinou po ledě nebo nízko, puk letí plochou dráhou",
-    "Bodyček už hru na okamžik nezastavuje"
+    "Hráči řízení počítačem už sebou necukají: na místo dojíždějí plynule a zbytečně se neotáčejí",
+    "Při vlastní přihrávce tým zůstává v útoku a obránci během soupeřovy přihrávky nepouštějí hlídaného hráče",
+    "Před modrou čarou útočníci plynule přibrzdí"
   ]
 }

@@ -51,6 +51,22 @@ test('počítač: při úniku nebo přečíslení unavený útok nestřídá a p
   g.dump = d; ok(dumps === 0, 'při úniku puk nahodil ' + dumps + '×');
   setup(true); ok(!g.rushOn(p), 'obránci před hráčem, a přesto „únik“'); g.teamThink(t); ok(t.change, 'bez úniku se unavená formace střídá');
 });
+test('počítač: hráči necukají (směr se nepřeklápí mezi snímky) a při vlastní přihrávce tým nepřepíná na obranu', (G) => {
+  let flips = 0, wob = 0, T = 0; const last = new Map();
+  playGame(G, { home: 2, away: 11, periodLen: 120 }, (g) => {
+    if (g.state !== 'play') return; T += 1 / 60;
+    for (const p of g.all) {
+      if (p.isGoalie) continue; const l = last.get(p), m = Math.hypot(p.inX, p.inY), dd = l ? Math.atan2(Math.sin(p.dir - l.dir), Math.cos(p.dir - l.dir)) : 0, sg = Math.abs(dd) > 0.04 ? Math.sign(dd) : 0;
+      if (l && m > 0.2 && l.m > 0.2 && p.inX * l.x + p.inY * l.y < 0) flips++;
+      if (sg && l.sg && sg !== l.sg && g.time - l.st < 0.35) wob++;
+      last.set(p, { x: p.inX, y: p.inY, m, dir: p.dir, sg: sg || (l ? l.sg : 0), st: sg ? g.time : l ? l.st : 0 });
+    }
+  });
+  ok(flips / T < 0.6, 'směr vstupu se překlopil ' + (flips / T).toFixed(2) + '× za sekundu');   // dřív asi 5,6
+  ok(wob / T < 6, 'tělo se viklá ' + (wob / T).toFixed(2) + '× za sekundu');   // dřív asi 11
+  const g = new G.Game({ home: 0, away: 1, humans: [], silent: true }), t = g.teams[0], pk = g.puck;
+  pk.owner = pk.held = null; pk.x = -t.dir * 40; pk.passTarget = t.skaters[1]; ok(g.attacking(t) && !g.attacking(g.teams[1]), 'přihrávka ve vlastním pásmu se nebere jako útok');
+});
 test('bodyčeky: k zemi pošle jen tvrdý náraz, ostatní hráč ustojí nebo ho jen odstrčí', (G) => {
   let n = 0, down = 0, lie = 0; const h = G.Game.prototype.hit;
   G.Game.prototype.hit = function (a, b, ...r) { n++; const d0 = b.downT; h.call(this, a, b, ...r); if (b.downT > d0 + 0.3) { down++; lie += b.downT; } };
@@ -343,7 +359,7 @@ test('útok: počítač nenahazuje bez důvodu, spoluhráči člověka najížd�
   const A = g.teams[0], s = A.dir, me = g.humans[0].player, lw = A.skaters.find((p) => p.role === 'LW' && p !== me) || A.skaters.find((p) => p.role === 'RW');
   for (const q of g.teams[1].skaters) { q.x = -s * 60; q.y = 0; } me.x = 0; me.y = 0; g.puck.owner = me; g.puck.x = 0; g.puck.y = 0; lw.x = -s * 10; lw.y = 15; lw.stamina = 1; lw.ai.spotT = 0;
   const sp = g.spotFor(lw); ok(s * sp[0] > 28, 'křídlo nenajíždí před hráče s pukem: ' + (s * sp[0]).toFixed(0));
-  g.aiSkater(lw, 1 / 60); ok(lw.turbo && Math.hypot(lw.inX, lw.inY) > 0.9, 'křídlo se do útoku neloudá: turbo ' + lw.turbo);
+  for (let i = 0; i < 12; i++) g.aiSkater(lw, 1 / 60); ok(lw.turbo && Math.hypot(lw.inX, lw.inY) > 0.9, 'křídlo se do útoku neloudá: turbo ' + lw.turbo);
 });
 
 test('vyloučený hráč nezmizí: z místa faulu odjede na trestnou lavici', (G) => {
@@ -394,7 +410,7 @@ test('ofsajd a tělo: spoluhráč před modrou brzdí a z pásma se vrací, nosi
   for (const q of g.teams[1].skaters) { q.x = -s * 70; q.y = 0; } me.x = 0; me.y = 0; g.puck.owner = me; g.puck.x = 0; g.puck.y = 0;
   w.x = s * (G.RINK.BLUE_X - 3); w.y = 15; w.vx = s * 22; w.vy = 0; g.aiSkater(w, 1 / 60);
   ok(s * w.inX < 0, 'křídlo před modrou nebrzdí, i když puk je ještě ve středním pásmu');
-  w.x = s * (G.RINK.BLUE_X + 4); w.vx = 0; g.aiSkater(w, 1 / 60); ok(s * w.inX < -0.5, 'hráč v ofsajdu se nevrací');
+  w.x = s * (G.RINK.BLUE_X + 4); w.vx = 0; for (let i = 0; i < 12; i++) g.aiSkater(w, 1 / 60); ok(s * w.inX < -0.5, 'hráč v ofsajdu se nevrací');
   // krytí puku: soupeř zleva → puk na pravou stranu
   const c = g.teams[1].skaters[0], o = A.skaters.find((p) => p !== me); c.x = 0; c.y = 20; c.dir = 0; c.vx = c.vy = 0; g.puck.owner = c; o.x = 0; o.y = 24; o.downT = 0;
   for (let i = 0; i < 30; i++) g.aiCarrier(c, 1 / 60); ok(c.stk && c.stk[0] < -0.5, 'nosič nekryje puk tělem: ' + JSON.stringify(c.stk));

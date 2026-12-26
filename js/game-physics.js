@@ -86,10 +86,11 @@ gameMixin(class {
       let fd = null;
       if (p.winding || p.swingT > 0) fd = Math.atan2(-p.y, p.team.dir * RINK.GOAL_X - p.x);
       else if (p.stance != null && !p.carry) fd = p.stance;
+      else if (p.ctrl < 0 && m < 0.9 && sp > 4 && (m <= 0.2 || p.vx * ix + p.vy * iy < 0)) fd = Math.atan2(p.vy, p.vx);   // počítač dojíždí na místo: přibrzdí čelem ve směru jízdy, neotáčí se kvůli tomu zády
       else if (m > 0.2) fd = Math.atan2(iy, ix);
       else if (p.faceDir != null) fd = p.faceDir;
       else if (sp > 3) fd = Math.atan2(p.vy, p.vx);
-      if (fd != null) { const r = (p.carry ? 7 : 9) * h; p.dir += clamp(angDiff(p.dir, fd), -r, r); }
+      if (fd != null) { const r = (p.carry ? 7 : 9) * h, a = angDiff(p.dir, fd); p.dir += clamp(p.ctrl < 0 ? a * Math.min(1, 9 * h) : a, -r, r); }   // počítač se natáčí plynule (drobné změny cíle neškubou tělem)
       p.stride += h * (sp * 0.3 + (m > 0.5 ? 1.5 : 0));
       // brusle rozrývají led: víc při rychlé jízdě a prudkém brzdění
       if (this.state === 'play') { const dec = Math.max(0, (p.spdN || 0) - sp) / h; this.scuff(p.x, p.y, h * this.iceWear * (0.06 + sp * 0.036 + (dec > 45 ? 1.8 : 0))); }

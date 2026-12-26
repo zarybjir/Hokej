@@ -121,12 +121,15 @@ gameMixin(class {
         t.skaters.splice(t.skaters.indexOf(p), 1); p.onIce = false; p.goBench = false; p.extraOut = false; p.ctrl = -1; this.setPlayers(t); this.rebuildAll();
       }
     }
+    const was = t.chaser || t.presser, oldM = t.marks || new Map();   // kdo roli měl, má přednost 3 stopy (role mezi dvěma stejně blízkými hráči neskáče)
     t.chaser = null; t.presser = null; t.marks = new Map(); t.support = null;
-    const near = (list, x, y) => { let b = null, bd = 1e9; for (const p of list) { const d = Math.hypot(p.x - x, p.y - y); if (d < bd) { bd = d; b = p; } } return [b, bd]; };
+    const near = (list, x, y) => { let b = null, bd = 1e9; for (const p of list) { const d = Math.hypot(p.x - x, p.y - y) - (p === was ? 3 : 0); if (d < bd) { bd = d; b = p; } } return [b, bd]; };
     if (!owner) {
       const px = pk.x + pk.vx * 0.35, py = pk.y + pk.vy * 0.35;
       const [a, ad] = near(ais, px, py), [, hd] = near(hum, px, py);
       if (a && !(hd < ad - 8)) t.chaser = a;
+      // soupeř si přihrává: hlídání trvá dál, nikdo svého hráče na chvíli nepouští
+      if (!this.attacking(t)) for (const [p, o] of oldM) if (p !== t.chaser && ais.includes(p) && opp.skaters.includes(o)) t.marks.set(p, o);
       // puk objíždí mantinel za naší brankou: druhý hráč mu jede naproti
       const pp = this.predictPuck(1.1);
       if (t.dir * pp[0] < -62 && Math.hypot(pk.vx, pk.vy) > 12) { const [b2] = near(ais.filter((q) => q !== t.chaser), pp[0], pp[1]); t.support = b2 || null; }
@@ -138,12 +141,13 @@ gameMixin(class {
       t.presser2 = null;
       if (this.tacOf(t) === 2 && deep > 18) { const rest = ais.filter((q) => q !== t.presser && q.role[1] !== 'D'); const [b2] = near(rest, owner.x, owner.y); t.presser2 = b2 || null; }
       const gx = -t.dir * RINK.GOAL_X;
-      const attackers = opp.skaters.filter((o) => o !== owner).sort((a, b) => Math.hypot(a.x - gx, a.y) - Math.hypot(b.x - gx, b.y));
+      const held = new Set(oldM.values()), gd = (o) => Math.hypot(o.x - gx, o.y) - (held.has(o) ? 6 : 0);
+      const attackers = opp.skaters.filter((o) => o !== owner).sort((a, b) => gd(a) - gd(b));
       const free = ais.filter((p) => p !== t.presser && p !== t.presser2);
       for (const o of attackers.slice(0, 3)) {
         if (!free.length) break;
         let bi = 0, bd = 1e9;
-        free.forEach((p, i) => { const d = Math.hypot(p.x - o.x, p.y - o.y); if (d < bd) { bd = d; bi = i; } });
+        free.forEach((p, i) => { const d = Math.hypot(p.x - o.x, p.y - o.y) - (oldM.get(p) === o ? 5 : 0); if (d < bd) { bd = d; bi = i; } });
         t.marks.set(free[bi], o); free.splice(bi, 1);
       }
       // když se útočník s pukem blíží k brance, nejbližší krycí hráč mu pomůže zastoupit cestu
@@ -163,7 +167,7 @@ gameMixin(class {
       return;
     }
     if (pk.owner === p) return this.aiCarrier(p, h);
-    let tx, ty, urg = false, turbo = false;
+    let tx, ty, urg = false, turbo = false, brake = false;
     p.faceDir = null;
     if (t.chaser === p) {
       const d = Math.hypot(pk.x - p.x, pk.y - p.y);
@@ -232,14 +236,24 @@ gameMixin(class {
       const s2 = t.dir, pu2 = s2 * pk.x, up = s2 * p.x, vf = s2 * p.vx, mine = pk.owner ? pk.owner.team === t : pu2 > 0;
       if (mine && pu2 < RINK.BLUE_X) {
         if (up > RINK.BLUE_X - 0.8) { tx = s2 * (RINK.BLUE_X - 5); ty = p.y; urg = true; turbo = p.stamina > 0.2; }
-        else if (up + Math.max(0, vf) * 0.55 > RINK.BLUE_X - 1.5) { tx = s2 * (RINK.BLUE_X - 7); ty = p.y + clamp(ty - p.y, -6, 6); urg = true; turbo = false; }
+        else if (up + Math.max(0, vf) * 0.55 > RINK.BLUE_X - 1.5) { tx = s2 * (RINK.BLUE_X - 4); ty = p.y + clamp(ty - p.y, -6, 6); turbo = false; brake = true; }
       }
     }
-    const dx = tx - p.x, dy = ty - p.y, d = Math.hypot(dx, dy);
-    if (d < 1.2) { p.inX = 0; p.inY = 0; }
-    else { const m = urg ? 1 : p.ai.offer > this.time ? clamp(d / 6, 0.45, 1) : clamp(d / 10, 0.25, 1); p.inX = (dx / d) * m; p.inY = (dy / d) * m; }   // při nabízení se hýbe svižněji
+    const dx0 = tx - p.x, dy0 = ty - p.y, d = Math.hypot(dx0, dy0);
+    // dojezd: bez spěchu počítá se setrvačností (nepřejede místo a nevrací se), na místě zůstane, dokud se cíl znatelně neposune
+    const kb = brake ? 0.5 : urg ? 0 : 0.35, dx = dx0 - p.vx * kb, dy = dy0 - p.vy * kb, dn = Math.hypot(dx, dy);
+    if (urg || brake) p.ai.rest = false; else if (d < 2) p.ai.rest = true; else if (d > 5) p.ai.rest = false;
+    if (d < 1.2 || p.ai.rest || (kb && dn < 2)) { p.inX = 0; p.inY = 0; }
+    else { const m = brake ? clamp(dn / 6, 0, 1) : urg ? 1 : p.ai.offer > this.time ? clamp(dn / 6, 0, 1) : clamp(dn / 10, 0, 1); p.inX = (dx / dn) * m; p.inY = (dy / dn) * m; }   // při nabízení se hýbe svižněji
+    // ruka na páčce: směr se mění plynule (asi 0,1 s), ne skokem mezi snímky
+    const ka = Math.min(1, h * 14), ai = p.ai; p.inX = ai.ix = (ai.ix || 0) + (p.inX - (ai.ix || 0)) * ka; p.inY = ai.iy = (ai.iy || 0) + (p.inY - (ai.iy || 0)) * ka;
     if (d < 4 && !urg) p.faceDir = Math.atan2(pk.y - p.y, pk.x - p.x);
     p.turbo = turbo;
+  }
+  // útočí tým? Puk na cestě k vlastnímu spoluhráči je pořád náš útok; u volného puku tým zůstává v tom, co dělal, dokud puk nepřejede znatelně jinam
+  attacking(t) {
+    const pk = this.puck, o = pk.owner || pk.held || pk.passTarget, pu = t.dir * pk.x;
+    return (t.offOn = o ? o.team === t : pu > (t.offOn ? -12 : 14));
   }
   // ze které strany lidský tým nejčastěji střílí (průměr posledních střel, kladné = vyšší y)
   shotSide(T) {
@@ -251,7 +265,7 @@ gameMixin(class {
     const t = p.team, s = t.dir, pk = this.puck, owner = pk.owner || pk.held;
     const pu = s * pk.x, pv = s * pk.y, ph = p.ai.ph, tm = this.time, D = p.role[1] === 'D';
     let u, v;
-    const off = owner ? owner.team === t : pu > 5;
+    const off = this.attacking(t);
     if (off) {
       if (pu > 18) {
         const tac = this.tacOf(t), dU = [27, 33, 42][tac];   // obránci: obranná taktika vzadu, útočná až k modré
@@ -296,7 +310,7 @@ gameMixin(class {
             let open = 30; for (const o of opp) open = Math.min(open, Math.hypot(o.x - wx, o.y - wy));
             let sc = Math.min(open, 18) - Math.hypot(du, dv) * 0.2;
             sc += opp.some((o) => segDist(o.x, o.y, owner.x, owner.y, wx, wy) < 3.5) ? -12 : 6;   // průchozí přihrávka je nejdůležitější
-            if (du === (ai.sdu || 0) && dv === (ai.sdv || 0)) sc += 3;   // nepřebíhat zbytečně mezi dvěma podobnými místy
+            if (du === (ai.sdu || 0) && dv === (ai.sdv || 0)) sc += 6;   // nepřebíhat zbytečně mezi dvěma podobnými místy
             if (!D && pu > RINK.BLUE_X) sc += clamp((cu - 55) * 0.15, 0, 4) - Math.abs(cv) * 0.08;
             if (sc > bs) { bs = sc; bd = [du, dv]; }
           }
@@ -339,14 +353,14 @@ gameMixin(class {
     for (const o of opp.skaters) {
       if (o.downT > 0) continue;
       const du = s * o.x - u, dv = s * o.y - v, d = Math.hypot(du, dv);
-      if (d < 16 && du > -4) { const w = (16 - d) / 16; tv += (dv >= 0 ? -1 : 1) * w * 16; tu -= w * 4; }
+      if (d < 16 && du > -4) { const w = (16 - d) / 16; if (o === thr && Math.abs(dv) > 2.5 || !p.ai.dg) p.ai.dg = dv >= 0 ? -1 : 1; tv += (o === thr ? p.ai.dg : dv >= 0 ? -1 : 1) * w * 16; tu -= w * 4; }
     }
     // ofsajd: když je spoluhráč ještě v útočném pásmu, počkej před modrou (ať se vrátí)
     if (this.cfg.offside !== false && u < RINK.BLUE_X && t.skaters.some((q) => q !== p && s * q.x > RINK.BLUE_X + 0.5)) tu = Math.min(tu, RINK.BLUE_X - 4);
     tu = clamp(tu, -85, 85);
     const hw = rinkHalfWidthAt(s * tu) - 5; tv = clamp(tv, -hw, hw);
     const dx = s * tu - p.x, dy = s * tv - p.y, d = Math.hypot(dx, dy) || 1;
-    p.inX = dx / d; p.inY = dy / d; p.faceDir = null;
+    { const ka = Math.min(1, h * 16), ai = p.ai; p.inX = ai.ix = (ai.ix || 0) + (dx / d - (ai.ix || 0)) * ka; p.inY = ai.iy = (ai.iy || 0) + (dy / d - (ai.iy || 0)) * ka; } p.faceDir = null;
     p.turbo = td > (p.trait === 'R' ? 7 : 13) && p.stamina > 0.4 && u < (p.trait === 'R' ? 80 : 65);   // rychlík jede do brejku
     if (p.winding) { p.ai.wind -= h; if (p.ai.wind <= 0 || td < 3.5) this.releaseShot(p); return; }
     if (p.swingT > 0) return;
