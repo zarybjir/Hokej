@@ -322,7 +322,7 @@ class Game {
       if (!p.isGoalie) { const s = p.team.dir; p.dir = s > 0 ? 0 : Math.PI; }
     }
   }
-  glide() { for (const p of this.all) { if (p.ctrl < 0 || this.state !== 'play') { p.inX = 0; p.inY = 0; p.turbo = false; p.winding = false; p.windT = 0; } } }
+  glide() { for (const p of this.all) { if (p.ctrl < 0) p.stance = null; if (p.ctrl < 0 || this.state !== 'play') { p.inX = 0; p.inY = 0; p.turbo = false; p.winding = false; p.windT = 0; } } }
 
   // ---------- lidští hráči ----------
   handleHumans(dt = 1 / 60) {

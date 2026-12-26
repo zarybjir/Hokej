@@ -162,13 +162,14 @@ gameMixin(class {
   aiSkater(p, h) {
     const t = p.team, s = t.dir, pk = this.puck;
     if (p.goBench && pk.owner !== p) {
+      p.stance = null;
       const dr = this.benchDoor(t), dx = dr.x - p.x, dy = dr.y - p.y, d = Math.hypot(dx, dy) || 1;
       p.inX = dx / d; p.inY = dy / d; p.turbo = d > 30 && p.stamina > 0.25; p.faceDir = null;
       return;
     }
     if (pk.owner === p) return this.aiCarrier(p, h);
     let tx, ty, urg = false, turbo = false, brake = false;
-    p.faceDir = null;
+    p.faceDir = null; p.stance = null;
     if (!pk.owner && !pk.held && pk.passTarget === p) {
       // příjemce přihrávky jede puku naproti: na první místo jeho dráhy, kam stihne dojet
       let k = 0.05; while (k < 1.5 && Math.hypot(pk.x + pk.vx * k - p.x - p.vx * k * 0.5, pk.y + pk.vy * k - p.y - p.vy * k * 0.5) > 2 + 14 * k) k += 0.05;
@@ -251,6 +252,7 @@ gameMixin(class {
     else { const m = brake ? clamp(dn / 6, 0, 1) : urg ? 1 : p.ai.offer > this.time ? clamp(dn / 6, 0, 1) : clamp(dn / 10, 0, 1); p.inX = (dx / dn) * m; p.inY = (dy / dn) * m; }   // při nabízení se hýbe svižněji
     // ruka na páčce: směr se mění plynule (asi 0,1 s), ne skokem mezi snímky
     const ka = Math.min(1, h * 14), ai = p.ai; p.inX = ai.ix = (ai.ix || 0) + (p.inX - (ai.ix || 0)) * ka; p.inY = ai.iy = (ai.iy || 0) + (p.inY - (ai.iy || 0)) * ka;
+    if (this.backpedal(p, d)) { const o = pk.owner || pk; p.stance = Math.atan2(o.y - p.y, o.x - p.x); p.turbo = false; return; }
     if (d < 4 && !urg) p.faceDir = Math.atan2(pk.y - p.y, pk.x - p.x);
     p.turbo = turbo;
   }
@@ -268,6 +270,15 @@ gameMixin(class {
   attacking(t) {
     const pk = this.puck, o = pk.owner || pk.held || pk.passTarget, pu = t.dir * pk.x;
     return (t.offOn = o ? o.team === t : pu > (t.offOn ? -12 : 14));
+  }
+  // ústup čelem ke hře: obránce couvá a dívá se na puk, dokud má od útočníka odstup; když ho útočník předjíždí nebo je na své místo daleko, otočí se a jede naplno
+  backpedal(p, d) {
+    const t = p.team, s = t.dir, o = this.puck.owner, ai = p.ai;
+    if (this.fb || !o || o.isGoalie || o.team === t) return ai.bk = false;
+    const gap = s * (o.x - p.x), close = -s * (o.vx - p.vx), w = ai.bk ? 1 : 0;   // odstup a rychlost, jakou se zmenšuje; w = už couvá (drží se toho déle, ať se nepřetáčí)
+    const want = gap > 5 - w * 2 && gap < 50 && s * p.inX < (w ? 0.35 : -0.15) && d < 20 + w * 6 && gap - close * (0.7 - w * 0.2) > 3 && Math.abs(o.y - p.y) < gap * 1.6 + 6;
+    if (want !== !!ai.bk && this.time > (ai.bkT || 0)) { ai.bk = want; ai.bkT = this.time + 0.45; }
+    return ai.bk;
   }
   // ze které strany lidský tým nejčastěji střílí (průměr posledních střel, kladné = vyšší y)
   shotSide(T) {
@@ -351,6 +362,7 @@ gameMixin(class {
     return [s * u, s * v];
   }
   aiCarrier(p, h) {
+    p.stance = null;
     const t = p.team, s = t.dir, opp = this.other(t), u = s * p.x, v = s * p.y;
     let td = 1e9, thr = null;
     for (const o of opp.skaters) { if (o.downT > 0) continue; const d = Math.hypot(o.x - p.x, o.y - p.y); if (d < td) { td = d; thr = o; } }

@@ -1,9 +1,9 @@
 {
-  "build": 146,
-  "version": "2.46",
+  "build": 147,
+  "version": "2.47",
   "date": "2026-12-26",
   "notes": [
-    "Počítač lépe kombinuje: příjemce jede přihrávce naproti a nahrávač počítá s tím, kam obránce dojede",
-    "Bodyček po nárazu dojede až do konce"
+    "Obránci řízení počítačem ustupují pozpátku a sledují puk, otočí se, až když je útočník předjíždí",
+    "Počítač lépe kombinuje, příjemce jede přihrávce naproti"
   ]
 }

@@ -648,7 +648,7 @@ class HModel {
     this.bh = p.hand;
     const B = this.b, spd = Math.min(1, (p.spdN || 0) / 26), wind = p.windT || 0, poke = p.pokeA || 0;
     // takt kroků podle skutečné rychlosti (podle videí: 25 km/h ≈ 0,8 s na levý + pravý odraz, pomalá jízda ≈ 1,4 s a víc)
-    this.skPh = (this.skPh || 0) + (this.dtp || 0) * (1.0 + 0.2 * (p.spdN || 0)) * (0.55 + 0.7 * clamp(this.sPush == null ? 0.5 : this.sPush, 0.3, 1.1));   // při rozjezdu výrazně rychlejší
+    this.skPh = (this.skPh || 0) + (this.dtp || 0) * (1.0 + 0.2 * (p.spdN || 0)) * (0.55 + 0.7 * clamp(this.sPush == null ? 0.5 : this.sPush, 0.3, 1.1)) * (1 + 0.7 * (this.sBack || 0));   // vzad kratší a rychlejší obloučky; při rozjezdu výrazně rychlejší
     // každý půlkrok: rychlé zaříznutí a odraz, pak pomalé klouzání a návrat nohy (plynulé zrychlení a zpomalení fáze)
     const hp = Math.floor(this.skPh / Math.PI), u0 = this.skPh - hp * Math.PI, ph = hp * Math.PI + u0 + 0.3 * (1 - Math.cos(2 * u0)) / 2;
     const cT0 = p.hip ? 0.35 : 0.4, cT = down ? 0 : p.checkT > 0 ? p.checkT : p.hitFT > 0 ? p.hitFT / 0.34 * cT0 * 0.55 : 0;   // po nárazu animace pokračuje výbuchem z nohou a dojetím
@@ -749,8 +749,9 @@ class HModel {
     }
     // jízda vzad: brusle kreslí střídavé obloučky do stran bez zvedání; brzdění: obě brusle napříč před tělem
     const fw = 1 - 0.85 * back, lift = 0.3 * amp * (1 - back) * (1 - br);   // vracející se noha jde asi 9 cm nad ledem
-    if (back > 0) { latL += 0.9 * back * eL * spd; latR -= 0.9 * back * eR * spd; }   // vzad: široké obloučky do stran, obě brusle na ledě
-    const fL = J(0.45 + 0.35 * amp - 3.1 * amp * eL * eL * fw, latL, recL ? 4 * eL * (1 - eL) * lift : 0), fR = J(0.45 + 0.35 * amp - 3.1 * amp * eR * eR * fw, latR, recR ? 4 * eR * (1 - eR) * lift : 0);
+    if (back > 0) { latL += 1.3 * back * eL * spd; latR -= 1.3 * back * eR * spd; }   // vzad: široké obloučky do stran, obě brusle na ledě
+    const f0 = (0.45 + 0.35 * amp) * (1 - 0.8 * back), bk2 = 0.55 * back * spd;   // vzad jsou brusle pod tělem a střídavě vyjíždějí dopředu
+    const fL = J(f0 + bk2 * eL - 3.1 * amp * eL * eL * fw, latL, recL ? 4 * eL * (1 - eL) * lift : 0), fR = J(f0 + bk2 * eR - 3.1 * amp * eR * eR * fw, latR, recR ? 4 * eR * (1 - eR) * lift : 0);
     if (br > 0) { fL.lerp(J(0.75 + 0.25 * bs, 0.5 + 0.1 * bs, 0), br); fR.lerp(J(0.75 - 0.25 * bs, -0.5 + 0.1 * bs, 0), br); }
     if (weave) { fL.addScaledVector(Lv, weave * this.fsc); fR.addScaledVector(Lv, weave * this.fsc); }
     const Fw = wYaw ? F.clone().applyAxisAngle(UPV, wYaw) : F, poleL = Fw.clone().addScaledVector(Lv, 0.25), poleR = Fw.clone().addScaledVector(Lv, -0.25);

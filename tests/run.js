@@ -74,6 +74,16 @@ test('přihrávky počítače: příjemce jede puku naproti a riziko počítá s
   ok(g.laneRisk(p, q) < 0.1, 'volná dráha má riziko'); os[0].x = 0; os[0].y = 14; const r0 = g.laneRisk(p, q); os[0].vy = -28; ok(g.laneRisk(p, q) > r0 + 0.3, 'obránce, který do dráhy najíždí, se nepočítá');
   Object.assign(pk, { owner: null, held: null, x: -15, y: 6, vx: 50, vy: 0, passTarget: q }); for (let i = 0; i < 10; i++) g.aiSkater(q, 1 / 60); ok(q.inY > 0.5, 'příjemce nejede k dráze puku: ' + q.inY.toFixed(2));
 });
+test('obránci počítače ustupují čelem ke hře (couvají) a předjížděni se otočí', (G) => {
+  let T = 0, face = 0; playGame(G, { home: 1, away: 12, periodLen: 120 }, (g) => {
+    const o = g.puck.owner; if (g.state !== 'play' || !o || o.isGoalie) return; const t = g.other(o.team), s = t.dir;
+    for (const p of t.skaters) { const d = Math.hypot(o.x - p.x, o.y - p.y); if (p.downT > 0 || p.goBench || d > 35 || d < 4 || s * (o.x - p.x) < 2 || s * p.vx > -6) continue; T++; if (Math.cos(Math.atan2(o.y - p.y, o.x - p.x) - p.dir) > 0.5) face++; }
+  });
+  ok(face / T > 0.3, 'ústup čelem k puku jen ' + (100 * face / T).toFixed(0) + ' %');   // dřív 3 %
+  const g = new G.Game({ home: 0, away: 1, humans: [], silent: true }), t = g.teams[0], s = t.dir, p = t.skaters[0], o = g.teams[1].skaters[0]; g.puck.owner = o; g.time = 50;
+  Object.assign(p, { x: 0, y: 0, vx: -s * 15, vy: 0, inX: -s, inY: 0 }); Object.assign(o, { x: s * 18, y: 0, vx: -s * 16, vy: 0 }); ok(g.backpedal(p, 8), 'obránce s odstupem necouvá');
+  g.time += 1; Object.assign(o, { x: s * 5, vx: -s * 30 }); ok(!g.backpedal(p, 8), 'předjížděný obránce se neotočil');
+});
 test('bodyčeky: k zemi pošle jen tvrdý náraz, ostatní hráč ustojí nebo ho jen odstrčí', (G) => {
   let n = 0, down = 0, lie = 0; const h = G.Game.prototype.hit;
   G.Game.prototype.hit = function (a, b, ...r) { n++; const d0 = b.downT; h.call(this, a, b, ...r); if (b.downT > d0 + 0.3) { down++; lie += b.downT; } };

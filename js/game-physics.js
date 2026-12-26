@@ -42,7 +42,7 @@ gameMixin(class {
       let maxV = PH.MAXV * (1 + 0.02 * p.team.mom) * p.spd * p.team.spdMod * ft * Math.pow(1 / p.mass, 0.04) * (1 - 0.04 * snow),
         acc = PH.ACC * (0.8 + 0.2 * p.spd) * (0.8 + 0.2 * ft) * mf * (1 - 0.06 * snow);
       if (p.carry) maxV *= 0.94;
-      if (p.stance != null) maxV *= 0.8;   // v obranném postoji (couvání) pomaleji
+      if (p.stance != null) maxV *= p.ctrl < 0 ? 0.88 : 0.8;   // v obranném postoji (couvání) pomaleji
       // sprint je zásoba: vydrží asi 2,5 s, dobíjí se 5 s; po vyčerpání se musí dobít na třetinu
       if (p.turbo && m > 0.3 && p.boost > 0 && !p.boostLock && p.stamina > 0.08 && !p.winding) {
         // sprint se rozjíždí: plná rychlost až po několika odrazech (asi 1,3 s), ne skokem
