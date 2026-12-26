@@ -791,10 +791,16 @@ class HModel {
       const lf = wpos(B.LeftFoot), rf = wpos(B.RightFoot), mn = Math.min(lf.y, rf.y), wl = Math.exp((mn - lf.y) / 0.12), wr = Math.exp((mn - rf.y) / 0.12);
       const c = _hv1.set(0, 0, 0); for (const [b, k] of [[B.Hips, 0.35], [B.Spine2, 0.4], [B.Head, 0.08], [B.LeftLeg, 0.085], [B.RightLeg, 0.085]]) c.addScaledVector(wpos(b), k);
       const sx = (lf.x * wl + rf.x * wr) / (wl + wr) - c.x, sz = (lf.z * wl + rf.z * wr) / (wl + wr) - c.z, h = Math.max(1.5, c.y - mn);
-      const wantF = clamp(acc / 40, -0.42, 0.24), wantL = Math.tan(clamp(Math.atan((this.turn || 0) * (p.spdN || 0) / 32) * 0.75, -0.62, 0.62));
-      const eF = clamp(wantF + (sx * F.x + sz * F.z) / h, -0.55, 0.55) * wB, eL = clamp(wantL + (sx * Lv.x + sz * Lv.z) / h, -0.5, 0.5) * wB;
+      let wantF = clamp(acc / 40, -0.42, 0.24), wantL = Math.tan(clamp(Math.atan((this.turn || 0) * (p.spdN || 0) / 32) * 0.75, -0.62, 0.62));
+      // hokejové zastavení (stav „brzdí“ ze hry, ne odhad ze zrychlení): tělo zakloněné proti směru jízdy
+      const v2 = Math.hypot(p.vx || 0, p.vy || 0), stop = p.braking && v2 > 5 && wB > 0;
+      if (stop) { this.sVx = p.vx / v2; this.sVz = -p.vy / v2; if ((this.sStop || 0) < 0.1) this.sSd = Math.sign(this.sVx * F.z - this.sVz * F.x) || bs; }   // na kterou stranu se vytáčí
+      this.sStop = clamp((this.sStop || 0) + (stop ? dts * 14 : -dts * 5), 0, 1);
+      const sS = this.sStop, st = sS * sS * (3 - 2 * sS) * wB, Vx = this.sVx || 0, Vz = this.sVz || 0;
+      if (st > 0) { wantF = lerp(wantF, -0.5 * (Vx * F.x + Vz * F.z), st); wantL = lerp(wantL, -0.5 * (Vx * Lv.x + Vz * Lv.z), st); }
+      const Kb = (r) => K(r + 12 * st), eF = clamp(wantF + (sx * F.x + sz * F.z) / h, -0.55, 0.55) * wB, eL = clamp(wantL + (sx * Lv.x + sz * Lv.z) / h, -0.5, 0.5) * wB;
       // průměr přes celý krok (vyhlazení), ať zůstane přirozené přenášení váhy z nohy na nohu
-      this.bF = (this.bF || 0) + (eF - (this.bF || 0)) * K(5); this.bL = (this.bL || 0) + (eL - (this.bL || 0)) * K(5); this.bT = (this.bT || 0) + (wantL * wB - (this.bT || 0)) * K(6);
+      this.bF = (this.bF || 0) + (eF - (this.bF || 0)) * Kb(5); this.bL = (this.bL || 0) + (eL - (this.bL || 0)) * Kb(5); this.bT = (this.bT || 0) + (wantL * wB * (1 - st) - (this.bT || 0)) * K(6);
       if (Math.abs(this.bF) + Math.abs(this.bL) > 0.005) {
         rotAxis(B.Hips, Lv, this.bF); rotAxis(B.Hips, F, -this.bL);
         rotAxis(B.LeftFoot, Lv, -this.bF); rotAxis(B.RightFoot, Lv, -this.bF);   // nůž zůstává naplocho na ledě
@@ -803,15 +809,19 @@ class HModel {
       }
       ground();
       // ostrý oblouk: obě brusle na ledě, vnitřní vpředu, vnější vzadu, obě vně těžiště podle náklonu
-      const wP = clamp(Math.abs(this.sTurn || 0) * 1.3 - 0.15, 0, 1) * wB;
+      // zastavení: obě brusle rovnoběžně napříč směru jízdy, kus před tělem
+      const wP = Math.max(st, clamp(Math.abs(this.sTurn || 0) * 1.3 - 0.15, 0, 1) * wB);
       if (wP > 0.01) {
         const q = [B.LeftUpLeg, B.LeftLeg, B.LeftFoot, B.RightUpLeg, B.RightLeg, B.RightFoot], q0 = q.map((x) => x.quaternion.clone()), s = Math.sign(this.sTurn), hp = wpos(B.Hips), k = this.fsc;
         const at = (sd) => new THREE.Vector3(hp.x, 0, hp.z).addScaledVector(Lv, -this.bT * hp.y * 0.6 + sd * 0.62 * k).addScaledVector(F, (0.25 + sd * s * 0.5) * k);
-        this.legs(at(1), at(-1), F.clone().addScaledVector(Lv, 0.2), F.clone().addScaledVector(Lv, -0.2), s * 0.15, s * 0.15, F);
+        if (st > 0.01) {
+          const sd = this.sSd || 1, T = new THREE.Vector3(-Vz * sd, 0, Vx * sd), hy = hp.y * 0.42, S = (q) => new THREE.Vector3(hp.x + Vx * (hy + q * sd * 0.55 * k), 0, hp.z + Vz * (hy + q * sd * 0.55 * k)).addScaledVector(T, 0.1 * k);
+          this.legs(at(1).lerp(S(1), st), at(-1).lerp(S(-1), st), T, T, 0, 0, F.clone().lerp(T, st).normalize());
+        } else this.legs(at(1), at(-1), F.clone().addScaledVector(Lv, 0.2), F.clone().addScaledVector(Lv, -0.2), s * 0.15, s * 0.15, F);
         q.forEach((x, i) => { _hq3.copy(x.quaternion); x.quaternion.copy(q0[i]).slerp(_hq3, wP); });
         this.root.updateMatrixWorld(true); ground();
       }
-    } else this.bF = this.bL = this.bT = 0;
+    } else this.bF = this.bL = this.bT = this.sStop = 0;
     // Stopy se odvozují od výsledné pózy z videa, ne od odhadované dráhy.
     if (!down) {
       const ah = (this.G.hgeo.skBoot ? 0.485 : 0.42) * this.fsc * this.hScale;

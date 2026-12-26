@@ -94,6 +94,15 @@ try { ({ chromium } = require('playwright')); } catch (e) { console.log('Playwri
       return res;
     });
     step('bruslař jede v rovnováze a s bruslemi na ledě', Math.abs(bal.cruise[0]) < 0.3 && Math.abs(bal.turn[0]) < 0.4 && Math.min(bal.cruise[1], bal.turn[1]) > 0.4 && bal.turn[2] < 0.25, JSON.stringify(bal));
+    // hokejové zastavení: brusle rovnoběžně napříč směru jízdy, před tělem, obě na ledě
+    const hs = await p.evaluate(() => {
+      const g = __app.game, up = Object.getPrototypeOf(g).update.bind(g), A = g.teams[0].skaters[0], m = G3.modelFor(A), B = m.b, W = (q) => q.getWorldPosition(new THREE.Vector3()); let r = null;
+      Object.assign(g.puck, { owner: null, x: -70, y: 35, vx: 0, vy: 0 }); Object.assign(A, { x: -30, y: 0, dir: 0, vx: 26, vy: 0, inY: 0, downT: 0 });
+      for (let i = 0; i < 39; i++) { A.inX = i < 30 ? 1 : -1; up(1 / 60); G3.motionTime = g.time; m.pose(A, g.time); m.root.updateMatrixWorld(true); }
+      const L = W(B.LeftFoot), R = W(B.RightFoot), H = W(B.Hips), across = (f, t) => { const a = W(f), b = W(t); return Math.abs(b.z - a.z) / Math.hypot(b.x - a.x, b.z - a.z); };
+      return [A.braking, across(B.LeftFoot, B.LeftToeBase), across(B.RightFoot, B.RightToeBase), (L.x + R.x) / 2 - H.x, Math.abs(L.y - R.y)];
+    });
+    step('hokejové zastavení: brusle napříč a před tělem', hs[0] && hs[1] > 0.9 && hs[2] > 0.9 && hs[3] > 0.6 && hs[4] < 0.1, JSON.stringify(hs));
     // golfák: ramena se natočí dozadu a protočí dopředu bez skoku, čepel vyletí k rameni a hokejka drží délku
     const sl = await p.evaluate(() => {
       const g = __app.game, up = Object.getPrototypeOf(g).update.bind(g), A = g.teams[0].skaters[0], m = G3.modelFor(A), B = m.b, W = (q) => q.getWorldPosition(new THREE.Vector3());

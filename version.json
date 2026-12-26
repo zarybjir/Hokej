@@ -1,9 +1,9 @@
 {
-  "build": 143,
-  "version": "2.43",
+  "build": 144,
+  "version": "2.44",
   "date": "2026-12-26",
   "notes": [
-    "Golfák má pořádný nápřah až k rameni, protočení trupu a dohmat, hokejka se už při střele nezkracuje",
-    "Oprava: natočení boků a ramen se při střele, přihrávce, bodyčeku i smyku přehrávalo třikrát rychleji a v půlce zmizelo"
+    "Hokejové zastavení: brusle se postaví napříč směru jízdy před tělo a hráč se zakloní",
+    "Golfák má pořádný nápřah a protočení trupu, hokejka se při střele nezkracuje"
   ]
 }
