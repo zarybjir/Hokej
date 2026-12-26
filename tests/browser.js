@@ -94,6 +94,19 @@ try { ({ chromium } = require('playwright')); } catch (e) { console.log('Playwri
       return res;
     });
     step('bruslař jede v rovnováze a s bruslemi na ledě', Math.abs(bal.cruise[0]) < 0.3 && Math.abs(bal.turn[0]) < 0.4 && Math.min(bal.cruise[1], bal.turn[1]) > 0.4 && bal.turn[2] < 0.25, JSON.stringify(bal));
+    // golfák: ramena se natočí dozadu a protočí dopředu bez skoku, čepel vyletí k rameni a hokejka drží délku
+    const sl = await p.evaluate(() => {
+      const g = __app.game, up = Object.getPrototypeOf(g).update.bind(g), A = g.teams[0].skaters[0], m = G3.modelFor(A), B = m.b, W = (q) => q.getWorldPosition(new THREE.Vector3());
+      Object.assign(A, { x: 20, y: -6, dir: 0, vx: 8, vy: 0, inX: 0.3, inY: 0, downT: 0 }); g.puck.owner = A; let lo = 9, hi = -9, jump = 0, top = 0, Lmin = 99, Lmax = 0, last = null;
+      for (let i = 0; i < 80; i++) {
+        if (i === 5) { A.winding = true; A.windT = 0; } if (A.winding && A.windT > 0.95) g.releaseShot(A);
+        up(1 / 60); G3.motionTime = g.time; m.pose(A, g.time); m.root.updateMatrixWorld(true); if (i < 25) continue;
+        const a = W(B.RightArm), b = W(B.LeftArm), y = angDiff(A.dir, Math.atan2(a.x - b.x, a.z - b.z)), e = m.full.matrix.elements, L = Math.hypot(e[4], e[5], e[6]) * 5; if (!isFinite(y)) return 'NaN';
+        if (last != null) jump = Math.max(jump, Math.abs(y - last)); last = y; lo = Math.min(lo, y); hi = Math.max(hi, y); if (A.winding) { top = Math.max(top, e[13]); Lmin = Math.min(Lmin, L); Lmax = Math.max(Lmax, L); }
+      }
+      return { lo, hi, jump, top, Lmin, Lmax };
+    });
+    step('golfák má nápřah, protočení a stálou délku hokejky', sl.hi - sl.lo > 1.8 && sl.jump < 0.6 && sl.top > 3.5 && sl.Lmin > 4.6 && sl.Lmax < 6.2, JSON.stringify(sl));
   } catch (e) { step('test v prohlížeči', false, e.message.split('\n')[0]); }
   await b.close(); srv.kill();
   console.log(fail ? fail + ' kroků selhalo' : 'Test v prohlížeči prošel');

@@ -1,10 +1,9 @@
 {
-  "build": 142,
-  "version": "2.42",
+  "build": 143,
+  "version": "2.43",
   "date": "2026-12-26",
   "notes": [
-    "Hráči řízení počítačem už sebou necukají: na místo dojíždějí plynule a zbytečně se neotáčejí",
-    "Při vlastní přihrávce tým zůstává v útoku a obránci během soupeřovy přihrávky nepouštějí hlídaného hráče",
-    "Před modrou čarou útočníci plynule přibrzdí"
+    "Golfák má pořádný nápřah až k rameni, protočení trupu a dohmat, hokejka se už při střele nezkracuje",
+    "Oprava: natočení boků a ramen se při střele, přihrávce, bodyčeku i smyku přehrávalo třikrát rychleji a v půlce zmizelo"
   ]
 }
