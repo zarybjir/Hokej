@@ -42,7 +42,7 @@ const ACH = [
 const Ach = {
   got: {}, cnt: {}, queue: [],
   load() { try { const d = JSON.parse(localStorage.getItem(ACH_KEY)) || {}; this.got = d.got || {}; this.cnt = d.cnt || {}; } catch (e) {} },
-  save() { try { localStorage.setItem(ACH_KEY, JSON.stringify({ got: this.got, cnt: this.cnt })); } catch (e) {} },
+  save() { Store.put(ACH_KEY, JSON.stringify({ got: this.got, cnt: this.cnt })); },
   done() { return ACH.filter((a) => this.got[a[0]]).length; },
   unlock(id) {
     if (this.got[id]) return;

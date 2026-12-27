@@ -52,7 +52,7 @@ const TeamNames = {
   save() {
     const o = {};
     TEAMS.forEach((t, i) => { const d = TEAM_DEFAULTS[i]; if (t.city !== d.city || t.name !== d.name || t.abbr !== d.abbr) o[i] = { city: t.city, name: t.name, abbr: t.abbr }; });
-    try { localStorage.setItem(this.KEY, JSON.stringify(o)); } catch (e) {}
+    Store.put(this.KEY, JSON.stringify(o));
   },
 };
 TeamNames.load();

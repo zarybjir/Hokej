@@ -854,6 +854,15 @@ test('curling: volná stráž se do 6. kamene nesmí vyrazit, počítač neház�
   const D = [0, 1].map(() => ({ st: { lx: 0, ly: 0 }, on: false, pressed(q) { return q === 'a' && this.on; } })), g = new G.Curling({ home: 0, away: 1, humans: D.map((dev) => ({ dev, team: 0 })), silent: true });
   g.state = 'aim'; g.stateT = 1; g.T = g.teams[0]; g.n = 2; D[0].on = true; g.update(1 / 60); ok(g.state === 'aim', 'druhý hod týmu hodil první hráč'); D[0].on = false; D[1].on = true; g.update(1 / 60); ok(g.state === 'power', 'druhý hráč nemůže házet');
 });
+test('uložená data: poškozená kariéra hru neshodí a načte se záloha, poškozené nastavení se opraví', (G) => {
+  const C = G.Career, K = 'hokej98-career2'; C.newCareer(4); C.save(); const good = localStorage.getItem(K);
+  ok(C.load() && localStorage.getItem(K + '-bak') === good, 'po načtení nevznikla záloha');
+  for (const bad of [good.slice(0, 5000), '{}', '5', 'null', '{"teams":[]}']) { localStorage.setItem(K, bad); C.c = null; ok(C.load() && C.c.user === 4, 'nenačetla se záloha místo: ' + bad.slice(0, 20)); }
+  localStorage.setItem(K + '-bak', 'x'); localStorage.setItem(K, '{}'); ok(!C.load() && C.c === null, 'bez zálohy se má nabídnout nová kariéra');
+  const o = JSON.parse(good); delete o.fa; delete o.news; localStorage.setItem(K, JSON.stringify(o)); ok(C.load() && Array.isArray(C.c.fa), 'chybějící seznamy se nedoplnily');
+  const old = localStorage.setItem; localStorage.setItem = () => { throw new Error('plno'); }; C.msg = ''; C.save(); localStorage.setItem = old; ok(/NEDAŘÍ/.test(C.msg), 'neúspěšné uložení se neohlásilo');
+  localStorage.setItem('hokej98', JSON.stringify({ home: 99, vol: 'x', periodLen: null, tags: false, diffV: 2 })); G.Settings.load(); const d = G.Settings.data; ok(d.home === 0 && d.vol === 8 && d.periodLen === 3 && d.tags === false, 'nastavení: ' + JSON.stringify([d.home, d.vol, d.periodLen, d.tags]));
+});
 test('curling: zápas doběhne, bodování endu, síla „do domu“ dojede do kruhů', (G) => {
   const C = G.CURL;
   const g = new G.Curling({ home: 0, away: 1, humans: [], silent: true, ends: 2 }); let bad = '', maxSt = 0, t = 0;

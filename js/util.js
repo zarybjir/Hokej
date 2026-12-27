@@ -151,15 +151,29 @@ function showError(msg) {
 window.addEventListener('error', (e) => showError('Chyba: ' + e.message + (e.filename ? ' (' + e.filename.split('/').pop() + ':' + e.lineno + ')' : '')));
 window.addEventListener('unhandledrejection', (e) => showError('Chyba: ' + (e.reason && e.reason.message || e.reason)));
 
+// uložená data: do prohlížeče a přes server.py i na disk (o ztracená se při startu postará boot.js); vrací, jestli se zápis povedl
+const Store = {
+  t: {},
+  put(key, str) {
+    let ok = true; try { localStorage.setItem(key, str); } catch (e) { ok = false; }
+    if (typeof location !== 'undefined' && /^(127\.0\.0\.1|localhost)$/.test(location.hostname)) {
+      clearTimeout(this.t[key]); this.t[key] = setTimeout(() => fetch('api/save?key=' + key, { method: 'POST', body: str }).catch(() => {}), 300);
+    }
+    return ok;
+  },
+};
 const Settings = {
   data: { cam: 'top', zoom: 1, gfx: 'high', autoChange: true, penalties: true, injuries: true, zamboni: 'auto', autoUpdate: true, rumble: true, camShake: true, offside: true, icing: true, icingMode: 'touch', ot: '3v3', shootout: true, cpuAggr: 1, tactics: [1, 1, 1], tags: true, vol: 8, comm: true, replay: true, periodLen: 3, diff: 2, diffV: 2, gameSpeed: 1, assist1: 0, assist2: 0, home: 0, away: 1, fps: false },
   load() {
     let s = {};
-    try { s = JSON.parse(localStorage.getItem('hokej98') || '{}'); Object.assign(this.data, s); } catch (e) {}
+    const def = { ...this.data };
+    try { s = JSON.parse(localStorage.getItem('hokej98') || '{}') || {}; Object.assign(this.data, s); } catch (e) {}
+    for (const k in def) if (typeof this.data[k] !== typeof def[k] || (typeof def[k] === 'number' && !isFinite(this.data[k]))) this.data[k] = def[k];   // poškozená hodnota hru neshodí
+    for (const k of ['home', 'away']) if (!TEAMS[this.data[k]]) this.data[k] = def[k];
     // telefon/tablet: šetrnější grafika, pokud ji hráč sám nezměnil
     if (!s.gfx && IS_MOBILE) this.data.gfx = 'low';
     // v1.28 přibyla obtížnost „Dětská“ na začátek seznamu
     if (s.diff != null && s.diffV !== 2) { this.data.diff = s.diff + 1; this.data.diffV = 2; }
   },
-  save() { try { localStorage.setItem('hokej98', JSON.stringify(this.data)); } catch (e) {} },
+  save() { Store.put('hokej98', JSON.stringify(this.data)); },
 };

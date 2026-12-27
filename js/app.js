@@ -587,7 +587,7 @@ const App = {
         el.querySelectorAll('input').forEach((x) => { const v = x.value.trim(); if (v) TEAMS[+x.dataset.i][x.dataset.k] = x.dataset.k === 'abbr' ? v.toUpperCase().slice(0, 3) : v; });
         TeamNames.save(); if (typeof G3 !== 'undefined' && G3.refreshTeams) G3.refreshTeams(); close();
       } else if (a === 'reset') {
-        try { localStorage.removeItem(TeamNames.KEY); } catch (err) {}
+        Store.put(TeamNames.KEY, '{}');
         TeamNames.load(); if (typeof G3 !== 'undefined' && G3.refreshTeams) G3.refreshTeams(); close();
       } else close();
     });

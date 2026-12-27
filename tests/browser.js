@@ -10,7 +10,8 @@ try { ({ chromium } = require('playwright')); } catch (e) { console.log('Playwri
 
 (async () => {
   const port = 47100 + Math.floor(Math.random() * 400);
-  const srv = spawn('python3', ['server.py', String(port)], { cwd: ROOT, stdio: 'ignore' });
+  const saves = require('fs').mkdtempSync(require('path').join(require('os').tmpdir(), 'hokej-test-'));
+  const srv = spawn('python3', ['server.py', String(port)], { cwd: ROOT, stdio: 'ignore', env: { ...process.env, HOKEJ_SAVES: saves } });   // zálohy z testu nesmí přepsat skutečné
   await new Promise((r) => setTimeout(r, 1200));
   const b = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
   const errs = []; let fail = 0;
@@ -46,6 +47,12 @@ try { ({ chromium } = require('playwright')); } catch (e) { console.log('Playwri
       __app.go('career'); Career.go('hub'); await wait(); out.push(R.zones.length > 5); return out.join(' ');
     });
     step('klepání v menu', tp === 'setup true title true' && errs.length === 0, tp + (errs[0] ? '  ' + errs[0] : ''));
+    // smazaný profil prohlížeče: kariéra se vrátí ze zálohy na disku, cizí stránka do zálohy zapsat nesmí
+    await p.evaluate(() => { Career.newCareer(6); Career.save(); }); await p.waitForTimeout(700);
+    { const c2 = await b.newContext(), q = await c2.newPage(); await q.goto('http://127.0.0.1:' + port + '/index.html?mute=1', { timeout: 60000 }); await q.waitForFunction(() => window.__app, null, { timeout: 60000 });
+      const user = await q.evaluate(() => Career.load() && Career.c.user); await c2.close();
+      const evil = await fetch('http://127.0.0.1:' + port + '/api/save?key=hokej98', { method: 'POST', body: '{}', headers: { Origin: 'http://example.com' } }), junk = await (await fetch('http://127.0.0.1:' + port + '/api/save?key=hokej98-career2', { method: 'POST', body: '{"teams":[' })).json(), path = await fetch('http://127.0.0.1:' + port + '/api/save?key=../x', { method: 'POST', body: '{}' });
+      step('záloha uložených dat', user === 6 && evil.status === 400 && !junk.ok && path.status === 400, [user, evil.status, junk.ok, path.status].join(' ')); }
     // zápas s náhodným ovládáním (zrychleně, mimo vykreslování)
     const res = await p.evaluate(() => {
       Input.poll(1 / 60); const d = Input.pads[0];
@@ -155,7 +162,7 @@ try { ({ chromium } = require('playwright')); } catch (e) { console.log('Playwri
     });
     step('postavy mimo záběr se nekreslí, v záběru jsou celé', cul.on && !cul.off && cul.body > 0 && cul.hand > 0.05 && cul.hand < 1.2, JSON.stringify(cul));
   } catch (e) { step('test v prohlížeči', false, e.message.split('\n')[0]); }
-  await b.close(); srv.kill();
+  await b.close(); srv.kill(); require('fs').rmSync(saves, { recursive: true, force: true });
   console.log(fail ? fail + ' kroků selhalo' : 'Test v prohlížeči prošel');
   process.exit(fail ? 1 : 0);
 })();

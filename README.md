@@ -158,7 +158,10 @@ v přestávce; rolba led obnoví (ruční rolba jen tam, kudy projedeš).
 **Týmy:** 32 týmů z měst NHL ve skutečných barvách, rozdělených do Východní a Západní konference
 a čtyř divizí. Přezdívky, znaky i hráči jsou vlastní (oficiální názvy a loga NHL jsou chráněné
 ochrannými známkami). V Nastavení → *Vlastní názvy týmů* si můžeš města, přezdívky a zkratky přepsat
-podle sebe — uloží se jen v tvém prohlížeči.
+podle sebe — uloží se v tvém prohlížeči.
+
+**Záloha:** kariéra, nastavení, výzvy a názvy týmů se při hraní přes `hokej.sh` ukládají i na disk
+(`~/.local/share/hokej98-saves`). Když prohlížeč svá data ztratí, hra si je při startu vezme odsud.
 
 **Dresy:** domácí v klubové barvě, hosté v bílé; každý tým má svůj styl pruhů (lem dresu, rukávy,
 štulpny), sedlo s lemovkou, výstřih se šněrováním, znak na prsou, jméno a číslo s dvojitým obrysem

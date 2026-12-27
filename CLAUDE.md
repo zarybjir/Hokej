@@ -82,7 +82,7 @@ Souřadnice hry: x podél kluziště, y napříč, z nahoru, jednotky **stopy**;
 
 Klíče: `hokej98-cup` (fotbalový pohár, objekt `Cup` ve `football.js`), `hokej98` (Settings), `hokej98-career2` (kariéra), `hokej98-ach` (úspěchy), `TeamNames.KEY`.
 Při změně formátu uložených dat zachovej zpětnou kompatibilitu (doplň chybějící pole výchozí hodnotou),
-ať hráčům nezmizí rozehraná kariéra. Přístup vždy v `try/catch` jako ve stávajícím kódu.
+ať hráčům nezmizí rozehraná kariéra. Čtení vždy v `try/catch`, zápis přes `Store.put` (`util.js`) – ukládá i zálohu na disk přes `server.py` (`/api/save`), chybějící data obnoví `boot.js`.
 
 ## Spuštění a ověření
 

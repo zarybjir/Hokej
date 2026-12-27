@@ -4,6 +4,7 @@
 GET  /api/version  -> místní version.json + způsob aktualizace (git / zip)
 GET  /api/check    -> version.json z GitHubu (větev main)
 POST /api/update   -> stáhne a nainstaluje novou verzi (git pull, jinak ZIP)
+GET/POST /api/save?key=… -> záloha uložených dat hry na disk (když prohlížeč svá data ztratí, hra si je vezme odsud)
 Spouští ho hokej.sh: python3 server.py 47098
 """
 import http.server
@@ -14,6 +15,8 @@ import shutil
 import subprocess
 import sys
 import tempfile
+import time
+import urllib.parse
 import urllib.request
 import zipfile
 
@@ -23,6 +26,24 @@ BRANCH = 'main'
 RAW = f'https://raw.githubusercontent.com/{REPO}/{BRANCH}/version.json'
 ZIP = f'https://codeload.github.com/{REPO}/zip/refs/heads/{BRANCH}'
 UA = {'User-Agent': 'hokej98-updater'}
+SAVES = os.environ.get('HOKEJ_SAVES') or os.path.join(os.path.expanduser('~'), '.local', 'share', 'hokej98-saves')
+SAVE_KEYS = ('hokej98', 'hokej98-career2', 'hokej98-ach', 'hokej98-teams')
+
+
+def save_path(path):
+    key = urllib.parse.parse_qs(urllib.parse.urlparse(path).query).get('key', [''])[0]
+    return os.path.join(SAVES, key + '.json') if key in SAVE_KEYS else None
+
+
+def write_save(dst, data):
+    json.loads(data)  # poškozená data zálohu nepřepíšou
+    os.makedirs(SAVES, exist_ok=True)
+    if os.path.exists(dst) and time.time() - os.path.getmtime(dst) > 3600:
+        shutil.copy2(dst, dst + '.bak')  # stav z minulého hraní
+    fd, tmp = tempfile.mkstemp(dir=SAVES)
+    with os.fdopen(fd, 'wb') as f:
+        f.write(data)
+    os.replace(tmp, dst)
 
 
 def local_version():
@@ -102,9 +123,29 @@ class Handler(http.server.SimpleHTTPRequestHandler):
                 return self.send_json({'ok': True, 'remote': json.loads(fetch(RAW, timeout=10))})
             except Exception as e:
                 return self.send_json({'ok': False, 'error': str(e)[:300]})
+        if self.path.startswith('/api/save'):
+            p, data = save_path(self.path), None
+            for q in ((p, p + '.bak') if p else ()):
+                try:
+                    with open(q, encoding='utf-8') as f:
+                        data = json.load(f)
+                    break
+                except Exception:
+                    pass
+            return self.send_json({'ok': data is not None, 'data': data})
         return super().do_GET()
 
     def do_POST(self):
+        if self.path.startswith('/api/save'):
+            p, n, org = save_path(self.path), int(self.headers.get('Content-Length') or 0), self.headers.get('Origin')
+            # jen hra sama (cizí stránka otevřená v prohlížeči zapisovat nesmí)
+            if not p or not 0 < n < 4_000_000 or (org and org != 'http://' + self.headers.get('Host', '')):
+                return self.send_json({'ok': False}, 400)
+            try:
+                write_save(p, self.rfile.read(n))
+                return self.send_json({'ok': True})
+            except Exception as e:
+                return self.send_json({'ok': False, 'error': str(e)[:300]})
         if not self.path.startswith('/api/update'):
             return self.send_json({'ok': False, 'error': 'neznámá adresa'}, 404)
         before = local_version()

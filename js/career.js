@@ -30,8 +30,21 @@ const Career = {
 
   // ---------- ukládání ----------
   exists() { try { return !!localStorage.getItem(CAREER_KEY); } catch (e) { return false; } },
-  load() { try { this.c = JSON.parse(localStorage.getItem(CAREER_KEY)); } catch (e) { this.c = null; } if (this.c) this.migrate(); return !!this.c; },
-  save() { try { localStorage.setItem(CAREER_KEY, JSON.stringify(this.c)); } catch (e) {} },
+  // poškozené uložení hru neshodí: vezme se záloha z posledního úspěšného spuštění
+  load() {
+    this.c = null;
+    for (const key of [CAREER_KEY, CAREER_KEY + '-bak']) {
+      try {
+        const s = localStorage.getItem(key), c = JSON.parse(s); if (!c || !Array.isArray(c.teams) || !c.teams[c.user]) continue;
+        for (const k of ['fa', 'news', 'history', 'results', 'budget']) if (!Array.isArray(c[k])) c[k] = [];
+        this.c = c; this.migrate();
+        if (key === CAREER_KEY) { try { localStorage.setItem(key + '-bak', s); } catch (e) {} } else this.flash('Uložená kariéra byla poškozená, načetla se záloha.');
+        return true;
+      } catch (e) { this.c = null; }
+    }
+    return false;
+  },
+  save() { if (this.c && !Store.put(CAREER_KEY, JSON.stringify(this.c))) this.flash('KARIÉRU SE NEDAŘÍ ULOŽIT – v prohlížeči došlo místo.'); },
 
   // ---------- založení ----------
   genPlayer(role, age, base, rnd = Math.random) {
