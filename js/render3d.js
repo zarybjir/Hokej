@@ -1705,6 +1705,17 @@ float wH(vec2 p) {
       gl.scene.traverse((o) => { if (o.isMesh) { o.geometry.applyMatrix4(o.matrixWorld); o.material.roughness = 0.75; o.material.metalness = 0; if (o.material.map) { const t = o.material.map; t.generateMipmaps = false; t.minFilter = THREE.LinearFilter; } /* bez mipmap: jinak se na švech textury objevují světlé čáry */ H.push({ geo: o.geometry, mat: o.material, skin: o.userData.skin || '#d6a184', name: o.name }); } });
       H.sort((a, b) => a.name.localeCompare(b.name, 'en', { numeric: true })); if (H.length) { this.pheads = H; this.modelGame = null; }
     }, () => {})).catch(() => {});
+    // rukavice sevřená kolem násady (tools/wear.py glove): počátek je v ose násady, pravá je zrcadlová; skupiny barevná část / tmavá dlaň
+    fetch('models/glove.bin').then((r) => (r.ok ? r.arrayBuffer() : Promise.reject(r.status))).then((buf) => {
+      const [n, a, b] = new Uint32Array(buf, 0, 3); let o = 12; const take = (T, len) => { const v = new T(buf, o, len); o += Math.ceil(v.byteLength / 4) * 4; return v; };
+      const pos = take(Int16Array, n * 3), nor = take(Int8Array, n * 3), ao = take(Uint8Array, n), ix = take(Uint16Array, a + b);
+      this.grip = [1, -1].map((s) => { const g = new THREE.BufferGeometry(), col = new Float32Array(n * 3), I = Uint16Array.from(ix);
+        for (let i = 0; i < n; i++) col.fill(0.35 + 0.65 * ao[i] / 255, i * 3, i * 3 + 3);
+        if (s < 0) for (let i = 0; i < I.length; i += 3) { const t = I[i]; I[i] = I[i + 1]; I[i + 1] = t; }
+        g.setAttribute('position', new THREE.BufferAttribute(Float32Array.from(pos, (v, i) => v / 32767 * 0.25 * (i % 3 ? 1 : s)), 3)); g.setAttribute('normal', new THREE.BufferAttribute(Float32Array.from(nor, (v, i) => v / 127 * (i % 3 ? 1 : s)), 3)); g.setAttribute('color', new THREE.BufferAttribute(col, 3));
+        g.setIndex(new THREE.BufferAttribute(I, 1)); g.addGroup(0, a, 0); g.addGroup(a, b, 1); return g; });
+      this.gripPalm = new THREE.MeshStandardMaterial({ color: 0x24211e, roughness: 0.9, vertexColors: true }); this.modelGame = null;
+    }).catch(() => {});
     // výstroj z Meshy (tools/kit.py): helma s mřížkou, rukavice, maska brankáře; barevné díly v barvě týmu (kitMat), tmavé kitCage
     fetch('models/kit.glb').then((r) => (r.ok ? r.arrayBuffer() : Promise.reject(r.status))).then((buf) => new GLTFLoader().parse(buf, 'models/', (gl) => {
       gl.scene.updateMatrixWorld(true);
@@ -1737,7 +1748,7 @@ float wH(vec2 p) {
   // materiál výstroje z Meshy v barvě týmu (díly jsou jednobarevné, tmavé části mají vlastní materiál kitCage)
   kitMat(name, color) {
     const key = name + '|' + new THREE.Color(color).getHexString(); this.kitCache = this.kitCache || {};
-    return this.kitCache[key] || (this.kitCache[key] = new THREE.MeshStandardMaterial({ color, roughness: name === 'glove' || name === 'chest' ? 0.8 : 0.3 }));
+    return this.kitCache[key] || (this.kitCache[key] = new THREE.MeshStandardMaterial({ color, vertexColors: name === 'grip', roughness: name === 'grip' ? 0.62 : name === 'glove' || name === 'chest' ? 0.8 : 0.3 }));
   },
   // hlediště v barvách zápasu: necelá polovina diváků má dres domácích, pár hostů, zbytek civil
   // střídačky za mantinelem: lavice, náhradníci v dresech a dva trenéři za nimi (barvy podle týmů)

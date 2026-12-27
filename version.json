@@ -1,10 +1,11 @@
 {
-  "build": 175,
-  "version": "2.75",
+  "build": 176,
+  "version": "2.76",
   "date": "2026-12-27",
   "notes": [
-    "Po bodyčeku se ruka plynule vrací na hůl",
-    "S pukem a na buly drží hráč lokty u těla a má rovná zápěstí",
-    "Stopy bruslí a sníh jsou přesně pod bruslemi i při vedení puku"
+    "Hráči hokejku opravdu svírají: rukavice jsou zavřené kolem násady, horní ruka je u konce hole a spodní níž",
+    "Lokty jsou dole u těla, předloktí se už nekříží a zápěstí se neláme",
+    "S pukem a na buly se hráč za holí předkloní, aby na ni dosáhl oběma rukama",
+    "Po střele tělo plynule přejde zpět do bruslení, už neposkočí do strany"
   ]
 }
