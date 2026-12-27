@@ -116,7 +116,7 @@ hitech a zákrocích; tým na vlně je nepatrně rychlejší a jeho brankář ji
 záznam tvrdého hitu, zákroku nebo tyčky a komentátor hlásí hattrick, vyrovnání či poslední minutu.
 
 **Nastavení v zápase:** v pauze (START → *Nastavení*) je celé menu nastavení – obraz, zvuk, ovládání i pravidla. Ofsajd, icing,
-vyloučení, zranění, střídání, pomoc brankáři a agresivita soupeře platí hned; délka třetiny, obtížnost, tempo a setrvačnost
+vyloučení, zranění, střídání, pomoc brankáři a agresivita soupeře a obtížnost platí hned; délka třetiny, tempo a setrvačnost
 až od příštího zápasu.
 
 **Statistiky zápasu:** v pauze nebo na konci zápasu (Y) — mapa střel obou týmů, čas na ledě, +/−,
@@ -179,6 +179,7 @@ v hlubokém podřepu, pád na břicho a vstávání přes ruce a kolena. Kamera 
 ## Hra tělem a ofsajdy
 
 - Hráči bez puku před modrou čárou včas brzdí a z ofsajdu se hned vracejí, takže zbytečných ofsajdů je výrazně méně.
+- Odložený ofsajd: nahozený puk se nepíská hned; hraje se dál, jakmile útočníci vyjedou z pásma. Zahrají-li puk dřív, je ofsajd a případný gól neplatí.
 - Obránci se před vlastní brankou opírají do hlídaného útočníka a vytlačují ho ze slotu.
 - Hráč s pukem pod tlakem kryje puk tělem (dá ho na odvrácenou stranu), u mantinelu se soupeř častěji dohrává.
 - Co se tvému hráči povedlo nebo stalo (gól, asistence, souboj, zásah…), se na chvíli ukáže u jeho jména pod kolečkem.

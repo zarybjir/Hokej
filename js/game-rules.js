@@ -359,7 +359,16 @@ gameMixin(class {
   checkOffside() {
     const pk = this.puck, prev = this.offPrev == null ? pk.x : this.offPrev;
     this.offPrev = pk.x;
-    if (this.cfg.offside === false || this.state !== 'play' || pk.held) return;
+    if (this.cfg.offside === false || this.state !== 'play') { this.delOff = null; return; }
+    // odložený ofsajd: útočníci musí z pásma ven; píská se, až když puk zahrají dřív, než vyjedou všichni
+    const d = this.delOff;
+    if (d) {
+      const sN = d.team.dir;
+      if (sN * pk.x <= RINK.BLUE_X || !d.team.skaters.some((q) => !q.goBench && q.downT <= 0 && sN * q.x > RINK.BLUE_X + 0.5)) { this.delOff = null; this.pop('HRAJE SE DÁL', pk.x, pk.y, '#cfd8ea'); }
+      else if (pk.owner && pk.owner.team === d.team) return this.callOffside(d.team, pk.owner, d.y);
+      return;
+    }
+    if (pk.held) return;
     for (const t of this.teams) {
       const sN = t.dir;
       if (!(sN * prev <= RINK.BLUE_X && sN * pk.x > RINK.BLUE_X)) continue;
@@ -367,11 +376,18 @@ gameMixin(class {
       if (!by || by.team !== t) continue;
       const off = t.skaters.find((q) => q !== pk.owner && !q.goBench && sN * q.x > RINK.BLUE_X + 1.2);
       if (!off) continue;
-      this.offsides = (this.offsides || 0) + 1;
-      this.pop('OFSAJD', off.x, off.y, '#ffe066');
-      this.say('Ofsajd!', false, 0.8);
-      this.whistle('OFSAJD', [sN * 20, (pk.y >= 0 ? 1 : -1) * 22]);
+      // nahozený puk: ofsajd se odkládá; přihrávka přímo na hráče v ofsajdu a puk vezený na holi se pískají hned
+      if (!pk.owner && !(pk.passTarget && pk.passTarget.team === t && sN * pk.passTarget.x > RINK.BLUE_X)) {
+        this.delOff = { team: t, y: pk.y }; this.pop('ODLOŽENÝ OFSAJD', off.x, off.y, '#ffe066'); return;
+      }
+      this.callOffside(t, off, pk.y);
       return;
     }
+  }
+  callOffside(t, p, y) {
+    this.delOff = null; this.offsides = (this.offsides || 0) + 1;
+    this.pop('OFSAJD', p.x, p.y, '#ffe066');
+    this.say('Ofsajd!', false, 0.8);
+    this.whistle('OFSAJD', [t.dir * 20, (y >= 0 ? 1 : -1) * 22]);
   }
 });

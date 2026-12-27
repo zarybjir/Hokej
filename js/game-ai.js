@@ -247,7 +247,7 @@ gameMixin(class {
     // ofsajd: dokud puk není za modrou, hráč bez puku před čárou včas brzdí (setrvačnost) a z pásma se hned vrací
     if (this.cfg.offside !== false && !this.fb) {
       const s2 = t.dir, pu2 = s2 * pk.x, up = s2 * p.x, vf = s2 * p.vx, mine = pk.owner ? pk.owner.team === t : pu2 > 0;
-      if (mine && pu2 < RINK.BLUE_X) {
+      if ((mine && pu2 < RINK.BLUE_X) || (this.delOff && this.delOff.team === t)) {
         if (up > RINK.BLUE_X - 0.8) { tx = s2 * (RINK.BLUE_X - 5); ty = p.y; urg = true; turbo = p.stamina > 0.2; }
         else if (up + Math.max(0, vf) * 0.55 > RINK.BLUE_X - 1.5) { tx = s2 * (RINK.BLUE_X - 4); ty = p.y + clamp(ty - p.y, -6, 6); turbo = false; brake = true; }
       }

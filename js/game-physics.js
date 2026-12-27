@@ -188,7 +188,7 @@ gameMixin(class {
         let near = 1e9;
         for (const o of this.other(g.team).skaters) near = Math.min(near, Math.hypot(o.x - g.x, o.y - g.y));
         const human = g.team.humans.length > 0;
-        if (!this.fb && (near < 13 || g.holdT > (human ? 3 : 2.2))) this.whistle('ZAKRYTÝ PUK', [sN * 69, (pk.y >= 0 ? 1 : -1) * 22]);
+        if (!this.fb && (near < 9 || g.holdT > (human ? 3 : 2.2))) this.whistle('ZAKRYTÝ PUK', [sN * 69, (pk.y >= 0 ? 1 : -1) * 22]);
         else if (!human || g.holdT > (this.fb ? 2.5 : 1.6)) {   // fotbalový brankář vždy rozehraje
           let best = null, bs = -1e9;
           for (const q of g.team.skaters) { if (q.downT > 0) continue; const sc = this.openScore(q, g); if (sc > bs) { bs = sc; best = q; } }
@@ -429,6 +429,7 @@ gameMixin(class {
       if (pu < gl && cu >= gl) {
         const t = (gl - pu) / (cu - pu), yc = py + (pk.y - py) * t, zc = pz + (pk.z - pz) * t, ay = Math.abs(yc);
         if (ay < W - PH.PR && zc < RINK.NET_H - 0.2) {
+          if (this.state === 'play' && this.delOff && this.delOff.team.dir === sN) { this.callOffside(this.delOff.team, pk, yc); return true; }   // během odloženého ofsajdu gól neplatí
           if (this.state === 'play') { this.goal(sN); return true; }
           if (this.state === 'shootout' && this.shootout.phase === 'run') { pk.inNet = sN; this.soEnd(true); return true; }
           pk.vx *= -0.3; pk.x = sN * (gl - 0.1); return true;

@@ -1,10 +1,9 @@
 {
-  "build": 152,
-  "version": "2.52",
+  "build": 153,
+  "version": "2.53",
   "date": "2026-12-27",
   "notes": [
-    "V útočném pásmu jedno křídlo najíždí před bránu, cloní a čeká na dorážku",
-    "V oslabení tým drží čtverec, nevyjíždí k modré a puk vyhazuje přes celé kluziště",
-    "V přesilovce puk víc koluje a jeden hráč stojí brankáři ve výhledu"
+    "Odložený ofsajd: po nahození puku útočníci vyjedou z pásma a hraje se dál, píská se jen dotyk předtím",
+    "Brankář s pukem hru přeruší, jen když je soupeř opravdu blízko, jinak rozehraje – o polovinu méně přerušení"
   ]
 }

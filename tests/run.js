@@ -929,6 +929,17 @@ test('počítač: clona před brankou, v oslabení vyhazuje puk a nevyjíždí z
   ok(Math.hypot(d.x - o.x, d.y - o.y) > 15, 'hráč v oslabení vyjel až k modré: ' + Math.hypot(d.x - o.x, d.y - o.y).toFixed(0));
 });
 
+test('odložený ofsajd: nahozený puk se nepíská, útočníci vyjedou, dotyk předtím ano, gól neplatí', (G) => {
+  const mk = () => { const g = new G.Game({ home: 0, away: 1, humans: [], silent: true }), A = g.teams[0], s = A.dir, pk = g.puck; let n = 0; while (g.state !== 'play' && n++ < 4000) g.update(1 / 60);
+    A.skaters.forEach((p, i) => Object.assign(p, { x: i ? 0 : s * 40, y: i * 6 - 10, vx: 0, vy: 0, downT: 0 })); g.teams[1].skaters.forEach((p, i) => Object.assign(p, { x: s * 80, y: i * 5 - 38, vx: 0, vy: 0 }));
+    Object.assign(pk, { owner: null, held: null, passTarget: null, lastTouch: A.skaters[1], x: s * 24, y: 10, z: 0, vx: s * 60, vy: 0 }); g.battle = null; g.delOff = null; g.checkOffside(); pk.x = s * 27; g.checkOffside(); return { g, A, s, pk }; };
+  let { g, A, s, pk } = mk(); ok(g.state === 'play' && g.delOff, 'nahozený puk se odpískal hned');
+  const w = A.skaters[0]; for (let i = 0; i < 15; i++) g.aiSkater(w, 1 / 60); ok(s * w.inX < -0.5, 'hráč v odloženém ofsajdu nevyjíždí z pásma');
+  w.x = s * 20; g.checkOffside(); ok(!g.delOff && g.state === 'play' && !g.offsides, 'po vyjetí se nehraje dál');
+  ({ g, A, s, pk } = mk()); pk.owner = A.skaters[0]; g.checkOffside(); ok(g.state === 'stop' && g.offsides === 1, 'dotyk v ofsajdu se nepískl');
+  ({ g, A, s, pk } = mk()); Object.assign(pk, { x: s * 89.5, y: 0, z: 0.5, vx: s * 60 }); g.checkNets(s * 88.5, 0, 0.5); ok(A.score === 0 && g.state === 'stop', 'gól při odloženém ofsajdu platil');
+});
+
 // ---------- spuštění ----------
 const filter = process.argv[2];
 let fail = 0; const t0 = Date.now();
