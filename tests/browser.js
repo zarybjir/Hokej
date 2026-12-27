@@ -99,6 +99,32 @@ try { ({ chromium } = require('playwright')); } catch (e) { console.log('Playwri
       const r = { cap: +(m.sCap || 0).toFixed(2), bad }; m.dispose(); return r;
     });
     step('bruslení hraje nasnímaný cyklus', sk.cap > 0.5 && !sk.bad, JSON.stringify(sk));
+    // hůl a brusle: stálá délka hole, obě ruce na ní, čepel neskáče, brusle neklesnou pod led (ani v zatáčce, s pukem, při střele a brzdění)
+    const hs = await p.evaluate(() => {
+      const g = new Game({ home: 0, away: 1, humans: [], silent: true }), A = g.teams[0].skaters[0], pk = g.puck, r = {}; for (let i = 0; i < 300; i++) g.update(1 / 60);
+      g.thinkAll = () => {}; g.checkOffside = g.checkIcing = () => {}; g.state = 'play'; g.clock = 600;
+      for (const k of ['idle', 'skate', 'carry', 'carryR', 'turn', 'shot', 'stop']) {
+        A.hand = k === 'carryR' ? -1 : 1; const m = new HModel(G3, A), L = [9, 0], ft = [9, 0], hd = []; let last = null, jump = 0, cross = 0;
+        for (const o of g.all) Object.assign(o, { x: -75, y: 30, vx: 0, vy: 0, inX: 0, inY: 0 }); Object.assign(A, { x: -50, y: 0, dir: 0, vx: k === 'idle' ? 0 : 14, vy: 0, downT: 0, winding: false }); Object.assign(pk, { x: 60, y: 30, vx: 0, vy: 0, held: null, owner: null });
+        for (let i = 0; i < 130; i++) {
+          const a = k === 'turn' ? i / 60 * 1.6 : 0; A.inX = k === 'idle' ? 0 : k === 'stop' && i > 70 ? -1 : Math.cos(a); A.inY = k === 'idle' ? 0 : Math.sin(a); if (/carry/.test(k) || (k === 'shot' && i < 50)) pk.owner = A;
+          if (k === 'shot' && i === 45) { A.winding = true; A.windT = 0; } if (k === 'shot' && A.winding && A.windT > 0.5) g.releaseShot(A);
+          g.update(1 / 60); G3.pkNow = pk; m.pose(A, g.time); if (i < 40) continue; m.root.updateMatrixWorld(true);
+          const M = m.full.matrix.elements, h = new THREE.Vector3(M[12], M[13], M[14]), Y = new THREE.Vector3(M[4], M[5], M[6]), l = Y.length() * 5 / m.fsc; Y.normalize(); L[0] = Math.min(L[0], l); L[1] = Math.max(L[1], l);
+          const y = Math.min(wpos(m.b.LeftFoot).y, wpos(m.b.RightFoot).y) / m.fsc; ft[0] = Math.min(ft[0], y); ft[1] = Math.max(ft[1], y);
+          if (!(m.sFree > 0.02)) for (const b of ['LeftHand', 'RightHand']) { const d = wpos(m.b[b]).sub(h); hd.push(d.addScaledVector(Y, -d.dot(Y)).length()); }
+          const q = h.clone().sub(new THREE.Vector3(A.x, 0, -A.y)); if (last) jump = Math.max(jump, q.distanceTo(last)); last = q;
+          if (A.braking) cross = Math.max(cross, (m.sStop || 0));
+        }
+        hd.sort((x, y) => x - y); r[k] = { L: L.map((x) => +x.toFixed(2)), ft: ft.map((x) => +x.toFixed(2)), hand: hd.length ? +hd[Math.floor(hd.length * 0.9)].toFixed(2) : 0, jump: +jump.toFixed(2), stop: +cross.toFixed(2) }; m.dispose();
+      }
+      return r;
+    });
+    for (const k in hs) step('hůl a brusle: ' + k, hs[k].L[1] - hs[k].L[0] < 0.05 && hs[k].ft[1] - hs[k].ft[0] < 0.06 && hs[k].hand < 0.5 && hs[k].jump < 1.3 && (k !== 'stop' || hs[k].stop > 0.8), JSON.stringify(hs[k]));
+    // hlava se otáčí za pukem do obou stran
+    const lk = await p.evaluate(() => { const g = new Game({ home: 0, away: 1, humans: [], silent: true }), A = g.teams[0].skaters[0], m = new HModel(G3, A), r = []; for (let i = 0; i < 300; i++) g.update(1 / 60);
+      for (const y of [15, -15]) { for (let i = 0; i < 60; i++) { Object.assign(A, { x: 0, y: 0, dir: 0, vx: 0, vy: 0, spdN: 0, carry: false, downT: 0 }); G3.pkNow = { x: 5, y, z: 0 }; m.pose(A, g.time + i / 60); } const v = m.hdF.clone().applyQuaternion(m.b.Head.getWorldQuaternion(new THREE.Quaternion())); r.push(+Math.atan2(-v.z, v.x).toFixed(2)); } m.dispose(); return r; });
+    step('hlava se otáčí za pukem', lk[0] > 0.7 && lk[1] < -0.7, JSON.stringify(lk));
     // kamera drží ovládaného hráče i puk v obraze, na hráče mimo záběr ukazuje šipka
     const cam = await p.evaluate(() => {
       const g = new Game({ home: 0, away: 1, humans: [{ dev: { st: {}, pressed: () => false }, team: 0, assist: 0 }], silent: true }), h = g.humans[0], q = { x: 0, y: 0, vx: 0, vy: 0 }; g.state = 'play'; h.player = g.teams[0].skaters[0];

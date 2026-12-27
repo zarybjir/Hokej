@@ -51,7 +51,8 @@ Cíl: Steam Deck / Legion Go S (SteamOS, Chromium v kiosku), funguje i na mobilu
   mistrovství světa (`c.nat`, `NATIONS`, `natRoster`, `natPlay`; zápas s vlastními týmy přes `cfg.defs` v `Game`), `poWins`. Ruční pomoc brankáři: `cfg.gkManual` (`goalie.hIn`).
 - `js/render3d.js` – `G3`: Three.js scéna, kluziště, kamera (`ZOOMS`), grafika (`GFX`). Stadion pod otevřeným nebem: `cfg.outdoor` → `G3.setOutdoor`/`buildOutdoor` (v kariéře `c.out`, `Career.isOut`).
 - `js/players3d.js` – 3D modely hráčů, výstroj, IK a procedurální animace.
-  Modely a pohyb jsou na přání autora vrácené na verzi 2.38; přepracování z 2.39–2.72 jsou jen v historii gitu.
+  Modely a pohyb jsou na přání autora vrácené na verzi 2.38; přepracování z 2.39–2.72 jsou jen v historii gitu. Od 2.74 jsou na tomto základu jen dílčí opravy v `poseSkater`:
+  stálá délka hole (`STICK`), úchop oběma rukama (`reach`), `settle` (místo skoku plynulé doznění), `ground` (brusle na ledě), smyk (`sStop`), pohled za pukem (`lkY`), tělo s pukem a na buly o stopu vzad (`cBk`).
 - `js/render.js` – 2D vrstva (HUD, menu, popisky); `js/led.js` – LED font a displej.
 - `js/audio.js` – `Sfx` (WebAudio syntéza) + skládání komentáře z MP3.
 - `js/input.js` – gamepady + klávesnice, mapování; `js/touch.js` – dotykové ovládání.

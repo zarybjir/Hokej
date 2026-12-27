@@ -1,9 +1,11 @@
 {
-  "build": 173,
-  "version": "2.73",
+  "build": 174,
+  "version": "2.74",
   "date": "2026-12-27",
   "notes": [
-    "Modely hráčů a jejich pohyb jsou zpět v podobě z verze 2.38",
-    "Chytřejší počítač, brankáři, buly, bodyčeky, kariéra i rychlejší grafika zůstávají"
+    "Hokejka má stálou délku a hráči ji drží oběma rukama, i s pukem a v zatáčce",
+    "Golfák má nápřah, zastavení je hokejový smyk a bodyček dojede do konce",
+    "Brusle se v zatáčce neboří do ledu a hráči sledují puk hlavou",
+    "Pohyb i postavy vycházejí z verze 2.38"
   ]
 }
