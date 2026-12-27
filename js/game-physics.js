@@ -393,6 +393,7 @@ gameMixin(class {
     }
     if (pk.inNet) { this.keepInNet(); return; }
     if (this.checkNets(px, py, pz)) return;
+    if (pk.vz > 8 && (Math.abs(pk.x) > RINK.GOAL_X - 0.5 || pk.vz > Math.hypot(pk.vx, pk.vy))) pk.vz = 8;   // střela pod horní tyč zblízka po minutí nebo odrazu nevyletí ke stropu
     const c = rinkContact(pk.x, pk.y, PH.PR);
     if (c) {
       pk.x -= c.nx * c.pen; pk.y -= c.ny * c.pen;
@@ -455,9 +456,21 @@ gameMixin(class {
     }
     return false;
   }
+  // letící puk trefí tělo: ztratí většinu rychlosti a spadne na led (dřív hráči prolétl skrz)
+  bodyHit() {
+    const pk = this.puck; if (this.fb || pk.z > 5.4) return;
+    const p = this.all.find((q) => !q.isGoalie && !(q.downT > 0) && !(q.pickCD > 0) && Math.hypot(q.x - pk.x, q.y - pk.y) < 1.1); if (!p) return;
+    const sh = pk.shot, own = sh && sh.team === p.team;
+    if (own && Math.random() < 0.6) { p.pickCD = 0.25; return; }   // spoluhráč se střele většinou uhne
+    const mine = pk.passTarget === p, k = mine ? 0.25 : rand(0.15, 0.35), a = Math.atan2(pk.vy, pk.vx) + (mine ? 0 : Math.PI + rand(-1.3, 1.3)), v = Math.hypot(pk.vx, pk.vy) * k;
+    pk.vx = Math.cos(a) * v + p.vx * 0.5; pk.vy = Math.sin(a) * v + p.vy * 0.5; pk.vz = Math.min(0, pk.vz); p.pickCD = mine ? 0.05 : 0.3; pk.deflT = 0.5;
+    if (sh && !own) { if (sh.log) sh.log.res = 'block'; pk.shot = null; this.pop('BLOK!', p.x, p.y, '#ddd'); }
+    else if (sh) { sh.flat = false; pk.lastTouch = p; pk.history.push(p); }
+    this.sfx('stick', 0.6);
+  }
   pickups() {
     const pk = this.puck;
-    if (pk.z > 1.3) return;
+    if (pk.z > 1.3) { this.bodyHit(); return; }
     const sp = Math.hypot(pk.vx, pk.vy);
     let best = null, bd = 2.0;
     for (const p of this.all) {

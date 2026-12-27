@@ -418,6 +418,9 @@ hákování“), takže funguje i bez systémové hlasové syntézy (ta na Steam
 přegenerovat skriptem `tools/gen_voice.py` (potřebuje `pip install piper-tts`, ffmpeg a model hlasu).
 U vlastních názvů týmů z editoru komentátor město vynechá.
 
+**Puk ve vzduchu:** zvednutá přihrávka letí nejvýš 1 s a pak dokluzuje, výhoz v oslabení je ostrý a nízký. Letící puk se zastaví o tělo hráče
+(spoluhráč se střele většinou uhne) a ve vzduchu se kolébá.
+
 **Výkon:** postavy mimo záběr se nekreslí a stíny s odrazem v ledu se na vysoké kvalitě počítají jen jednou za snímek
 (asi třikrát méně trojúhelníků při stejném obraze).
 

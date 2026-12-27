@@ -55,7 +55,7 @@ gameMixin(class {
     const pk = this.puck;
     if (pk.owner !== p && pk.held !== p) return;
     let dist = Math.hypot(tx - pk.x, ty - pk.y);
-    let speed = saucer ? clamp(dist * 0.8 + 22, 30, 62) : clamp(dist * 0.7 + 40, 46, 84);
+    let speed = saucer ? clamp(dist * 0.8 + 22, 30, m ? 62 : 84) : clamp(dist * 0.7 + 40, 46, 84);
     // přehled (PŘE): lepší hráč líp nahraje do běhu, naslepo za záda i na dlouhou vzdálenost
     const vis = p.isGoalie ? 0.5 : clamp((p.pas - 0.9) / 0.18, 0, 1);
     if (m) for (let i = 0; i < 2; i++) {
@@ -71,7 +71,8 @@ gameMixin(class {
     const ang = Math.atan2(ty - pk.y, tx - pk.x) + gauss() * err;
     pk.owner = null; pk.held = null;
     pk.vx = Math.cos(ang) * speed; pk.vy = Math.sin(ang) * speed;
-    if (saucer) { const t = dist / speed; pk.vz = PH.G * t * 0.5; pk.z = 0.3; } else { pk.vz = 0; pk.z = 0; }
+    if (saucer) { const t = Math.min(1, dist / speed);   // nejvýš 1 s letu (4 stopy vysoko), zbytek dlouhého výhozu puk doklouže po ledě
+      pk.vz = PH.G * t * 0.5; pk.z = 0.3; } else { pk.vz = 0; pk.z = 0; }
     pk.passTarget = m || null; pk.passT = dist / speed + 0.6; pk.wasPass = true; pk.shot = null; pk.oneTimer = false;
     pk.lastTouch = p; p.pickCD = 0.3; p.winding = false; p.windT = 0; p.relT = this.time; p.passFT = saucer ? 0.3 : 0.22; p.actDir = ang;
     if (p.isGoalie) { p.holdT = 0; pk.ignore.set(p, this.time + 0.8); }

@@ -1,9 +1,10 @@
 {
-  "build": 157,
-  "version": "2.57",
+  "build": 158,
+  "version": "2.58",
   "date": "2026-12-27",
   "notes": [
-    "Hra kreslí na střední a vysoké kvalitě zhruba třetinu původního množství trojúhelníků, obraz zůstal stejný",
-    "Hráči mimo záběr a na skryté lavičce nezatěžují procesor ani grafiku"
+    "Puk už nelétá pod strop: výhoz v oslabení je ostrý a nízký, zvednutá přihrávka po dopadu dokluzuje",
+    "Letící puk se zastaví o tělo hráče, dřív jím občas prolétl skrz",
+    "Puk se ve vzduchu kolébá, po teči víc"
   ]
 }

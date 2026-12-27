@@ -912,6 +912,15 @@ test('ovládání: přepnutí podle dojezdu, stisky u volného puku, starý stis
   clear(); Object.assign(a, { x: 0, y: 0 }); Object.assign(b, { x: s * 20, y: 0, goBench: true }); Object.assign(c, { x: s * 20, y: 12 }); ok(g.choosePassTarget(a, s, 0) === c, 'přihrávka na střídajícího hráče');
 });
 
+test('puk ve vzduchu: výhoz neletí nad plexisklo, zvednutý puk se zastaví o tělo', (G) => {
+  const g = new G.Game({ home: 0, away: 1, humans: [], silent: true }), pk = g.puck, A = g.teams[0].skaters, B = g.teams[1].skaters; for (let i = 0; i < 400; i++) g.update(1 / 60);
+  const far = () => { g.state = 'play'; g.all.forEach((p, i) => { p.x = -90 + i; p.y = -38; p.pickCD = 0; p.downT = 0; }); };
+  far(); const p = A[0]; Object.assign(p, { x: -70, y: 10 }); Object.assign(pk, { owner: p, held: null, x: -69, y: 10 }); g.passTo(p, 93, 36, true, null);
+  let top = 0, x1 = 0; for (let i = 0; i < 360; i++) { g.updatePuck(1 / 120); top = Math.max(top, pk.z); x1 = Math.max(x1, pk.x); } ok(top > 1.5 && top < 6 && x1 > 50, 'výhoz: výška ' + top.toFixed(1) + ', doletěl na ' + x1.toFixed(0));
+  far(); Object.assign(pk, { x: 87, y: 8, z: 1, vx: 60, vy: 0, vz: 45, owner: null, held: null, passTarget: null, inNet: 0, lastTouch: p, shot: { team: p.team, by: p, flat: true } }); top = 0; for (let i = 0; i < 240; i++) { g.updatePuck(1 / 120); top = Math.max(top, pk.z); } ok(top < 8, 'minutá střela zblízka vyletěla na ' + top.toFixed(1));
+  let stop = 0; for (let k = 0; k < 20; k++) { far(); Object.assign(B[0], { x: 20, y: 0, vx: 0, vy: 0 }); Object.assign(pk, { x: 5, y: 0, z: 3, vx: 80, vy: 0, vz: 2, owner: null, held: null, passTarget: null, inNet: 0, lastTouch: p, shot: { team: p.team, by: p, flat: true } });
+    for (let i = 0; i < 40; i++) g.updatePuck(1 / 120); if (!pk.shot && Math.hypot(pk.vx, pk.vy) < 40) stop++; } ok(stop === 20, 'střela prolétla soupeřem: zastaveno ' + stop + '/20');
+});
 test('počítač: clona před brankou, v oslabení vyhazuje puk a nevyjíždí ze čtverce', (G) => {
   const g = new G.Game({ home: 0, away: 1, humans: [], silent: true }), pk = g.puck, A = g.teams[0], B = g.teams[1], s = A.dir; let n = 0; while (g.state !== 'play' && n++ < 4000) g.update(1 / 60);
   const by = (t, r) => t.skaters.find((p) => p.role === r), put = (p, u, v) => Object.assign(p, { x: s * u, y: s * v, vx: 0, vy: 0, downT: 0 });

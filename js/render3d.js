@@ -1852,6 +1852,7 @@ float wH(vec2 p) {
     if (g && g.boardHits && this.boardMark) { const H = g.boardHits; while (this.bhSeen < H.length) { const h = H[this.bhSeen]; if (this.boardMark(h.x, h.y, h.z, h.a) === false) break; this.bhSeen++; } if ((this.bhT = (this.bhT || 0) + dt) > 0.3) { this.bhT = 0; this.boardFlush(); } }
     if (this.glassU) { const H = (g && g.gHits) || [], gt = g ? g.time : 0; this.glassU.value.forEach((v, i) => { const q = H[i]; if (q && gt - q.t < 1.6) v.set(q.x, q.y, gt - q.t, q.a); else v.w = 0; }); }
     this.puck.position.set(pk.x, (pk.z || 0) + 0.07, -pk.y);
+    { const w = pk.held || pk.owner ? 0 : Math.min(1, (pk.z || 0) * 0.8) * (pk.shot && !(pk.deflT > 0) ? 0.14 : 0.6); this.puck.rotation.set(Math.sin(t * 23) * w, 0, Math.cos(t * 19) * w); }   // puk ve vzduchu se kolébá, po teči víc
     { const hz = pk.z || 0, hk = 1 + hz * 0.22, hs = this.sportOn === 'hockey' && !!g && !pk.held && g.state !== 'zamboni'; this.halo.visible = hs; this.halo.position.set(pk.x, 0.03, -pk.y); this.halo.scale.set(hk, 1, hk); this.halo.material.opacity = clamp(0.85 - hz * 0.05, 0.45, 0.85);
       if (this.benchGrp) this.benchGrp.visible = this.sportOn === 'hockey';
       this.endNets.forEach((m, i) => { m.visible = this.sportOn === 'hockey' && (this.view === 'side' || !!this.rcam || i === 1); }); }   // v pohledu shora by bližší síť clonila
