@@ -12,6 +12,8 @@ const ACH_ICON = { goal: 0, hat: 1, win: 7, wins10: 23, shut: 9, hard: 10, legen
 const WEATHER = ['off', 'moles', 'rain', 'rainmoles', 'random'];
 const PRACTICE = [['shoot', 'STŘELBA A PŘIHRÁVKY', 'Celá formace proti brankáři, bez soupeřů a bez času. Po gólu nebo zákroku dostaneš puk znovu.'],
   ['pp', 'PŘESILOVKA 5 NA 4', 'Útočíš v pásmu proti čtyřem bránícím. Když puk vyjede z pásma, začíná se znovu.'],
+  ['def', 'BRÁNĚNÍ V OSLABENÍ', 'Čtyři proti pěti před tvou brankou. Vyhoď puk z pásma, blokuj střely, ber puk bodyčekem.'],
+  ['fo', 'BULY', 'Vhazování za vhazováním: stiskni A, až puk padá. Uvidíš svou reakci v sekundách.'],
   ['so', 'NÁJEZDY – STŘÍLÍŠ', 'Nekonečné nájezdy na brankáře soupeře.'],
   ['sog', 'NÁJEZDY – CHYTÁŠ', 'Řídíš brankáře: páčka na stranu, kam střelec vystřelí, X = vypíchnout puk.']];
 const BIND_ACTIONS = [['a', 'PŘIHRÁVKA / PŘEPNUTÍ HRÁČE'], ['sh', 'STŘELA / BODYČEK (I RB A X)'], ['b', 'KLIČKA / ŠŤOUCHNUTÍ'], ['y', 'LOB / NAHOZENÍ'],
@@ -209,9 +211,9 @@ const App = {
             else if (k === 'stats') { this.statView = true; this.statTeam = g.teams[1].humans.length && !g.teams[0].humans.length ? 1 : 0; }
             else if (k.t) { k.t.wantPull = !k.t.wantPull; g.paused = false; }
             else {
-              this.game = null; this.newDemo(); try { speechSynthesis.cancel(); } catch (e) {}
+              const pr = g.practice && g.practice.kind; this.game = null; this.newDemo(); try { speechSynthesis.cancel(); } catch (e) {}
 
-              if (this.careerMatch) { const nat = this.careerMatch.nat; this.careerMatch = null; this.screen = 'career'; Career.go(nat ? 'nat' : 'hub'); } else this.go('title');
+              if (this.careerMatch) { const nat = this.careerMatch.nat; this.careerMatch = null; this.screen = 'career'; Career.go(nat ? 'nat' : 'hub'); } else if (pr) this.go('practice', PRACTICE.findIndex((q) => q[0] === pr)); else this.go('title');
             }
           }
           break;
@@ -354,13 +356,13 @@ const App = {
     ctx.font = font(15, 'bold'); ctx.fillStyle = '#8fa6c8'; ctx.textAlign = 'center';
     ctx.fillText('Trénuješ s týmem ' + TEAMS[S.home].city + ' ' + TEAMS[S.home].name + ' (tým vybereš v Exhibici). Všechny ovladače hrají spolu.', R.W / 2, 150);
     PRACTICE.forEach(([, name, desc], i) => {
-      const y = 220 + i * 92, on = this.sel === i;
+      const y = 214 + i * 84, on = this.sel === i;
       R.panel(R.W / 2 - 380, y - 34, 760, 76, on ? 0.95 : 0.6);
       if (on) { R.sel(R.W / 2 - 379, y - 33, 758, 74); }
       ctx.textAlign = 'left'; ctx.textBaseline = 'middle'; ctx.font = font(22); ctx.fillStyle = on ? ACC : '#fff'; ctx.fillText(name, R.W / 2 - 355, y - 10);
       ctx.font = font(14, 'bold'); ctx.fillStyle = '#cfd8ea'; ctx.fillText(desc, R.W / 2 - 355, y + 18);
     });
-    const yb = 220 + PRACTICE.length * 92, on = this.sel === PRACTICE.length;
+    const yb = 214 + PRACTICE.length * 84, on = this.sel === PRACTICE.length;
     R.chromeText('ZPĚT', R.W / 2, yb, on ? 34 : 28, on ? '#fff8d0' : '#fff', on ? ACC : '#8fa4c8');
     ctx.font = font(13, 'bold'); ctx.fillStyle = 'rgba(255,255,255,0.65)'; ctx.textAlign = 'center';
     ctx.fillText('↑↓ výběr   A začít   B zpět   •   Trénink skončíš v pauze (START) → UKONČIT', R.W / 2, 770);
@@ -916,7 +918,7 @@ const App = {
     const it = [['go', 'POKRAČOVAT'], ['tac', 'TAKTIKA FORMACÍ']];
     const hum = g.teams.filter((t) => t.humans.length);
     if (!g.shootout && !g.practice && !g.fb) for (const t of hum) it.push([{ t }, (t.wantPull ? 'VRÁTIT BRANKÁŘE' : 'ODVOLAT BRANKÁŘE') + (hum.length > 1 ? ' ' + t.def.abbr : '')]);
-    it.push(['stats', 'STATISTIKY ZÁPASU'], ['help', 'OVLÁDÁNÍ'], ['set', 'NASTAVENÍ'], ['quit', 'UKONČIT ZÁPAS']);
+    it.push(['stats', 'STATISTIKY ZÁPASU'], ['help', 'OVLÁDÁNÍ'], ['set', 'NASTAVENÍ'], ['quit', g.practice ? 'UKONČIT TRÉNINK' : 'UKONČIT ZÁPAS']);
     return it;
   },
   tacRows(g) {

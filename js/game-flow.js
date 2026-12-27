@@ -50,7 +50,7 @@ gameMixin(class {
     for (let i = hist.length - 2; i >= 0 && assists.length < 2; i--) if (hist[i] !== scorer && !assists.includes(hist[i])) assists.push(hist[i]);
     if (scorer) { scorer.stats.g++; scorer.celebT = 3; scorer.celebK = 'pump'; this.note(scorer, scorer.stats.g >= 3 ? 'HATTRICK!' : 'GÓL!'); }
     this.addMom(team, 0.6); if (!en) opp.goalie.conf = Math.max(-1, (opp.goalie.conf || 0) - 0.5);
-    if (this.practice) this.practice.goals++;
+    if (this.practice) { if (this.practice.kind === 'def') { if (team !== this.teams[0]) this.practice.shots++; } else if (team === this.teams[0] && this.practice.kind !== 'fo') this.practice.goals++; }
     this.achGoal(team, opp, scorer, en);
     for (const a of assists) { a.stats.a++; this.note(a, 'ASISTENCE'); }
     let ppNote = en ? 'Do prázdné branky' : '';

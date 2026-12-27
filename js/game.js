@@ -139,7 +139,7 @@ class Game {
     this.setDirs();
     this.setupFaceoff(...this.practiceSpot());
     this.state = 'intro';
-    if (this.practice) this.showBanner('TRÉNINK', { shoot: 'Střelba a přihrávky', pp: 'Přesilovka 5 na 4', so: 'Nájezdy', sog: 'Nájezdy – jsi brankář' }[this.practice.kind], 2.2);
+    if (this.practice) this.showBanner('TRÉNINK', { shoot: 'Střelba a přihrávky', pp: 'Přesilovka 5 na 4', def: 'Bránění v oslabení', fo: 'Buly', so: 'Nájezdy', sog: 'Nájezdy – jsi brankář' }[this.practice.kind], 2.2);
     else this.showBanner(PERIOD_NAMES[1], this.teams[0].def.city + ' vs ' + this.teams[1].def.city, 2.2);
     if (this.practice && (this.practice.kind === 'so' || this.practice.kind === 'sog')) { this.state = 'play'; this.startShootout(); }
     this.storyN = 0; if (this.cfg.story && !this.silent) this.queueStory(4.5);
@@ -246,6 +246,8 @@ class Game {
         if (this.period === 3 && !this.lastMin && !this.practice && this.clock < Math.min(60, this.periodLen * 0.2)) { this.lastMin = true; this.say('Poslední minuta!', false, 1); }
         if (!this.practice) this.clock -= h;
         else if (this.practice.kind === 'pp' && this.teams[0].dir * pk.x < RINK.BLUE_X - 3 && !pk.inNet) { this.whistle('VYHOZENO', this.practiceSpot()); break; }
+        else if (this.practice.kind === 'def' && this.teams[0].dir * pk.x > -RINK.BLUE_X + 3) { this.practice.shots++; this.practice.goals++; this.whistle('UBRÁNĚNO!', this.practiceSpot()); break; }
+        else if (this.practice.kind === 'fo' && this.time - this.practice.foT > 1.8) { this.setupFaceoff(...this.practiceSpot()); break; }
         this.thinkAll(h);
         this.movePlayers(h);
         this.updatePuck(h);
@@ -280,9 +282,9 @@ class Game {
         }
         break;
       case 'goal':
-        this.glide(); this.celebrate(); this.movePlayers(h); this.updatePuck(h);
+        this.glide(); if (!this.practice) this.celebrate(); this.movePlayers(h); this.updatePuck(h);
         if (this.stateT < 1.2) this.record();
-        if (this.stateT > 4.4) this.afterGoal();
+        if (this.stateT > (this.practice ? 2 : 4.4)) this.afterGoal();   // v tréninku se neslaví, hned další pokus
         break;
       case 'replay': {
         const r = this.replay;

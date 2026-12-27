@@ -271,6 +271,7 @@ gameMixin(class {
     this.state = 'faceoff'; this.stateT = 0; this.camSnap = true; this.foWait = rand(0.6, 1.7);   // rozhodčí hodí puk pokaždé jinak brzy, nejde to naučit nazpaměť
     if ((this.foHint = (this.foHint || 0) + 1) <= 3) for (const h of this.humans) if (h.player && h.player.foTake) this.note(h.player, 'STISKNI A, AŽ PUK PADÁ');
     this.updateRefs(0, true);   // až teď: vhazující rozhodčí se postaví přímo k bodu vhazování
+    if (this.practice) for (const p of this.all) p.stamina = 1;   // v tréninku se nestřídá, každý pokus začíná odpočatý
     if (this.practice && this.practice.kind === 'shoot') {
       const t = this.teams[0], h = this.humans[0], p = (h && h.player) || t.skaters[0];
       Object.assign(pk, { z: 0, owner: p, lastTouch: p, history: [p] });
@@ -299,7 +300,7 @@ gameMixin(class {
       this.pop('VÁZÁNÍ', fx, fy, '#cfd8ea');
     } else {
       const win = Math.random() < clamp(pr0, 0.08, 0.92) ? 0 : 1, W = this.teams[win], s = W.dir;
-      c[win].stats.fw++; c[1 - win].stats.fl++;
+      c[win].stats.fw++; c[1 - win].stats.fl++; if (this.practice && win === 0) this.practice.foWin = true;
       const hw = this.humans.find((q) => q.player === c[win]);
       const fwd = hw ? hw.foFwd : (W.cpu && s * fx > 40 && Math.random() < 0.25);
       // stažení dozadu míří na vlastního hráče za buly (obránce), ne naslepo – v obranném pásmu by jinak puk skončil u soupeřova křídla v brankovišti
@@ -314,6 +315,11 @@ gameMixin(class {
     }
     if (pk.lastTouch) { c[0].pickCD = Math.max(c[0].pickCD, 0.2); c[1].pickCD = Math.max(c[1].pickCD, 0.2); }
     if (this.foBack) { this.foBack.pickCD = 0.5; this.foBack = null; }   // vítěz stažení si puk hned nebere zpátky – jede k obránci
+    if (this.practice && this.practice.kind === 'fo') {
+      const P = this.practice, h = this.humans.find((q) => q.player === c[0]); P.shots++; if (P.foWin) P.goals++; P.foWin = false; P.foT = this.time;
+      P.last = h ? h.foPress : -9; if (P.last >= 0 && P.last < 9) { P.sum = (P.sum || 0) + P.last; P.cnt = (P.cnt || 0) + 1; }
+      const w = pk.lastTouch && pk.lastTouch === c[0]; if (pk.lastTouch) this.pop((w ? 'VYHRÁNO' : 'PROHRÁNO') + (P.last >= 0 && P.last < 9 ? '  ' + P.last.toFixed(2) + ' S' : ''), fx, fy + 7, w ? '#7dff8a' : '#ff8a7a');
+    }
     for (const p of this.all) { p.foTake = false; p.foReady = false; }
     c[0].foSwipe = c[1].foSwipe = 0.35;
     this.state = 'play'; this.stateT = 0;

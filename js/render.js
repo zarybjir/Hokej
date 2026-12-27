@@ -376,7 +376,8 @@ const R = {
     }
     if (g.practice) {
       const P = g.practice, sh = P.kind === 'so' || P.kind === 'sog' ? P.shots : A.shots;
-      const txt = 'TRÉNINK  ' + (P.kind === 'sog' ? 'ZÁKROKY ' + (P.shots - P.goals) + ' / ' + P.shots : 'GÓLY ' + P.goals + ' / STŘELY ' + sh);
+      const txt = (P.kind === 'fo' || P.kind === 'def' ? '' : 'TRÉNINK  ') + (P.kind === 'sog' ? 'ZÁKROKY ' + (P.shots - P.goals) + ' / ' + P.shots : P.kind === 'def' ? 'UBRÁNĚNO ' + P.goals + ' / ' + P.shots : P.kind === 'fo' ? 'BULY ' + P.goals + ' / ' + P.shots + (P.cnt ? '  REAKCE ' + (P.sum / P.cnt).toFixed(2) + ' S' : '') : 'GÓLY ' + P.goals + ' / STŘELY ' + sh)
+        + (P.shots > 4 && P.kind !== 'shoot' && P.kind !== 'pp' ? '  ' + Math.round(100 * (P.kind === 'sog' ? P.shots - P.goals : P.goals) / P.shots) + ' %' : '');
       const w = LED.width(txt, 3) + 30; LED.panel(ctx, this.W / 2 - w / 2, this.H - 100, w, 38, 3); LED.text(ctx, txt, this.W / 2, this.H - 81, 3, { align: 'center', color: '#7dff8a' });
     }
     if (g.shootout && !g.practice) this.drawShootoutHUD(g, t);

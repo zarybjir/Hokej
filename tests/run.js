@@ -188,8 +188,22 @@ test('trestné střílení: faul zezadu v úniku', (G) => {
   ok(was, 'nájezd neproběhl'); ok(!g.shootout && g.state !== 'shootout', 'hra se po trestném střílení nevrátila');
 });
 
+test('počítač: stojícímu hráči u mantinelu nebo za brankou puk do chvíle vezme', (G) => {
+  for (const diff of [2, 4]) { const g = new G.Game({ home: 3, away: 7, humans: [{ dev: idleDev(), team: 0 }], silent: true, diff, periodLen: 300, penalties: false, injuries: false }); let run = 0, mx = 0;
+    for (let i = 0; i < 60 * 120; i++) { g.update(1 / 60); const o = g.puck.owner; run = g.state === 'play' && o && o.ctrl >= 0 ? run + 1 / 60 : 0; mx = Math.max(mx, run); }
+    ok(mx < 25, 'obtížnost ' + diff + ': nehybný hráč držel puk ' + mx.toFixed(0) + ' s'); }
+});
+test('trénink: buly měří reakci a počítá výhry, bránění počítá jen ubráněné pokusy, gól soupeře v přesilovce se nepočítá', (G) => {
+  const mk = (practice) => new G.Game({ home: 2, away: 5, humans: [{ dev: idleDev(), team: 0, assist: 0 }], silent: true, practice, penalties: false, offside: false, icing: false });
+  let g = mk('fo'); for (let t = 0; t < 40; t += 1 / 60) { g.update(1 / 60); const h = g.humans[0]; if (g.state === 'faceoff' && g.puck.drop && h.foPress < 0 && g.time - g.foDrop > 0.2) h.foPress = 0.2; }
+  ok(g.practice.shots >= 7 && g.practice.goals > g.practice.shots * 0.5 && Math.abs(g.practice.sum / g.practice.cnt - 0.2) < 0.01, 'buly: ' + JSON.stringify(g.practice));
+  g = mk('def'); ok(g.teams[0].skaters.length === 4 && g.teams[1].skaters.length === 5, 'bránění není 4 na 5');
+  for (let i = 0; i < 1200 && g.state !== 'play'; i++) g.update(1 / 60); Object.assign(g.puck, { x: 0, y: 0, z: 0, vx: 0, vy: 0, owner: null }); g.update(1 / 60); ok(g.practice.goals === 1 && g.practice.shots === 1 && g.state === 'stop', 'vyhození se nepočítá jako ubráněné');
+  g.state = 'play'; g.puck.history = []; g.goal(-g.teams[0].dir); ok(g.practice.goals === 1 && g.practice.shots === 2, 'inkasovaný gól se započítal jako ubráněný');
+  g = mk('pp'); g.state = 'play'; g.puck.history = []; g.goal(-g.teams[0].dir); ok(g.practice.goals === 0, 'gól soupeře v přesilovce se počítá hráči');
+});
 test('trénink: všechny druhy běží bez chyby', (G) => {
-  for (const kind of ['shoot', 'pp', 'so', 'sog']) {
+  for (const kind of ['shoot', 'pp', 'def', 'fo', 'so', 'sog']) {
     const g = new G.Game({ home: 2, away: 5, humans: [{ dev: idleDev(), team: 0, assist: 0 }], silent: true, practice: kind, penalties: false, offside: false, icing: false });
     for (let t = 0; t < 60; t += 1 / 60) { g.update(1 / 60); if (g.state === 'replay') g.endReplay(); }
     ok(g.state !== 'final', kind + ': trénink skončil sám');

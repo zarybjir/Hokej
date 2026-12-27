@@ -90,12 +90,14 @@ gameMixin(class {
   practiceSpot() {
     const pr = this.practice; if (!pr) return [0, 0];
     const s = this.teams[0].dir;
-    return pr.kind === 'pp' ? [s * 69, Math.random() < 0.5 ? 22 : -22] : [s * 20, 0];
+    const y = Math.random() < 0.5 ? 22 : -22;
+    if (pr.kind === 'fo') return pick([[0, 0], [s * 69, y], [-s * 69, y], [s * 20, y], [-s * 20, y]]);
+    return pr.kind === 'pp' ? [s * 69, y] : pr.kind === 'def' ? [-s * 69, y] : [s * 20, 0];
   }
   // 3 na 3 v prodloužení: centr, křídlo, obránce; vyloučení soupeře přidá čtvrtého hráče (pravidlo NHL)
   baseRoles(t) {
     const pr = this.practice;
-    if (pr && t !== this.teams[0]) return pr.kind === 'pp' ? ['C', 'RW', 'LD', 'RD'] : [];
+    if (pr && (t === this.teams[0]) === (pr.kind === 'def')) return pr.kind === 'pp' || pr.kind === 'def' ? ['C', 'RW', 'LD', 'RD'] : pr.kind === 'fo' ? ROLES : [];
     if (!this.ot3() && !this.cfg.three) return ROLES;
     const mine = this.penalties.filter((pn) => pn.team === t).length, theirs = this.penalties.filter((pn) => pn.team !== t).length;
     return theirs > mine ? ['C', 'LW', 'RW', 'LD'] : ['C', 'RW', 'LD'];

@@ -193,6 +193,12 @@ gameMixin(class {
         const gap = clamp(2.5 + osp * 0.1, 2.5, 5);
         tx = os.x + os.vx * lead + ux * gap; ty = os.y + os.vy * lead + uy * gap;
       }
+      // nosič stojí (typicky zády u mantinelu): objet ho k puku, který kryje tělem; kdo ho takhle zavře, po chvíli mu puk vyrazí
+      if (!this.fb && !o.isGoalie && osp < 5 && d < 14) {
+        const qx = pk.x - o.x, qy = pk.y - o.y, ql = Math.hypot(qx, qy) || 1; tx = pk.x + qx / ql * 2; ty = pk.y + qy / ql * 2;
+        p.pinT = o.spdN < 5 ? Math.max(0, (p.pinT || 0) + (d < 6.5 ? h : -h)) : 0;
+        if (p.pinT > 1.6 - 0.25 * this.aggrFor(t)) { p.pinT = 0; const a = Math.atan2(-o.y, -o.x) + rand(-1.1, 1.1); this.loosePuck(o, Math.cos(a) * rand(6, 11), Math.sin(a) * rand(6, 11)); o.pickCD = 0.5; p.pickCD = 0.1; o.stagT = 0.35; this.sfx('board', 0.3); return; }
+      } else p.pinT = 0;
       // oslabení ve vlastním pásmu: za nosičem na modré nebo u mantinelu se nevyjíždí, hráč jen zavře střeleckou dráhu na kraji čtverce
       if (!this.fb && t.skaters.length < this.other(t).skaters.length && s * os.x < -RINK.BLUE_X && dl > 30) { tx = os.x + ux * (dl - 25); ty = os.y + uy * (dl - 25); }
       turbo = d > 14 && p.stamina > 0.3; urg = true;
@@ -258,6 +264,9 @@ gameMixin(class {
     if (urg || brake) p.ai.rest = false; else if (d < 2) p.ai.rest = true; else if (d > 5) p.ai.rest = false;
     if (d < 1.2 || p.ai.rest || (kb && dn < 2)) { p.inX = 0; p.inY = 0; }
     else { const m = brake ? clamp(dn / 6, 0, 1) : urg ? 1 : p.ai.offer > this.time ? clamp(dn / 6, 0, 1) : clamp(dn / 10, 0, 1); p.inX = (dx / dn) * m; p.inY = (dy / dn) * m; }   // při nabízení se hýbe svižněji
+    // zaklíněný (typicky o brankáře nebo tyčku): chce jet a stojí na místě → chvíli objíždí směrem od branky
+    if (urg && d > 4 && p.spdN < 1.5) { if ((p.ai.stuck = (p.ai.stuck || 0) + h) > 0.5) { p.ai.stuck = 0; p.ai.free = this.time + 0.6; } } else p.ai.stuck = 0;
+    if (p.ai.free > this.time) { p.inX = -sgn(p.x) * 0.9; p.inY = sgn(dy0) * 0.45; }
     // ruka na páčce: směr se mění plynule (asi 0,1 s), ne skokem mezi snímky
     const ka = Math.min(1, h * 14), ai = p.ai; p.inX = ai.ix = (ai.ix || 0) + (p.inX - (ai.ix || 0)) * ka; p.inY = ai.iy = (ai.iy || 0) + (p.inY - (ai.iy || 0)) * ka;
     if (this.backpedal(p, d)) { const o = pk.owner || pk; p.stance = Math.atan2(o.y - p.y, o.x - p.x); p.turbo = false; return; }

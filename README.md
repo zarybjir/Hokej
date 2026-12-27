@@ -135,7 +135,7 @@ PŘE: šikovnější hráč přesněji nahraje do běhu, naslepo za záda a na d
 tým dlouho drží puk v útočném pásmu, bránící hráči se rychleji unavují.
 
 **Režimy:** *Exhibice* (5 na 5 nebo **3 na 3**), *Kariéra*, *Trénink* (střelba a přihrávky bez soupeřů,
-přesilovka 5 na 4, nájezdy jako střelec nebo brankář) a *Výzvy* — 24 úspěchů (hattrick, čisté konto,
+přesilovka 5 na 4, bránění v oslabení, buly s měřením reakce, nájezdy jako střelec nebo brankář) a *Výzvy* — 24 úspěchů (hattrick, čisté konto,
 obrat, gól v oslabení, nájezdy, mistr ligy…), ukládají se v zařízení.
 
 **Brankáři:** střelu čtou předem (jdou k ledu nebo zvedají ruku na správnou stranu, lepší brankář dřív). Lapačka
