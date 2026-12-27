@@ -122,6 +122,7 @@ const R = {
       const q = G3.toScreen(C.TEE, g.aim.y, 0.05);
       if (q) { ctx.strokeStyle = '#ffd21f'; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(q[0], q[1], 13 + Math.sin(t * 6) * 2, 0, TAU); ctx.stroke(); }
     }
+    if (g.state !== 'final' && g.state !== 'intro') this.houseMap(g, hum);
     // tabule: skóre po endech, kdo má poslední kámen (●), zbývající kameny
     const P = 3, x = 16, y = 12, n = Math.max(g.ends, A.byEnd.length + (g.state === 'final' ? 0 : 1)), cw = 30, w = 150 + n * cw + 70;
     LED.panel(ctx, x, y, w, 88, P);
@@ -138,12 +139,13 @@ const R = {
       const used = g.stones.filter((s) => s.team === T).length, yy = y + 104 + i * 22;
       for (let k = 0; k < 8; k++) { ctx.beginPath(); ctx.arc(x + 14 + k * 20, yy, 7, 0, TAU); if (k < 8 - used) { ctx.fillStyle = T.jersey; ctx.fill(); ctx.strokeStyle = 'rgba(255,255,255,0.8)'; ctx.lineWidth = 1.5; ctx.stroke(); } else { ctx.strokeStyle = 'rgba(255,255,255,0.25)'; ctx.lineWidth = 1.5; ctx.stroke(); } }
     });
+    if (g.state !== 'final' && g.state !== 'endScore') { const r = g.countEnd(), tx = r.team ? 'BODUJE ' + r.team.def.abbr + ' +' + r.pts : 'DŮM PRÁZDNÝ'; LED.panel(ctx, x, y + 142, LED.width(tx, 2.5) + 24, 30, 2.5); LED.text(ctx, tx, x + 12, y + 157, 2.5, { color: r.team ? '#ffd21f' : '#8a93a6' }); }
     // kdo hraje a co dělat
     const who = g.T.def.abbr + (hum ? '' : ' (POČÍTAČ)');
     let tip = '';
-    if (g.state === 'aim') tip = hum ? 'PÁČKA = MÍŘENÍ   Y = SMĚR ' + (g.aim.spin > 0 ? '↶' : '↷') + '   LB/RB = ROTACE ' + Math.round(Math.abs(g.aim.spin) * 2) + '/' + stoneMaxSpin(g.T.stone) + '   A = SÍLA' : 'HRAJE ' + who + '   (DRŽ A = ZRYCHLIT)';
+    if (g.state === 'aim') tip = hum ? (g.T.humans.length > 1 ? 'HÁZÍ HRÁČ ' + (g.T.humans[(g.n >> 1) % g.T.humans.length].idx + 1) + '   ' : '') + 'PÁČKA = MÍŘENÍ   Y = SMĚR ' + (g.aim.spin > 0 ? '↶' : '↷') + '   LB/RB = ROTACE ' + Math.round(Math.abs(g.aim.spin) * 2) + '/' + stoneMaxSpin(g.T.stone) + '   A = SÍLA' : 'HRAJE ' + who + '   (DRŽ A = ZRYCHLIT)';
     else if (g.state === 'power') tip = 'A = ODHODIT   B = ZPĚT K MÍŘENÍ';
-    else if (g.state === 'slide' || g.state === 'run') tip = hum ? (g.sweep ? 'ZAMETÁŠ!' : 'DRŽ X = ZAMETAT (KÁMEN DOJEDE DÁL A ROVNĚJI)') : 'HRAJE ' + who + '   (DRŽ A = ZRYCHLIT)';
+    else if (g.state === 'slide' || g.state === 'run') tip = hum ? (g.sweep ? 'ZAMETÁŠ!' : 'DRŽ X = ZAMETAT (AŽ K ZELENÉ TEČCE)') : 'HRAJE ' + who + '   (DRŽ A = ZRYCHLIT)';
     if (tip) { const tw = LED.width(tip, 2.5) + 30; LED.panel(ctx, this.W / 2 - tw / 2, this.H - 48, tw, 36, 2.5); LED.text(ctx, tip, this.W / 2, this.H - 30, 2.5, { align: 'center', color: g.sweep ? '#7dff8a' : '#ffd21f' }); }
     // ukazatel síly: stráž / do domu / vyražení
     if (g.state === 'power') {
@@ -159,6 +161,26 @@ const R = {
     if (g.state === 'endScore') { const r = g.lastEnd; big('KONEC ' + g.end + '. ENDU', r.team ? r.team.def.city.toUpperCase() + ' +' + r.pts : 'BEZ BODU', 'A - POKRAČOVAT'); }
     if (g.state === 'final') big('KONEC ZÁPASU', 'VÍTĚZ: ' + g.winner.def.city.toUpperCase() + '  ' + A.score + ':' + B.score, 'A - ZPĚT DO MENU');
     if (Settings.data.fps) LED.text(ctx, Math.round(App.fps) + ' FPS', this.W - 12, 18, 2, { align: 'right', color: '#7dff8a' });
+  },
+  // výřez domu shora: kameny ve hře a u tvého kamene v pohybu místo, kde zastaví sám (bílý kruh) a kam ho nejdál dovede zametání (zelený)
+  houseMap(g, hum) {
+    const ctx = this.ctx, C = CURL, k = 11, w = C.HW * 2 * k, x0 = C.TEE - 16, h = (C.BACK - x0 + 1) * k, X = this.W - w - 22, Y = 16, at = (x, y) => [X + w / 2 - y * k, Y + (C.BACK + 0.5 - x) * k];
+    const dot = (x, y, r, fill, line, lw) => { const q = at(x, y); ctx.beginPath(); ctx.arc(q[0], q[1], r, 0, TAU); if (fill) { ctx.fillStyle = fill; ctx.fill(); } if (line) { ctx.strokeStyle = line; ctx.lineWidth = lw || 2; ctx.stroke(); } };
+    LED.panel(ctx, X - 6, Y - 6, w + 12, h + 12, 3);
+    ctx.save(); ctx.beginPath(); ctx.rect(X, Y, w, h); ctx.clip(); ctx.fillStyle = '#e6eef8'; ctx.fillRect(X, Y, w, h);
+    dot(C.TEE, 0, C.HOUSE * k, '#2f6fc4'); dot(C.TEE, 0, 4 * k, '#f4f8fd'); dot(C.TEE, 0, 2 * k, '#d23a34'); dot(C.TEE, 0, 0.6 * k, '#f4f8fd');
+    ctx.fillStyle = 'rgba(20,30,50,0.45)'; ctx.fillRect(X + w / 2 - 0.5, Y, 1, h); ctx.fillRect(X, at(C.TEE, 0)[1] - 0.5, w, 1); ctx.fillRect(X, at(C.BACK, 0)[1] - 0.5, w, 1);
+    for (const s of g.stones) if (!s.out) { dot(s.x, s.y, 7, s.team.jersey, '#10141d', 3); dot(s.x, s.y, 7, null, '#fff', 1); }
+    const c = g.cur;
+    if (g.state === 'aim' || g.state === 'power') dot(C.TEE, g.aim.y, 8, null, '#ffb400', 3);
+    else if (hum && c && !c.out && !c.hit && (g.state === 'run' ? c.moving : g.state === 'slide')) {
+      const from = g.state === 'run' ? c : { x: C.HOG1, y: 0, vx: Math.cos(g.ang) * g.v0, vy: Math.sin(g.ang) * g.v0 }, end = (sw) => curlPath(from.x, from.y, from.vx, from.vy, c.spin, sw, null, null, c.grip), a = end(false), b = end(true);
+      // místo dojezdu mimo výřez se přichytí k jeho okraji
+      const px = (x) => clamp(x, x0 + 0.3, C.BACK), qa = at(px(a.x), a.y), qb = at(px(b.x), b.y);
+      ctx.strokeStyle = '#14a04a'; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(...qa); ctx.lineTo(...qb); ctx.stroke(); dot(px(b.x), b.y, 6, '#14a04a', '#fff', 1.5);
+      dot(px(a.x), a.y, 9, null, '#10141d', 6); dot(px(a.x), a.y, 9, null, '#fff', 3);
+    }
+    ctx.restore();
   },
   // kam kamera míří vůči puku: kousek dopředu po směru puku a k ovládanému hráči, aby zůstal v obraze (puk z obrazu nevyjede); wide = o kolik odjede, když je hráč daleko
   camAim(g, pk) {

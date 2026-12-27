@@ -59,7 +59,7 @@ class Curling {
     this.all = []; this.refs = []; this.penalties = []; this.pops = []; this.injuries = []; this.stars = [];
     this.banner = null; this.lower = null; this.toast = null; this.shake = 0; this.paused = false; this.over = false; this.camSnap = true;
     this.puck = { x: CURL.TEE - 8, y: 0, z: 0, vx: 0, vy: 0, owner: null, held: null };   // jen cíl kamery
-    this.hammer = 1;   // poslední kámen v 1. endu mají hosté
+    this.hammer = Math.random() < 0.5 ? 0 : 1;   // poslední kámen v 1. endu se losuje
     this.startEnd();
     this.state = 'intro'; this.stateT = 0;
     this.msg = { text: 'CURLING', sub: this.teams[0].def.city + ' vs ' + this.teams[1].def.city + '  •  ' + this.ends + ' ENDŮ', t: 0, dur: 2.4 };
@@ -73,7 +73,7 @@ class Curling {
   nextThrow() {
     const T = this.T = this.curTeam();
     this.wDraw = curlW(CURL.TEE - CURL.HOG1, T.stone.m);
-    this.aim = { y: 0, spin: 1, w: 0 }; this.meter = 0; this.meterDir = 1; this.sweep = false; this.cur = null; this.ai = null;
+    this.aim = { y: 0, spin: 1, w: 0 }; this.meter = 0; this.meterDir = 1; this.sweep = false; this.cur = null; this.ai = null; this.cand = null;
     this.state = 'aim'; this.stateT = 0;
     const [th, s1, s2, skip] = T.crew;
     Object.assign(th, { x: CURL.HACK + 1.5, y: 0, dir: 0, spdN: 0, lunge: 0.6, sweep: false, noBroom: true });
@@ -103,7 +103,8 @@ class Curling {
     this.time += dt; this.stateT += dt;
     if (this.msg) { this.msg.t += dt; if (this.msg.t > this.msg.dur) this.msg = null; }
     for (const p of this.pops) p.t += dt; this.pops = this.pops.filter((p) => p.t < 1.6);
-    const T = this.T, hm = T.humans[0], d = hm ? hm.dev : null, [th, s1, s2, skip] = T.crew;
+    const T = this.T, hm = T.humans[(this.n >> 1) % (T.humans.length || 1)], d = hm ? hm.dev : null,   // dva lidé v týmu se střídají po hodech
+      [th, s1, s2, skip] = T.crew;
     switch (this.state) {
       case 'intro': if (this.stateT > 2.4) { this.state = 'aim'; this.stateT = 0; } break;
       case 'aim': {
@@ -115,9 +116,9 @@ class Curling {
           else if (d.pressed('lb') || d.pressed('rb')) { this.aim.spin = sg * clamp(lv + (d.pressed('rb') ? 1 : -1), 1, mx) * 0.5; this.sfx('stick', 0.4); }
           if (d.pressed('a') && this.stateT > 0.3) { this.state = 'power'; this.stateT = 0; this.meter = 0; this.meterDir = 1; }
         } else {
-          if (!this.ai) this.ai = this.aiShot();
-          this.aim.y += (this.ai.y - this.aim.y) * Math.min(1, dt * 4); this.aim.spin = this.ai.spin;
-          if (this.stateT > 1.1) { this.aim.y = this.ai.y; this.aim.w = this.ai.w; this.release(this.ai.tx); }
+          if (!this.ai) this.aiThink();
+          if (this.ai) { this.aim.y += (this.ai.y - this.aim.y) * Math.min(1, dt * 4); this.aim.spin = this.ai.spin; }
+          if (this.ai && this.stateT > 1.1) { this.aim.y = this.ai.y; this.aim.w = this.ai.w; this.release(this.ai.tx); }
         }
         skip.broomAt = [CURL.TEE, this.aim.y]; skip.y = this.aim.y + 0.4;
         this.puck.x = CURL.TEE - 9; this.puck.y = this.aim.y * 0.4;
@@ -141,8 +142,8 @@ class Curling {
       case 'run': {
         const c = this.cur;
         // zametání: člověk drží X, počítač zametá, když kámen nedojede k cíli
-        if (d) this.sweep = !!d.st.x && !c.hit && c.x < CURL.TEE + 2;
-        else { this.aiT = (this.aiT || 0) - dt; if (this.aiT <= 0) { this.aiT = 0.25; const r = curlPath(c.x, c.y, c.vx, c.vy, c.spin, false, null, null, c.grip); this.sweep = !c.hit && c.moving && r.x < this.tx - 1.2; } }
+        if (d) this.sweep = T.humans.some((q) => q.dev.st.x) && !c.hit && c.x < CURL.TEE + 2;
+        else { this.aiT = (this.aiT || 0) - dt; if (this.aiT <= 0) { this.aiT = 0.25; const r = curlPath(c.x, c.y, c.vx, c.vy, c.spin, false, this.tx, null, c.grip); this.sweep = !c.hit && c.moving && (r.x < this.tx - 1.2 || (this.ai.kind === 'takeout' && (r.yAt - this.ai.y) * Math.sign(c.spin) > 0.25)); } }   // krátký kámen dometou, u vyražení i ten, který zatáčí moc
         if (!c.moving) this.sweep = false;
         if (this.sweep && this.time - (this.swT || 0) > 0.16) { this.swT = this.time; this.sfx('rim', 0.35); }
         for (let i = 0; i < 2; i++) this.stepStones(dt / 2);
@@ -160,7 +161,7 @@ class Curling {
         if (!mv.length) { this.settle(); }
         break;
       }
-      case 'settle': if (this.stateT > 1.1) { this.n++; if (this.n >= 16) this.finishEnd(); else this.nextThrow(); } break;
+      case 'settle': if (this.stateT > 1.1 && !this.msg) { this.n++; if (this.n >= 16) this.finishEnd(); else this.nextThrow(); } break;
       case 'endScore': if (this.stateT > 6) this.confirm(); break;
     }
   }
@@ -170,9 +171,9 @@ class Curling {
     const st = T.stone;
     this.v0 = curlV0(w, st.m); this.tx = tx != null ? tx : CURL.TEE;
     let ang = curlAngle(this.v0, this.aim.spin, this.tx, this.aim.y, st.grip);
-    if (T.cpu) { const e = [1.5, 1.1, 0.8, 0.5, 0.3][this.diffI]; ang += gauss() * 0.0045 * e; this.v0 *= 1 + gauss() * 0.012 * e; }
+    if (T.cpu) { const e = this.aiErr(); ang += gauss() * 0.0045 * e; this.v0 *= 1 + gauss() * 0.012 * e; }
     else { ang += gauss() * 0.0024 * st.bal; this.v0 *= 1 + gauss() * 0.006 * st.bal; }   // hůř vyvážený kámen se pouští méně přesně
-    this.ang = ang;
+    this.ang = ang; this.snap = this.stones.map((s) => ({ s, ...s }));   // rozestavení před hodem (volná stráž)
     this.cur = { team: T, x: CURL.HACK + 4, y: 0, vx: 0, vy: 0, spin: this.aim.spin, m: st.m, grip: st.grip, moving: false, out: false, hit: false, no: this.stones.length };
     this.stones.push(this.cur); T.shots++;
     this.state = 'slide'; this.stateT = 0; this.sfx('stick', 0.6);
@@ -198,6 +199,10 @@ class Curling {
     const c = this.cur;
     // kámen, který nepřejel vzdálenou čáru a ničeho se nedotkl, se odstraní
     if (!c.out && !c.hit && c.x < CURL.HOG2 + CURL.R) { c.out = true; this.pops.push({ text: 'NEDOJEL', x: c.x, y: c.y, t: 0, color: '#ff9a7a' }); }
+    if (this.fgzBroken(this.snap, c.team)) {
+      for (const o of this.snap) Object.assign(o.s, { x: o.x, y: o.y, out: o.out, vx: 0, vy: 0, moving: false });
+      c.out = true; this.sfx('whistle'); this.msg = { text: 'VOLNÁ STRÁŽ', sub: 'STRÁŽ SMÍ VYRAZIT AŽ 6. KÁMEN – KAMENY SE VRACEJÍ', t: 0, dur: 2.6 };
+    }
     this.state = 'settle'; this.stateT = 0; this.sweep = false;
     for (const p of this.T.crew) { p.sweep = false; p.spdN = 0; p.broomAt = null; }
   }
@@ -217,23 +222,58 @@ class Curling {
     } else if (this.state === 'final' && this.stateT > 1.5) this.over = true;
   }
   // ---------- počítač: výběr hodu ----------
-  aiShot() {
-    const T = this.T, O = this.other(T), st = this.inPlay().filter((s) => this.inHouse(s)).sort((a, b) => this.dist(a) - this.dist(b));
-    const shot = st[0], spin = Math.random() < 0.5 ? 1 : -1, left = 16 - this.n;
-    // soupeř má nejbližší kámen: buď ho vyrazit, nebo dojet ještě blíž ke středu (když je kde)
-    if (shot && shot.team === O) {
-      const dS = this.dist(shot);
-      if (dS < 1.6 || Math.random() < 0.45) return { y: shot.y, tx: shot.x, w: clamp(0.6 + rand(-0.05, 0.12), 0, 1), spin, kind: 'takeout' };
-      const side = shot.y >= 0 ? -1 : 1, r = rand(0, Math.max(0.3, dS - 1.3));
-      return { y: side * r * 0.8, tx: CURL.TEE - rand(0, 0.8), w: curlW(CURL.TEE - CURL.HOG1, T.stone.m), spin, kind: 'draw' };
-    }
-    // vedeme v domě a end se chýlí ke konci: postavit stráž před dům
-    if (shot && shot.team === T && left <= 8 && Math.random() < 0.5) { const gx = CURL.TEE - rand(10, 15); return { y: shot.y * 0.6 + rand(-1, 1), tx: gx, w: curlW(gx - CURL.HOG1, T.stone.m), spin, kind: 'guard' }; }
-    // jinak dojet do domu, co nejblíž středu (mimo místa, kde už kámen stojí)
-    let y = rand(-2.2, 2.2), x = CURL.TEE - rand(-0.5, 2.5);
-    for (let k = 0; k < 6 && this.inPlay().some((s) => Math.hypot(s.x - x, s.y - y) < 1.6); k++) { y = rand(-3.5, 3.5); x = CURL.TEE - rand(-1, 3.5); }
-    return { y, tx: x, w: curlW(x - CURL.HOG1, T.stone.m), spin, kind: 'draw' };
+  // možné hody: dojet do domu, přimrznout k nejlepšímu kameni, vyrazit, postavit stráž, zahodit (prázdný end)
+  aiShots() {
+    const T = this.T, st = this.inPlay().sort((a, b) => this.dist(a) - this.dist(b)), shot = st.find((s) => this.inHouse(s)), out = [];
+    const add = (kind, tx, y, w, k = 1) => { for (const spin of [-k, k]) out.push({ kind, tx, y, spin, w: w == null ? curlW(tx - CURL.HOG1, T.stone.m) : w }); };
+    for (const y of [-3, -1.4, 0, 1.4, 3]) add('draw', CURL.TEE - 0.4, y);
+    if (shot) add('draw', shot.x - 1.05, shot.y);
+    st.filter((s) => s.team !== T).slice(0, 4).forEach((s, i) => { add('takeout', s.x, s.y, 0.62); if (i < 2) add('takeout', s.x, s.y, 0.4, 1.5); });   // druhé je měkčí a obtočí stráž
+    if (this.n < 14) add('guard', CURL.TEE - 10, shot && shot.team === T ? shot.y : 0);
+    if (this.n === 15) out.push({ kind: 'through', tx: CURL.TEE, y: 6, spin: 1, w: 1 });
+    return out;
   }
+  aiErr() { return [3.4, 2.5, 2, 1.5, 0.35][this.diffI]; }   // nepřesnost odhodu počítače
+  // hod zkusmo přehraje na kopii kamenů (třikrát s vlastní nepřesností) a ocení, co po něm zůstane
+  aiTry(c) {
+    const T = this.T, e = this.aiErr(), v = curlV0(c.w, T.stone.m), a = curlAngle(v, c.spin, c.tx, c.y, T.stone.grip); let sum = 0;
+    for (let k = -1; k <= 1; k++) {
+      const q = Object.create(Curling.prototype), a1 = a + k * 0.0045 * e, v1 = v * (1 + (k ? gauss() * 0.012 * e : 0));
+      q.silent = true; q.shake = 0; q.sweep = false; q.T = { hits: 0 }; q.stones = this.stones.filter((s) => !s.out).map((s) => ({ ...s }));
+      const snap = q.stones.map((s) => ({ s, ...s }));
+      q.stones.push(q.cur = { team: T, x: CURL.HOG1, y: 0, vx: Math.cos(a1) * v1, vy: Math.sin(a1) * v1, spin: c.spin, m: T.stone.m, grip: T.stone.grip, moving: true, out: false, hit: false });
+      for (let i = 0; i < 3000 && q.stones.some((s) => s.moving && !s.out); i++) q.stepStones(1 / 60);
+      if (!q.cur.hit && q.cur.x < CURL.HOG2 + CURL.R) q.cur.out = true;
+      if (this.fgzBroken(snap, T)) { for (const o of snap) o.s.out = false, o.s.x = o.x, o.s.y = o.y; q.cur.out = true; }
+      sum += this.aiValue(q, T);
+    }
+    return sum / 3;
+  }
+  aiValue(q, T) {
+    const r = q.countEnd(), p = r.team === T ? r.pts : -r.pts, mine = this.teams[this.hammer] === T;
+    if (this.n >= 15) {   // poslední kámen: rozhoduje výsledek endu; kdo boduje, přijde o výhodu posledního kamene
+      const lead = T.score - this.other(T).score + p;
+      if (this.end >= this.ends) return (lead > 0 ? 10 : lead < 0 ? -10 : -Math.sign(p)) + p * 0.1;
+      return p ? p - Math.sign(p) * 0.6 : mine ? 0.6 : -0.6;
+    }
+    let v = p * 0.7; const best = q.inPlay().filter((s) => q.inHouse(s)).sort((a, b) => q.dist(a) - q.dist(b))[0];
+    for (const s of q.inPlay()) {
+      const k = s.team === T ? 1 : -1;
+      if (q.inHouse(s)) v += k * 0.6 * (1 - q.dist(s) / 9);
+      else if (s.x < CURL.TEE) v += best ? (Math.abs(s.y - best.y) < 1.4 ? (best.team === T ? 0.55 : -0.55) : 0) : !mine && Math.abs(s.y) < 1.4 ? 0.3 : 0;   // stráž kryje toho, kdo vede; bez kamene v domě se hodí týmu bez výhody
+    }
+    return v;
+  }
+  // rozhodování po částech (jeden hod na snímek), ať se obraz nezasekne; slabší soupeř hody oceňuje hůř
+  aiThink() {
+    if (!this.cand) { this.cand = this.aiShots(); this.best = null; }
+    const c = this.cand.pop();
+    if (c) { const v = this.aiTry(c) + gauss() * [2.8, 2.2, 1.7, 1.2, 0.2][this.diffI]; if (!this.best || v > this.best.v) this.best = { ...c, v }; }
+    if (!this.cand.length) { this.ai = this.best; this.cand = null; }
+  }
+  // ---------- volná stráž: soupeřovu stráž (před domem) smí vyrazit až 6. kámen endu ----------
+  isGuard(s) { return !s.out && s.x > CURL.HOG2 && s.x < CURL.TEE && this.dist(s) > CURL.HOUSE + CURL.R; }
+  fgzBroken(snap, T) { return this.n < 5 && snap.some((o) => o.team !== T && o.s.out && this.isGuard(o)); }
   // nápověda dráhy pro míření (při síle „do domu")
   aimPath() {
     const st = this.T.stone, v0 = curlV0(this.state === 'power' ? this.meter : this.wDraw, st.m), a = curlAngle(v0, this.aim.spin, CURL.TEE, this.aim.y, st.grip), pts = [[CURL.HOG1, 0]];

@@ -225,7 +225,12 @@ u názvu týmu). Počet endů se řídí položkou POČET ENDŮ, při remíze se
 1. **Míření:** levou páčkou posouváš koště skipa (kam má kámen dojet). Y otáčí směr rotace, LB / RB
    ubírá a přidává její sílu – víc rotace znamená ostřejší oblouk. Čárkovaná čára ukazuje dráhu při síle „do domu“.
 2. **Síla:** A zastaví běžící ukazatel – STRÁŽ (před kruhy), DO DOMU, VYRAŽENÍ.
-3. **Zametání:** po odhodu drž X – kámen dojede dál a méně zatáčí.
+3. **Zametání:** po odhodu drž X – kámen dojede dál a méně zatáčí. Ve výřezu domu vpravo nahoře vidíš, kde kámen
+   zastaví sám (bílý kruh) a kam ho nejdál dovede zametání (zelená tečka).
+
+**Volná stráž:** soupeřovu stráž (kámen před kruhy) smí vyrazit až 6. kámen endu, jinak se kameny vrátí na místo.
+Poslední kámen v 1. endu se losuje. Dva lidé v jednom týmu se v hodech střídají a zametat může kterýkoli z nich.
+Počítač si hody zkouší dopředu a vybírá nejlepší; na nižších obtížnostech vybírá hůř a hází méně přesně.
 
 Při hodu počítače můžeš držet A a čekání zrychlit.
 

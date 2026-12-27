@@ -276,7 +276,7 @@ test('curling: síla rotace a vlastnosti kamene (váha, vyvážení, tření) m�
   const sp = scat(3), sd = scat(4); ok(sp < sd * 0.6, 'přesný kámen není přesnější: ' + sp.toFixed(4) + ' × ' + sd.toFixed(4));
   // ovládání: RB přidává rotaci jen do stropu podle tření, Y otáčí směr, počítač hraje klasickým kamenem
   const keys = new Set(), dev = { st: { lx: 0, ly: 0 }, pressed: (b) => keys.has(b) };
-  const g = new G.Curling({ home: 0, away: 1, humans: [{ dev, team: 0 }], silent: true, stone: 3 }); g.update(3);
+  const g = new G.Curling({ home: 0, away: 1, humans: [{ dev, team: 0 }], silent: true, stone: 3 }); g.hammer = 1; g.nextThrow(); g.update(3);
   ok(g.T === g.teams[0] && g.T.stone === presny && g.teams[1].stone === kl, 'kámen se nepřiřadil hráči (nebo ho dostal i počítač)');
   const press = (b) => { keys.add(b); g.update(1 / 60); keys.clear(); };
   for (let i = 0; i < 6; i++) press('rb'); ok(g.aim.spin === 1, 'hladký kámen dostal víc rotace, než dovolí tření: ' + g.aim.spin);
@@ -825,6 +825,20 @@ test('úvod: záběry na stadion jdou přeskočit rovnou na buly; příběh záp
   const man = JSON.parse(require('fs').readFileSync(require('path').join(__dirname, '../sounds/voice/manifest.json'), 'utf8')), man2 = JSON.parse(require('fs').readFileSync(require('path').join(__dirname, '../sounds/voice-en2/manifest.json'), 'utf8'));
   for (const l of st) ok(man[l.cs] && man2[l.en], 'hláška má nahraný hlas: ' + l.cs);
   g = mk(st); for (let i = 0; i < 60 * 5; i++) g.update(1 / 60); ok(g.storyN >= 1 && g.lower && g.lower.sub === st[0].sub, 'komentátor v úvodu řekne, jak je na tom domácí tým');
+});
+test('curling: volná stráž se do 6. kamene nesmí vyrazit, počítač nehází do vlastní stráže a dva lidé v týmu se střídají', (G) => {
+  const C = G.CURL, mk = (n) => { const g = new G.Curling({ home: 0, away: 1, humans: [], silent: true, diff: 4 }); g.state = 'run'; g.n = n; const T = g.T, O = g.other(T);
+    const gd = { team: O, x: C.TEE - 10, y: 0, vx: 0, vy: 0, spin: 0, m: 1, grip: 1, moving: false, out: false }; g.stones = [gd]; g.aim = { y: 0, spin: 1, w: 0.9 }; g.ai = { kind: 'takeout', y: 0 }; g.release(C.TEE - 10);
+    for (let i = 0; i < 4000 && g.state !== 'settle'; i++) g.update(1 / 60); return { g, gd }; };
+  const a = mk(2), b = mk(6);
+  ok(!a.gd.out && Math.abs(a.gd.x - (C.TEE - 10)) < 0.01 && a.g.cur.out, 'vyražená volná stráž se nevrátila');
+  ok(b.gd.out || b.gd.x > C.TEE - 8, 'od 6. kamene už stráž vyrazit jde');
+  // soupeř má kámen uprostřed domu a před ním stojí naše stráže: Legenda najde hod, který dům opravdu získá
+  let win = 0; for (let k = 0; k < 6; k++) { const g = new G.Curling({ home: 0, away: 1, humans: [], silent: true, diff: 4 }); g.state = 'aim'; g.n = 15; g.T = g.curTeam(); const T = g.T, st = (team, x, y) => ({ team, x, y, vx: 0, vy: 0, spin: 0, m: 1, grip: 1, moving: false, out: false });
+    g.stones = [st(g.other(T), C.TEE - 0.5, 1.3), st(T, C.TEE - 11, 1.3), st(T, C.TEE - 8, 0.6)]; for (let i = 0; i < 6000 && g.state !== 'settle'; i++) g.update(1 / 60); if (g.countEnd().team !== g.other(T)) win++; }
+  ok(win >= 4, 'Legenda přes stráž neuspěla: ' + win + ' z 6');
+  const D = [0, 1].map(() => ({ st: { lx: 0, ly: 0 }, on: false, pressed(q) { return q === 'a' && this.on; } })), g = new G.Curling({ home: 0, away: 1, humans: D.map((dev) => ({ dev, team: 0 })), silent: true });
+  g.state = 'aim'; g.stateT = 1; g.T = g.teams[0]; g.n = 2; D[0].on = true; g.update(1 / 60); ok(g.state === 'aim', 'druhý hod týmu hodil první hráč'); D[0].on = false; D[1].on = true; g.update(1 / 60); ok(g.state === 'power', 'druhý hráč nemůže házet');
 });
 test('curling: zápas doběhne, bodování endu, síla „do domu“ dojede do kruhů', (G) => {
   const C = G.CURL;
