@@ -1042,6 +1042,12 @@ test('komentář: jmenuje hráče s pukem, neopakuje stejnou hlášku a mezi hl�
   between(names, 25, 140, 'počet jmen za zápas'); ok(gaps[gaps.length - 1] < 40, 'dlouhé ticho: ' + gaps[gaps.length - 1].toFixed(0) + ' s'); ok(log.every((l) => l[1].every((t) => man[t])), 'hláška bez nahrávky: ' + log.filter((l) => l[1].some((t) => !man[t])).map((l) => l[1].join(' ')).slice(0, 5));
 });
 
+test('bruslení počítače: cíl za zády objede obloukem, nebrzdí a nezastavuje pořád dokola', (G) => {
+  let n = 0, stop = 0; const br = new Map();
+  for (let i = 0; i < 2; i++) playGame(G, { home: i, away: i + 5, periodLen: 120 }, (g) => { if (g.state !== 'play') return; for (const p of g.all) { if (p.isGoalie) continue; n++; if (p.braking && !br.get(p)) stop++; br.set(p, p.braking); } });
+  const r = stop / (n / 3600); between(r, 0.5, 12, 'brzdění hráče za minutu');   // dřív asi 24
+});
+
 // ---------- spuštění ----------
 const filter = process.argv[2];
 let fail = 0; const t0 = Date.now();

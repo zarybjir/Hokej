@@ -180,6 +180,16 @@ try { ({ chromium } = require('playwright')); } catch (e) { console.log('Playwri
       const w = (o) => new THREE.Vector3().setFromMatrixPosition(o.matrixWorld), tip = a.ue.index_03_l || a.ue.middle_02_l; return { on: a.root.visible, off: b.root.visible, body, hand: tip ? w(tip).distanceTo(w(a.b.LeftHand)) : -1 };
     });
     step('postavy mimo záběr se nekreslí, v záběru jsou celé', cul.on && !cul.off && cul.body > 0 && cul.hand > 0.05 && cul.hand < 1.2, JSON.stringify(cul));
+    // model: stín leží mezi bruslemi i v rychlé jízdě, krk má barvu tváře a maják za brankou nestojí mezi kamerou a ledem
+    const mod = await p.evaluate(() => {
+      const g = new Game({ home: 0, away: 1, humans: [], silent: true }); for (let i = 0; i < 700; i++) g.update(1 / 60); g.camSnap = true; let off = 0, n = 0, bad = 0; const v = new THREE.Vector3(), w = new THREE.Vector3();
+      for (let i = 0; i < 60; i++) { g.update(1 / 60); G3.camSnap = true; R.drawGame(g, i / 60, 1 / 60);
+        for (const q of g.all) { const m = G3.modelFor(q); if (q.isGoalie || q.downT > 0 || !m.root.visible || !m.blob || !m.blob.visible) continue; m.root.updateMatrixWorld(true);
+          v.setFromMatrixPosition(m.b.LeftFoot.matrixWorld).add(w.setFromMatrixPosition(m.b.RightFoot.matrixWorld)).multiplyScalar(0.5); w.setFromMatrixPosition(m.blob.matrixWorld); off += Math.hypot(v.x - w.x, v.z - w.z); n++; }
+        for (const L of G3.gLights) if (L.box.visible && G3.cam.position.x * L.sN > RINK.HL) bad++; }
+      const err = G3.r.info.programs.filter((q) => q.diagnostics && !q.diagnostics.runnable).length; return { n, off: +(off / n).toFixed(2), bad, err, skin: G3.pheads.every((h) => HEAD_SKIN[h.name]) };
+    });
+    step('stín pod bruslemi, barva krku, maják nestíní led, shadery', mod.n > 50 && mod.off < 0.9 && !mod.bad && !mod.err && mod.skin, JSON.stringify(mod));
   } catch (e) { step('test v prohlížeči', false, e.message.split('\n')[0]); }
   await b.close(); srv.kill(); require('fs').rmSync(saves, { recursive: true, force: true });
   console.log(fail ? fail + ' kroků selhalo' : 'Test v prohlížeči prošel');

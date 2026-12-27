@@ -264,6 +264,16 @@ gameMixin(class {
     if (urg || brake) p.ai.rest = false; else if (d < 2) p.ai.rest = true; else if (d > 5) p.ai.rest = false;
     if (d < 1.2 || p.ai.rest || (kb && dn < 2)) { p.inX = 0; p.inY = 0; }
     else { const m = brake ? clamp(dn / 6, 0, 1) : urg ? 1 : p.ai.offer > this.time ? clamp(dn / 6, 0, 1) : clamp(dn / 10, 0, 1); p.inX = (dx / dn) * m; p.inY = (dy / dn) * m; }   // při nabízení se hýbe svižněji
+    // cíl za zády a není kam spěchat: v rychlosti objede oblouk, nebrzdí na místě a neotáčí se čelem vzad (stranu oblouku drží, dokud ho nedojede)
+    const sp = Math.hypot(p.vx, p.vy), im = Math.hypot(p.inX, p.inY);
+    if (!urg && !brake && !this.fb && sp > 7 && im > 0.15) {
+      const vd = Math.atan2(p.vy, p.vx), a = angDiff(vd, Math.atan2(p.inY, p.inX));
+      if (Math.abs(a) > (p.ai.arc ? 1.1 : 1.6)) {
+        if (!p.ai.arc) p.ai.arc = sgn(a) || 1;
+        if (kb && d < sp * 0.7) { p.inX = p.inY = 0; }   // cíl je kousek: jen dojede
+        else { const q = vd + p.ai.arc * 1.15, m = Math.max(0.75, im); p.inX = Math.cos(q) * m; p.inY = Math.sin(q) * m; }
+      } else p.ai.arc = 0;
+    } else p.ai.arc = 0;
     // zaklíněný (typicky o brankáře nebo tyčku): chce jet a stojí na místě → chvíli objíždí směrem od branky
     if (urg && d > 4 && p.spdN < 1.5) { if ((p.ai.stuck = (p.ai.stuck || 0) + h) > 0.5) { p.ai.stuck = 0; p.ai.free = this.time + 0.6; } } else p.ai.stuck = 0;
     if (p.ai.free > this.time) { p.inX = -sgn(p.x) * 0.9; p.inY = sgn(dy0) * 0.45; }

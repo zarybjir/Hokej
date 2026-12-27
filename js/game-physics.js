@@ -87,10 +87,18 @@ gameMixin(class {
       if (p.winding || p.swingT > 0) fd = Math.atan2(-p.y, p.team.dir * RINK.GOAL_X - p.x);
       else if (p.stance != null && !p.carry) fd = p.stance;
       else if (p.ctrl < 0 && m < 0.9 && sp > 4 && (m <= 0.2 || p.vx * ix + p.vy * iy < 0)) fd = Math.atan2(p.vy, p.vx);   // počítač dojíždí na místo: přibrzdí čelem ve směru jízdy, neotáčí se kvůli tomu zády
-      else if (m > 0.2) fd = Math.atan2(iy, ix);
+      else if (m > 0.2) {
+        fd = Math.atan2(iy, ix);
+        // počítač v jízdě: tělo míří hlavně tam, kam skutečně jede (dráha je plynulá), jen napůl tam, kam zrovna chce – jinak se vrtí ze strany na stranu
+        if (p.ctrl < 0 && !p.carry && sp > 6) { const vd = Math.atan2(p.vy, p.vx), a = angDiff(vd, fd); if (Math.abs(a) < 1.6) fd = vd + a * 0.5; }
+      }
       else if (p.faceDir != null) fd = p.faceDir;
       else if (sp > 3) fd = Math.atan2(p.vy, p.vx);
-      if (fd != null) { const r = (p.carry ? 7 : 9) * h, a = angDiff(p.dir, fd); p.dir += clamp(p.ctrl < 0 ? a * Math.min(1, 9 * h) : a, -r, r); }   // počítač se natáčí plynule (drobné změny cíle neškubou tělem)
+      if (fd != null) {
+        const a = angDiff(p.dir, fd), rm = p.carry ? 7 : 9;
+        if (p.ctrl < 0) { p.wz = (p.wz || 0) + (clamp(a * 9, -rm, rm) - (p.wz || 0)) * Math.min(1, 16 * h); p.dir += Math.abs(p.wz * h) > Math.abs(a) && p.wz * a > 0 ? a : p.wz * h; }   // počítač se natáčí s rozjezdem a doběhem (drobné změny cíle neškubou tělem)
+        else p.dir += clamp(a, -rm * h, rm * h);
+      }
       p.stride += h * (sp * 0.3 + (m > 0.5 ? 1.5 : 0));
       // brusle rozrývají led: víc při rychlé jízdě a prudkém brzdění
       if (this.state === 'play') { const dec = Math.max(0, (p.spdN || 0) - sp) / h; this.scuff(p.x, p.y, h * this.iceWear * (0.06 + sp * 0.036 + (dec > 45 ? 1.8 : 0))); }

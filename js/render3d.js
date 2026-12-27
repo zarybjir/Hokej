@@ -305,6 +305,8 @@ function stickBladeTex() {
   return canvasTex(c, true, 4);
 }
 
+// barva krku k hlavám z heads.glb, změřená na tvářích textury (barva uložená v souboru je zkreslená vlasy a vousy)
+const HEAD_SKIN = { head0: '#ae786e', head1: '#c28874', head2: '#764630', head3: '#d0927d', head4: '#c2785b', head5: '#c27a64' };
 const G3 = {
   init(canvas) {
     this.cv = canvas;
@@ -1700,7 +1702,7 @@ float wH(vec2 p) {
         if (o.name === 'skBoot') { this.hgeo.skBootMat = o.material; o.material.roughness = 0.55; o.material.metalness = 0; } } });
       this.modelGame = null;   // hráči se postaví znovu s novými bruslemi
     }, () => {})).catch(() => {});
-    // hlavy hráčů z Meshy (tools/heads.py): síť s texturou místo hlavy základní postavy; userData.skin = barva kůže pro krk
+    // hlavy hráčů z Meshy (tools/heads.py): síť s texturou místo hlavy základní postavy; barva krku je v HEAD_SKIN
     fetch('models/heads.glb').then((r) => (r.ok ? r.arrayBuffer() : Promise.reject(r.status))).then((buf) => new GLTFLoader().parse(buf, 'models/', (gl) => {
       const H = []; gl.scene.updateMatrixWorld(true);
       gl.scene.traverse((o) => { if (o.isMesh) { o.geometry.applyMatrix4(o.matrixWorld); o.material.roughness = 0.75; o.material.metalness = 0;
@@ -1708,7 +1710,7 @@ float wH(vec2 p) {
           sh.vertexShader = 'varying float vHy;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nvHy = position.y;');
           sh.fragmentShader = 'varying float vHy;\n' + sh.fragmentShader.replace('#include <color_fragment>', '#include <color_fragment>\ndiffuseColor.rgb *= 1.0 - 0.94 * smoothstep(1.72, 1.732, vHy);');
         };
-        if (o.material.map) { const t = o.material.map; t.generateMipmaps = false; t.minFilter = THREE.LinearFilter; } /* bez mipmap: jinak se na švech textury objevují světlé čáry */ H.push({ geo: o.geometry, mat: o.material, skin: o.userData.skin || '#d6a184', name: o.name }); } });
+        if (o.material.map) { const t = o.material.map; t.generateMipmaps = false; t.minFilter = THREE.LinearFilter; } /* bez mipmap: jinak se na švech textury objevují světlé čáry */ H.push({ geo: o.geometry, mat: o.material, skin: HEAD_SKIN[o.name] || '#d6a184', name: o.name }); } });
       H.sort((a, b) => a.name.localeCompare(b.name, 'en', { numeric: true })); if (H.length) { this.pheads = H; this.modelGame = null; }
     }, () => {})).catch(() => {});
     // výstroj z Meshy (tools/kit.py): helma s mřížkou, rukavice, maska brankáře; barevné díly v barvě týmu (kitMat), tmavé kitCage

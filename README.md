@@ -45,7 +45,7 @@ Obtížnost *Dětská* (pomalý a mírný soupeř, silnější vlastní branká�
 **Reakce počítače:** hráči počítače reagují se zpožděním podle obtížnosti (Legenda 0,05 s, Těžká 0,10 s,
 Normální 0,14 s, Lehká 0,20 s, Dětská 0,32 s); klička je zmate na další zlomek sekundy.
 
-**Bruslení a souboje:** bruslení má setrvačnost: v rychlosti se zatáčí po oblouku (čím rychleji,
+**Bruslení a souboje:** hráči počítače se vracejí obloukem místo brzdění a otáčení na místě; bruslení má setrvačnost: v rychlosti se zatáčí po oblouku (čím rychleji,
 tím širší), proti směru jízdy hráč brzdí smykem, z místa se rozjíždí přímo; obratnější hráč (rychlost
 a přesnost) brzdí, zrychluje a zatáčí o kousek lépe. Hráči se dostanou do skutečného kontaktu
 (rameno na rameno); srážky a bodyčeky jsou cítit — **vibrace ovladače** (Nastavení → Zvuk) a lehký

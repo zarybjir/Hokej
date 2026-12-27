@@ -1,11 +1,11 @@
 {
-  "build": 170,
-  "version": "2.70",
+  "build": 171,
+  "version": "2.71",
   "date": "2026-12-27",
   "notes": [
-    "Hráči drží hokejku opravdu oběma rukama, hůl má stálou délku a čepel leží na ledě",
-    "Bruslení: odrážejí se obě nohy do strany, brusle míří po směru jízdy, v oblouku překládání, při dojezdu klouzání",
-    "Nápřah golfáku jde na správnou stranu, přechody mezi pohyby už necukají",
-    "Při pádu hůl spadne na led, netrčí skrz hráče"
+    "Hráči počítače se vracejí obloukem, už pořád nebrzdí a neotáčejí se na místě",
+    "Dres se řasí, pruhy a čísla mají hladké okraje, krk má barvu tváře",
+    "Stín leží přesně pod bruslemi",
+    "Světlo za brankou už nezakrývá led"
   ]
 }
