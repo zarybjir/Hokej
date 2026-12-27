@@ -22,17 +22,7 @@ function mulberry32(seed) {
 }
 function gauss() { return (Math.random() + Math.random() + Math.random() - 1.5) / 0.5; }
 
-// ---------- Bruslařský cyklus: společný pro fyziku, animaci a záznam ----------
-// Čas kroku je v radiánech, pravá a levá brusle mají fáze posunuté o půl cyklu.
-// Odraz po ledě → krátké dokončení → návrat nad ledem → klouzání na nové hraně.
-function skateFoot(phase, left) {
-  const u = ((phase / TAU + (left ? 0.5 : 0)) % 1 + 1) % 1;
-  const smooth = (x) => { x = clamp(x, 0, 1); return x * x * (3 - 2 * x); };
-  if (u < 0.34) return { ext: smooth(u / 0.34), lift: 0 };
-  if (u < 0.42) return { ext: 1, lift: 0 };
-  if (u < 0.72) { const k = (u - 0.42) / 0.30; return { ext: 1 - smooth(k), lift: Math.pow(Math.sin(Math.PI * k), 2) }; }
-  return { ext: 0, lift: 0 };
-}
+// ---------- Stav bruslení pro fyziku a záznam (sníh od bruslí, zvuk) ----------
 // Pouze údaje pro animaci; nemění rychlost, skóre, AI ani ovládání.
 // Simulace má pevný krok, takže výsledek není závislý na FPS monitoru.
 function skateMotion(p, h, time) {
@@ -55,15 +45,6 @@ function skateMotion(p, h, time) {
   if (moving) m.phase = (m.phase + h * rate * clamp(speed / 4, 0, 1)) % TAU;
   m.speed = speed; m.angle = angle; m.time = time;
   return m;
-}
-
-// Obálka zákroku brankáře: rychlý zásah, krátká výdrž a návrat do postoje.
-// Čas vychází z herního záznamu, nikoli z frekvence vykreslení.
-function goaliePoseWeights(saveT, kind, held) {
-  const smooth = (x) => { x = clamp(x, 0, 1); return x * x * (3 - 2 * x); };
-  const elapsed = clamp(0.5 - (saveT || 0), 0, 0.5);
-  const k = saveT > 0 && kind ? smooth(elapsed / 0.055) * (1 - smooth((elapsed - 0.18) / 0.32)) : 0;
-  return { k, butterfly: kind === 1 ? k : kind === 4 ? k * 0.8 : k * 0.22, kick: kind === 4 ? k : 0, catch: kind === 2 ? k : 0, blocker: kind === 3 ? k : 0, cover: held ? 1 : 0 };
 }
 
 // Směry kamery na ledě (vodorovně): r = doprava na obrazovce, f = nahoru/dál

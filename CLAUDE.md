@@ -51,8 +51,7 @@ Cíl: Steam Deck / Legion Go S (SteamOS, Chromium v kiosku), funguje i na mobilu
   mistrovství světa (`c.nat`, `NATIONS`, `natRoster`, `natPlay`; zápas s vlastními týmy přes `cfg.defs` v `Game`), `poWins`. Ruční pomoc brankáři: `cfg.gkManual` (`goalie.hIn`).
 - `js/render3d.js` – `G3`: Three.js scéna, kluziště, kamera (`ZOOMS`), grafika (`GFX`). Stadion pod otevřeným nebem: `cfg.outdoor` → `G3.setOutdoor`/`buildOutdoor` (v kariéře `c.out`, `Career.isOut`).
 - `js/players3d.js` – 3D modely hráčů, výstroj, IK a procedurální animace.
-  Bruslaře skládá `HModel.poseSkater` jedním výpočtem: dráhy bruslí v tabulkách `STRIDE` (odraz), `XOUT`/`XIN` (překládání), `CCUT` (vzad), z nich nohy přes IK, trup, pak hůl a ruce (`holdStick`).
-  Vzhled pohybu se ladí v těchto tabulkách, ne přidáním další vrstvy. Tělo stojí `BODY_BACK` stop za bodem hráče, aby měla hůl správný sklon; paže jsou prodloužené o `ARM`.
+  Modely a pohyb jsou na přání autora vrácené na verzi 2.38; přepracování z 2.39–2.72 jsou jen v historii gitu.
 - `js/render.js` – 2D vrstva (HUD, menu, popisky); `js/led.js` – LED font a displej.
 - `js/audio.js` – `Sfx` (WebAudio syntéza) + skládání komentáře z MP3.
 - `js/input.js` – gamepady + klávesnice, mapování; `js/touch.js` – dotykové ovládání.
@@ -63,7 +62,7 @@ Cíl: Steam Deck / Legion Go S (SteamOS, Chromium v kiosku), funguje i na mobilu
 - `tools/bake_moves.js` – převod klipů motion capture na `models/moves.json` (dráhy chodidel, rukou a pánve
   pro běh, klus a kop; používá je `HModel.poseFoot`, klouby dopočítá IK). Počasí ve fotbale: `Football.groundFx`,
   `G3.syncWeather`. `node tools/bake_moves.js <složka> clips` → `models/clips.json` (oslavy, horní polovina těla,
-  hraje je `HModel.clipState`). `… swing` / `… falls uthana` → křivky trupu pro střelu, přihrávku, bodyček a smyk (`moves.json` → shot/pass/check/stop) a pád dopředu z klipů Uthana Text to Motion (Scenario, kostra UE5 Manny; bruslení z Uthany se nepoužívá – klip je v rychlosti chůze; pád se přenáší na herní kostru přes rozdíl od základní pózy). `… skatecap` → `models/skate.json` (jeden cyklus bruslení celého těla z videa skutečného hráče přes Cartwheel Video to Motion; už se nehraje – člověk na videu nedržel hokejku; `… skatecap cruise` přidá cyklus ustálené jízdy (už se nehraje, odrážela v něm jen levá noha), `… skateturn` drženou pózu ostré zatáčky a její zrcadlo). `… falls` → `models/falls.json` (pád dopředu/dozadu + vstávání, celé tělo a pánev; hraje `HModel.playFall`). 3D tráva: `G3.buildGrass`/`syncGrass` (instancované trsy, počet v `GFX.grass`), výška po buňkách
+  hraje je `HModel.clipState`). `… swing` / `… falls uthana` → křivky trupu pro střelu, přihrávku, bodyček a smyk (`moves.json` → shot/pass/check/stop) a pád dopředu z klipů Uthana Text to Motion (Scenario, kostra UE5 Manny; bruslení z Uthany se nepoužívá – klip je v rychlosti chůze; pád se přenáší na herní kostru přes rozdíl od základní pózy). `… skatecap` → `models/skate.json` (jeden cyklus bruslení celého těla z videa skutečného hráče přes Cartwheel Video to Motion; hraje `HModel.poseSkater` přes `G3.skcap`; `… skatecap cruise` přidá cyklus ustálené jízdy (už se nehraje, odrážela v něm jen levá noha), `… skateturn` drženou pózu ostré zatáčky a její zrcadlo). `… falls` → `models/falls.json` (pád dopředu/dozadu + vstávání, celé tělo a pánev; hraje `HModel.playFall`). 3D tráva: `G3.buildGrass`/`syncGrass` (instancované trsy, počet v `GFX.grass`), výška po buňkách
   v `Football.grass`; sekání o poločase je rolba (`updateZamboni`) s traktůrkem `G3.buildMower`.
 - `tools/video.js` – krátké MP4 video animace ke kontrole pohybu (`node tools/video.js fall|check|scrum|shot|skate <výstup.mp4> [s]`,
   běží server, potřebuje ffmpeg); vedle uloží i kontaktní arch `-arch.png`.
@@ -71,9 +70,6 @@ Cíl: Steam Deck / Legion Go S (SteamOS, Chromium v kiosku), funguje i na mobilu
   vygenerovaná bota se uřízne pod podrážkou, zmenší a doplní držákem a nožem; ve hře `G3.loadBase` → `hgeo.skBoot/skHolder/skRunner`.
 - `tools/kit.py` – helma s mřížkou, rukavice a maska z Meshy (`blender -b -P tools/kit.py -- models/kit.glb <složka se zdroji>`):
   zdroje se do repa nedávají; ve hře `hgeo.kit_*`, barva týmu přes `G3.kitMat`. Meshy API klíč je v prostředí (proxy).
-- `tools/wear.py` – oblečení hráče nasimulované jako látka v Blenderu (`pip install bpy scipy scikit-image`): dres, kalhoty a štulpny → `models/wear.bin`, rukavice sevřená kolem násady → `models/glove.bin`
-  (postup v hlavičce; síť postavy pro simulaci vytáhne `tools/wear_base.js`). Ve hře `G3.loadBase` → `G3.cloth` a `G3.grip`; barvy v shaderu jdou podle střihu (`aRest`), větve za `uWear`. Bez souborů se použije původní tělo a rukavice z `kit.glb`.
-  Pozor: `G3.wear` je opotřebení ledu. Úchop hole řeší `HModel.holdStick` (rovné zápěstí, loket mimo tělo).
 - `tools/props.py` – lapačka a hokejky z Meshy (branka a rolba zůstávají z kódu) (image-to-3D z obrázků z Gemini) → `models/props.glb`;
   ve hře `G3.loadBase` (`hgeo.kit_catcher/kit_gstick/kit_pstick`), hokejku klade `HModel.placeFull`.
 - `tools/heads.py` – hlavy hráčů z Meshy (image-to-3D z portrétů z Gemini; `blender -b -P tools/heads.py -- models/heads.glb <složka se zdroji> [náhled]`):

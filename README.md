@@ -143,7 +143,7 @@ puk většinou chytí, střelu do těla brankář často přikryje, beton a vyr�
 častěji vyrazí puk před sebe. Překonaný brankář se po střele natáhne, ale nedosáhne.
 
 **Hráči počítače:** drží si rozestupy, couvají čelem k puku, přihrávce jedou naproti a obránci od modré napřahují
-ke golfáku, když mají prostor. Všichni sledují puk hlavou, hráč s pukem se dívá před sebe.
+ke golfáku, když mají prostor.
 V útočném pásmu jedno křídlo cloní před brankou. V oslabení tým drží čtverec, nevyjíždí k modré a puk vyhazuje přes celé kluziště.
 
 **Fyzika:** každý hráč má výšku a hmotnost (72–107 kg podle síly, obránci a brankáři jsou těžší;
@@ -174,9 +174,8 @@ hromadí (o přestávce je smaže rolba), sníh od bruslí, pás škrábanců a 
 Hráči mají objemnější výstroj, v zatáčkách se naklánějí a překládají nohy a po střele dokončí
 švih holí. Bruslení je vyladěné podle videí skutečných hráčů: odrazová noha jde po ledě šikmo ven a dozadu
 až do napnutí, druhá se vrací pod tělo, tělo se naklání nad opěrnou nohu, délka kroku a předklon rostou
-s rychlostí a při prudkém rozjezdu bez puku hráč drží hokejku jednou rukou a máchá pažemi. Jinak ji svírá oběma rukama,
-hůl má stálou délku a čepel leží na ledě; v delším oblouku překládá nohy, při dojezdu klouže po obou bruslích. V klidu stojí
-na šířku ramen s pokrčenými koleny. Postava odpovídá hráči ve výstroji (široká ramena, dres přes pas, objemné kalhoty a chrániče). Střela, přihrávka, bodyček, zastavení smykem a pád dopředu vycházejí
+s rychlostí a při prudkém rozjezdu bez puku hráč drží hokejku jednou rukou a máchá pažemi. V klidu stojí
+vzpřímeně. Postava odpovídá hráči ve výstroji (široká ramena, dres přes pas, objemné kalhoty a chrániče). Střela, přihrávka, bodyček, zastavení smykem a pád dopředu vycházejí
 z nasnímaného pohybu (Uthana Text to Motion): nápřah a přetočení trupu, výbuch ramenem, boky napříč
 v hlubokém podřepu, pád na břicho a vstávání přes ruce a kolena. Kamera mírně odjede při rychlé akci a přiblíží se v klidné hře.
 
@@ -458,9 +457,8 @@ Výchozí je **anglický komentátor** (hlas Piper „joe“, CC0, `sounds/voice
 
 ## Postavy a pohyby
 
-Bruslení využívá původní nasnímané pohyby z reálného videa (rozjezd, ustálená jízda a zatáčka) včetně nohou, trupu a pánve; při couvání, smyku a dalších akcích je doplňuje procedurální animace. Stopy bruslí vycházejí ze skutečné výsledné polohy nohou. Simulace dál ukládá pohybové údaje do replaye a používá je pro efekty smyku. Výška postavy odpovídá soupisce a u mantinelu sleduje čepel skutečnou polohu puku. Při srážce hráčů se přenáší hybnost podle hmotnosti a kontaktní tření, korekce překryvu hráče nepustí za mantinel. Brankáři mají plynulejší přesuny a zákroky.
+Bruslení využívá původní nasnímané pohyby z reálného videa (rozjezd, ustálená jízda a zatáčka) včetně nohou, trupu a pánve; při couvání, smyku a dalších akcích je doplňuje procedurální animace. Simulace dál ukládá pohybové údaje do replaye a používá je pro efekty smyku. Výška postavy odpovídá soupisce a u mantinelu sleduje čepel skutečnou polohu puku. Při srážce hráčů se přenáší hybnost podle hmotnosti a kontaktní tření, korekce překryvu hráče nepustí za mantinel.
 
-Dres, kalhoty a štulpny jsou nasimulované jako skutečná látka v Blenderu (`tools/wear.py`), takže mají přirozené záhyby.
 Hráči jsou postava **Universal Base Character** od Quaternius (CC0) s dresem a výstrojí
 (objemné kalhoty, chrániče holení a kolen, ramenní a loketní chrániče, helma, brusle). Střely a oslavy
 používají **skutečné pohyby z motion capture** (CMU Graphics Lab Motion Capture Database,

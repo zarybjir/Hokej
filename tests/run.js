@@ -903,12 +903,7 @@ test('bruslení a hůl: po uvolnění páčky skončí smyk, čepel sleduje puk 
   ok(Math.abs(p.pkOff[0] - (pk.x - p.x)) < 1e-6 && Math.abs(p.pkOff[1] - (pk.y - p.y)) < 1e-6, 'čepel neodpovídá poloze puku');
 });
 
-test('bruslařský cyklus: opěrná brusle je vždy na ledě, dojezd bez páčky utlumí odrazy', (G) => {
-  for (let i = 0; i < 720; i++) {
-    const ph = i * Math.PI / 360, l = G.skateFoot(ph, true), r = G.skateFoot(ph, false);
-    ok(l.ext >= 0 && l.ext <= 1 && r.ext >= 0 && r.ext <= 1, 'neplatný odraz');
-    ok(l.lift < 1e-8 || r.lift < 1e-8, 'obě brusle ve vzduchu');
-  }
+test('stav bruslení: dojezd bez páčky utlumí odrazy', (G) => {
   const h = 1 / 120, p = { vx: 0, vy: 0, dir: 0, stride: 0.3, downT: 0, inX: 1, inY: 0 };
   for (let i = 1; i <= 240; i++) { p.vx = Math.min(24, i / 6); G.skateMotion(p, h, i * h); }
   ok(p.skMotion.drive > 0.6 && p.skMotion.push > 0.5, 'rozjezd bez odrazů');
@@ -949,12 +944,7 @@ test('replay: stav bruslení je uložen jako nezávislý snímek', (G) => {
   ok(snap.skMotion && snap.skMotion.phase === phase, 'replay změnil starý snímek animace');
 });
 
-test('brankář: zákrok má plynulý náběh, výdrž a návrat, zakrytí se uloží do replaye', (G) => {
-  const w = G.goaliePoseWeights;
-  ok(w(0.5, 1, false).k === 0 && w(0, 1, false).k === 0, 'nespojitá krajní fáze zákroku');
-  ok(w(0.4, 1, false).butterfly > 0.99 && w(0.1, 1, false).butterfly < 0.5, 'nesprávný průběh rozkleku');
-  ok(w(0.4, 2, false).catch > 0.99 && w(0.4, 3, false).blocker > 0.99 && w(0.4, 4, false).kick > 0.99, 'chybí specializovaný zákrok');
-  ok(w(0, 0, true).cover === 1, 'zakrytí se ztratilo po skončení zákroku');
+test('brankář: zakrytí puku se uloží do replaye', (G) => {
   const g = new G.Game({ home: 0, away: 1, humans: [], silent: true }), goal = g.teams[0].goalie;
   g.puck.held = goal; g.recSkip = 1; g.record(); const fr = g.rec[g.rec.length - 1];
   g.puck.held = null;

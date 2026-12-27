@@ -1,10 +1,9 @@
 {
-  "build": 172,
-  "version": "2.72",
+  "build": 173,
+  "version": "2.73",
   "date": "2026-12-27",
   "notes": [
-    "Hráči drží hokejku přirozeně: šikmo před tělem, oběma rukama od sebe",
-    "Nové bruslení: odraz do napnutí nohy, překládání v oblouku, jízda vzad i zastavení",
-    "Plynulejší šťouchnutí a rozjezd bez cukání"
+    "Modely hráčů a jejich pohyb jsou zpět v podobě z verze 2.38",
+    "Chytřejší počítač, brankáři, buly, bodyčeky, kariéra i rychlejší grafika zůstávají"
   ]
 }

@@ -305,8 +305,6 @@ function stickBladeTex() {
   return canvasTex(c, true, 4);
 }
 
-// barva krku k hlavám z heads.glb, změřená na tvářích textury (barva uložená v souboru je zkreslená vlasy a vousy)
-const HEAD_SKIN = { head0: '#ae786e', head1: '#c28874', head2: '#764630', head3: '#d0927d', head4: '#c2785b', head5: '#c27a64' };
 const G3 = {
   init(canvas) {
     this.cv = canvas;
@@ -609,17 +607,15 @@ const G3 = {
     for (const p of players) {
       const ref = p.ref || p; seen.add(ref);
       if (p.isRef || p.isGoalie && !play) continue;
-      const prev = W.last.get(ref), sp = p.spdN || 0, model = this.modelMap.get(ref), feet = model && model.skContacts;
-      W.last.set(ref, { x: p.x, y: p.y, sp, dir: p.dir, feet, sn: prev ? prev.sn : -9, sprayT: prev ? prev.sprayT : -9 });
+      const prev = W.last.get(ref), sp = p.spdN || 0;
+      W.last.set(ref, { x: p.x, y: p.y, sp, dir: p.dir, sn: prev ? prev.sn : -9, sprayT: prev ? prev.sprayT : -9 });
       if (!prev || !play) continue;
       const jump = Math.hypot(p.x - prev.x, p.y - prev.y); if (jump > 6 || jump < 0.05) continue;
       // dvě stopy bruslí, šířka podle rychlosti a fáze kroku
       const lx = -Math.sin(p.dir), ly = Math.cos(p.dir), off = 0.55 + 0.35 * Math.abs(Math.sin(p.stride || 0)) * clamp(sp / 20, 0, 1);
       g.strokeStyle = 'rgba(236,241,247,0.24)'; g.lineWidth = Math.max(1, 0.1 * ppf); g.lineCap = 'butt';   // tenká světlá rýha (konce bez kulatých čepiček, jinak se překrývají do teček)
       this.markDirty(p.x, p.y);
-      if (feet && prev.feet) {
-        for (let i = 0; i < 2; i++) { const a = prev.feet[i], b = feet[i], d = Math.hypot(b.x - a.x, b.y - a.y); if (!a.on || !b.on || d < 0.02 || d > 5) continue; g.beginPath(); g.moveTo(X(a.x), Y(a.y)); g.lineTo(X(b.x), Y(b.y)); g.stroke(); }
-      } else if (!(p.downT > 0) && !feet && !prev.feet) for (const sd of [1, -1]) {
+      if (!(p.downT > 0)) for (const sd of [1, -1]) {
         g.beginPath(); g.moveTo(X(prev.x + lx * off * sd), Y(prev.y + ly * off * sd)); g.lineTo(X(p.x + lx * off * sd), Y(p.y + ly * off * sd)); g.stroke();
       }
       // prudké brzdění / ostrá zatáčka: sníh
@@ -1694,6 +1690,7 @@ float wH(vec2 p) {
       if (this.clips) Object.assign(this.clips, this.xclips);
     }).catch(() => {});
     // bruslení ze skutečného videa (tools/bake_moves.js skatecap): jeden cyklus celého těla; bez souboru zůstane počítané bruslení
+    fetch('models/skate.json').then((r) => (r.ok ? r.json() : null)).then((m) => { if (m) this.skcap = m; }).catch(() => {});
     // nasnímané dráhy chodidel a rukou pro běh, klus a kop (tools/bake_moves.js); bez nich se běh dopočítá
     // brusle z modelu (tools/gear.py: bota vygenerovaná z obrázku + vlastní držák a nůž); bez souboru zůstane jednoduchá bota
     fetch('models/gear.glb').then((r) => (r.ok ? r.arrayBuffer() : Promise.reject(r.status))).then((buf) => new GLTFLoader().parse(buf, 'models/', (gl) => {
@@ -1701,39 +1698,12 @@ float wH(vec2 p) {
         if (o.name === 'skBoot') { this.hgeo.skBootMat = o.material; o.material.roughness = 0.55; o.material.metalness = 0; } } });
       this.modelGame = null;   // hráči se postaví znovu s novými bruslemi
     }, () => {})).catch(() => {});
-    // hlavy hráčů z Meshy (tools/heads.py): síť s texturou místo hlavy základní postavy; barva krku je v HEAD_SKIN
+    // hlavy hráčů z Meshy (tools/heads.py): síť s texturou místo hlavy základní postavy; userData.skin = barva kůže pro krk
     fetch('models/heads.glb').then((r) => (r.ok ? r.arrayBuffer() : Promise.reject(r.status))).then((buf) => new GLTFLoader().parse(buf, 'models/', (gl) => {
       const H = []; gl.scene.updateMatrixWorld(true);
-      gl.scene.traverse((o) => { if (o.isMesh) { o.geometry.applyMatrix4(o.matrixWorld); o.material.roughness = 0.75; o.material.metalness = 0;
-        o.material.onBeforeCompile = (sh) => {   // čelo a vlasy pod helmou jsou tmavé jako vložka, ať kůže neprosvítá otvory nad štítkem
-          sh.vertexShader = 'varying float vHy;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nvHy = position.y;');
-          sh.fragmentShader = 'varying float vHy;\n' + sh.fragmentShader.replace('#include <color_fragment>', '#include <color_fragment>\ndiffuseColor.rgb *= 1.0 - 0.94 * smoothstep(1.72, 1.732, vHy);');
-        };
-        if (o.material.map) { const t = o.material.map; t.generateMipmaps = false; t.minFilter = THREE.LinearFilter; } /* bez mipmap: jinak se na švech textury objevují světlé čáry */ H.push({ geo: o.geometry, mat: o.material, skin: HEAD_SKIN[o.name] || '#d6a184', name: o.name }); } });
+      gl.scene.traverse((o) => { if (o.isMesh) { o.geometry.applyMatrix4(o.matrixWorld); o.material.roughness = 0.75; o.material.metalness = 0; if (o.material.map) { const t = o.material.map; t.generateMipmaps = false; t.minFilter = THREE.LinearFilter; } /* bez mipmap: jinak se na švech textury objevují světlé čáry */ H.push({ geo: o.geometry, mat: o.material, skin: o.userData.skin || '#d6a184', name: o.name }); } });
       H.sort((a, b) => a.name.localeCompare(b.name, 'en', { numeric: true })); if (H.length) { this.pheads = H; this.modelGame = null; }
     }, () => {})).catch(() => {});
-    // dres, kalhoty a štulpny nasimulované jako látka (tools/wear.py): poloha, střih (aRest pro barvy), normály, zastínění, váhy kostí; bez souboru zůstane tělo z player.glb
-    fetch('models/wear.bin').then((r) => (r.ok ? r.arrayBuffer() : Promise.reject(r.status))).then((buf) => {
-      const [n, ni] = new Uint32Array(buf, 0, 2), g = new THREE.BufferGeometry(), arm = new Float32Array(n); let o = 8;
-      const take = (T, len) => { const a = new T(buf, o, len); o += Math.ceil(a.byteLength / 4) * 4; return a; }, met = (a) => Float32Array.from(a, (v) => v / 32767 * 1.8);
-      const pos = met(take(Int16Array, n * 3)), rest = met(take(Int16Array, n * 3));
-      for (let i = 0; i < n; i++) if (rest[i * 3 + 1] > 1.2) arm[i] = clamp((Math.abs(rest[i * 3]) - 0.235) / 0.04 + 0.5, 0, 1);   // rukáv
-      g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); g.setAttribute('aRest', new THREE.BufferAttribute(rest, 3)); g.setAttribute('aArm', new THREE.BufferAttribute(arm, 1));
-      g.setAttribute('normal', new THREE.BufferAttribute(Float32Array.from(take(Int8Array, n * 3), (v) => v / 127), 3)); g.setAttribute('aAO', new THREE.BufferAttribute(take(Uint8Array, n), 1, true));
-      g.setAttribute('skinIndex', new THREE.BufferAttribute(take(Uint8Array, n * 4), 4)); g.setAttribute('skinWeight', new THREE.BufferAttribute(take(Uint8Array, n * 4), 4, true));
-      g.setIndex(new THREE.BufferAttribute(take(Uint16Array, ni), 1)); this.cloth = g; this.modelGame = null;
-    }).catch(() => {});
-    // rukavice sevřená kolem násady (tools/wear.py glove): počátek je v ose násady, pravá je zrcadlová; skupiny barevná část / tmavá dlaň
-    fetch('models/glove.bin').then((r) => (r.ok ? r.arrayBuffer() : Promise.reject(r.status))).then((buf) => {
-      const [n, a, b] = new Uint32Array(buf, 0, 3); let o = 12; const take = (T, len) => { const v = new T(buf, o, len); o += Math.ceil(v.byteLength / 4) * 4; return v; };
-      const pos = take(Int16Array, n * 3), nor = take(Int8Array, n * 3), ao = take(Uint8Array, n), ix = take(Uint16Array, a + b);
-      this.grip = [1, -1].map((s) => { const g = new THREE.BufferGeometry(), col = new Float32Array(n * 3), I = Uint16Array.from(ix);
-        for (let i = 0; i < n; i++) col.fill(0.35 + 0.65 * ao[i] / 255, i * 3, i * 3 + 3);
-        if (s < 0) for (let i = 0; i < I.length; i += 3) { const t = I[i]; I[i] = I[i + 1]; I[i + 1] = t; }
-        g.setAttribute('position', new THREE.BufferAttribute(Float32Array.from(pos, (v, i) => v / 32767 * 0.25 * (i % 3 ? 1 : s)), 3)); g.setAttribute('normal', new THREE.BufferAttribute(Float32Array.from(nor, (v, i) => v / 127 * (i % 3 ? 1 : s)), 3)); g.setAttribute('color', new THREE.BufferAttribute(col, 3));
-        g.setIndex(new THREE.BufferAttribute(I, 1)); g.addGroup(0, a, 0); g.addGroup(a, b, 1); return g; });
-      this.gripPalm = new THREE.MeshStandardMaterial({ color: 0x24211e, roughness: 0.9, vertexColors: true }); this.modelGame = null;
-    }).catch(() => {});
     // výstroj z Meshy (tools/kit.py): helma s mřížkou, rukavice, maska brankáře; barevné díly v barvě týmu (kitMat), tmavé kitCage
     fetch('models/kit.glb').then((r) => (r.ok ? r.arrayBuffer() : Promise.reject(r.status))).then((buf) => new GLTFLoader().parse(buf, 'models/', (gl) => {
       gl.scene.updateMatrixWorld(true);
@@ -1766,7 +1736,7 @@ float wH(vec2 p) {
   // materiál výstroje z Meshy v barvě týmu (díly jsou jednobarevné, tmavé části mají vlastní materiál kitCage)
   kitMat(name, color) {
     const key = name + '|' + new THREE.Color(color).getHexString(); this.kitCache = this.kitCache || {};
-    return this.kitCache[key] || (this.kitCache[key] = new THREE.MeshStandardMaterial({ color, vertexColors: name === 'grip', roughness: name === 'grip' ? 0.62 : name === 'glove' || name === 'chest' ? 0.8 : 0.3 }));
+    return this.kitCache[key] || (this.kitCache[key] = new THREE.MeshStandardMaterial({ color, roughness: name === 'glove' || name === 'chest' ? 0.8 : 0.3 }));
   },
   // hlediště v barvách zápasu: necelá polovina diváků má dres domácích, pár hostů, zbytek civil
   // střídačky za mantinelem: lavice, náhradníci v dresech a dva trenéři za nimi (barvy podle týmů)
@@ -1911,7 +1881,7 @@ float wH(vec2 p) {
       }
     }
     const used = new Set();
-    for (const p of players) if (p.ctrl >= 0 && p.ctrl < 4) { const m = this.rings[p.ctrl], k = this.sportOn === 'football' ? 0.66 : 1, st = p.stamina == null ? 1 : p.stamina, U = m.material.uniforms; { const h = this.modelMap.get(p.ref || p), b = (h && h.bk0) || 0; m.position.set(p.x - Math.cos(p.dir) * b, 0.04, -p.y + Math.sin(p.dir) * b); } m.rotation.y = Math.atan2(-VIEW.fx, VIEW.fy); m.scale.set(k, 1, k); m.visible = true; used.add(p.ctrl);
+    for (const p of players) if (p.ctrl >= 0 && p.ctrl < 4) { const m = this.rings[p.ctrl], k = this.sportOn === 'football' ? 0.66 : 1, st = p.stamina == null ? 1 : p.stamina, U = m.material.uniforms; m.position.set(p.x, 0.04, -p.y); m.rotation.y = Math.atan2(-VIEW.fx, VIEW.fy); m.scale.set(k, 1, k); m.visible = true; used.add(p.ctrl);
       U.uSt.value = st; U.uFill.value.set(st > 0.5 ? 0x3ddc5a : st > 0.25 ? 0xffc21f : 0xff4a3a); }   // výdrž: zelená → žlutá → červená
     this.rings.forEach((m, i) => { if (!used.has(i)) m.visible = false; });
     for (const L of this.gLights) {
