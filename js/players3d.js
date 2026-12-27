@@ -15,6 +15,9 @@ function rotWorld(bone, qWorld) {
   bone.quaternion.premultiply(_hq2);
   bone.updateMatrixWorld(true);
 }
+// při skládání pózy se nepočítají prsty a výstroj na kostech (nikdo je tam nečte); dopočítá je až vykreslení
+let POSING = 0;
+const lazyMatrix = function (f) { if (!POSING) THREE.Object3D.prototype.updateMatrixWorld.call(this, f); };
 function rotAxis(bone, axis, ang) { if (ang) rotWorld(bone, _hq3.setFromAxisAngle(axis, ang)); }
 // natočí kost tak, aby její potomek mířil na cíl
 function aimBone(bone, child, target) {
@@ -502,8 +505,10 @@ class HModel {
     if (!G.blobMat) { const [c, g] = mkCanvas(64, 64), gr = g.createRadialGradient(32, 32, 2, 32, 32, 31); gr.addColorStop(0, 'rgba(0,0,0,0.7)'); gr.addColorStop(0.55, 'rgba(0,0,0,0.34)'); gr.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = gr; g.fillRect(0, 0, 64, 64);
       G.blobMat = new THREE.MeshBasicMaterial({ map: canvasTex(c, false), transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2 }); G.blobGeo = new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2); }
     this.blob = new THREE.Mesh(G.blobGeo, G.blobMat); this.blob.renderOrder = 2; G.scene.add(this.blob);
+    this.lazyBones();
   }
-  setVisible(v) { if (this.blob) this.blob.visible = v && this.kit !== 'polo'; this.root.visible = v; this.stick.visible = v && !this.isRef && (!this.foot || this.kit === 'curling'); }
+  // skrytý hráč nepočítá matice kostí (na soupisce je jich přes 30 a každý má 65 kostí)
+  setVisible(v) { if (v !== this.shown) { this.shown = v; if (v) delete this.root.updateMatrixWorld; else this.root.updateMatrixWorld = () => {}; } if (this.blob) this.blob.visible = v && this.kit !== 'polo'; this.root.visible = v; this.stick.visible = v && !this.isRef && (!this.foot || this.kit === 'curling'); }
   dispose() {
     this.helmetMat.map.dispose(); this.helmetMat.dispose();
     this.G.scene.remove(this.root, this.stick, this.blob);
@@ -535,7 +540,11 @@ class HModel {
     return null;
   }
   reset() { this.bones.forEach((b, i) => { b.quaternion.copy(this.bind[i][0]); b.position.copy(this.bind[i][1]); }); }
-  pose(p, t) {
+  pose(p, t) { POSING++; try { return this.pose0(p, t); } finally { POSING--; } }
+  // větve kostry, které póza nepoužívá: pod nimi není žádná kost z this.b ani hokejka
+  lazyBones() { const use = new Set(); for (const k in this.b) if (!/(Thumb|Index|Middle|Ring|Pinky)[2-4]$|^(thumb|index|middle|ring|pinky)|leaf|eye/i.test(k) || /Middle1$/.test(k)) for (let o = this.b[k]; o; o = o.parent) use.add(o);
+    const go = (o) => { for (const c of o.children) if (use.has(c) || c.children.some((q) => q.isSkinnedMesh)) go(c); else if (!c.isSkinnedMesh) c.updateMatrixWorld = lazyMatrix; }; go(this.root); }
+  pose0(p, t) {
     this.skContacts = null;
     // rychlost otáčení (pro náklon v zatáčce a překládání)
     const dtp = clamp(t - (this.lastT == null ? t : this.lastT), 0, 0.1); this.lastT = t; this.dtp = dtp;

@@ -418,6 +418,9 @@ hákování“), takže funguje i bez systémové hlasové syntézy (ta na Steam
 přegenerovat skriptem `tools/gen_voice.py` (potřebuje `pip install piper-tts`, ffmpeg a model hlasu).
 U vlastních názvů týmů z editoru komentátor město vynechá.
 
+**Výkon:** postavy mimo záběr se nekreslí a stíny s odrazem v ledu se na vysoké kvalitě počítají jen jednou za snímek
+(asi třikrát méně trojúhelníků při stejném obraze).
+
 **Komentář a publikum:** komentátor průběžně jmenuje hráče, kteří získají puk, a stejnou hlášku neopakuje hned po sobě.
 Hala fandí domácím: gól hostů přijme jen zahučením bez sirény (hraješ-li za hosty ty, siréna zůstane).
 

@@ -493,7 +493,9 @@ const G3 = {
       const c = this.comp = new PP.EffectComposer(this.r, rt);
       c.addPass(new PP.RenderPass(this.scene, this.cam));
       // stínování v koutech a pod hráči (GTAO z Three.js r170, lib/postprocessing/GTAOPass.js); jen na vysoké kvalitě a ne na mobilu
-      if (PP.GTAOPass && !IS_MOBILE) { const ao = this.ao = new PP.GTAOPass(this.scene, this.cam, 4, 4); ao.blendIntensity = 0.75; ao.updateGtaoMaterial({ radius: 2.2, distanceExponent: 1.5, thickness: 2, scale: 1, samples: 12 }); ao.updatePdMaterial({ lumaPhi: 10, depthPhi: 2, normalPhi: 3, radius: 6, rings: 2, samples: 12 }); c.addPass(ao); }
+      if (PP.GTAOPass && !IS_MOBILE) { const ao = this.ao = new PP.GTAOPass(this.scene, this.cam, 4, 4); ao.blendIntensity = 0.75; ao.updateGtaoMaterial({ radius: 2.2, distanceExponent: 1.5, thickness: 2, scale: 1, samples: 12 }); ao.updatePdMaterial({ lumaPhi: 10, depthPhi: 2, normalPhi: 3, radius: 6, rings: 2, samples: 12 }); c.addPass(ao);
+        // AO si scénu kreslí ještě jednou jen kvůli normálám: stíny a odraz v ledu už jsou z tohoto snímku hotové, znovu se nepočítají
+        const ro = ao.renderOverride; if (ro) ao.renderOverride = (...a) => { const sm = this.r.shadowMap, au = sm.autoUpdate; sm.autoUpdate = false; this.aoPass = true; try { ro.apply(ao, a); } finally { sm.autoUpdate = au; this.aoPass = false; } }; }
       this.bloom = new PP.UnrealBloomPass(new THREE.Vector2(256, 256), 0.32, 0.55, 1.6);
       // záře se nepřičítá, ale násobí obrazem: světlé plochy (led, světla) září, hráče a tmavé objekty nepřekrývá závojem
       const bm = this.bloom.blendMaterial;
@@ -793,6 +795,7 @@ const G3 = {
       this.refl.rotation.x = -Math.PI / 2; this.refl.position.y = -0.05; this.refl.renderOrder = 0;
       const orig = this.refl.onBeforeRender;
       this.refl.onBeforeRender = function (r, s, c) {
+        if (self.aoPass) return;
         self.ice.visible = false; self.glassGroups.forEach((g) => (g.refl.visible = false)); self.rings.forEach((m) => (m.userData.v = m.visible, m.visible = false));
         orig.call(this, r, s, c);
         self.ice.visible = true; self.glassGroups.forEach((g) => (g.refl.visible = true)); self.rings.forEach((m) => (m.visible = m.userData.v));
@@ -1820,6 +1823,12 @@ float wH(vec2 p) {
     if (m) this.modelMap.set(key, m);
     return m;
   },
+  // postavy mimo záběr se nekreslí (ani do stínů a odrazu); 15 stop rezerva, ať do obrazu nechybí jejich stín
+  cullModels(vis) {
+    const c = this.cam, f = this.frus || (this.frus = new THREE.Frustum()), s = this.frusS || (this.frusS = new THREE.Sphere()); c.updateMatrixWorld();
+    f.setFromProjectionMatrix((this.frusM || (this.frusM = new THREE.Matrix4())).multiplyMatrices(c.projectionMatrix, c.matrixWorldInverse));
+    for (const m of vis) { const q = m.root.position; s.center.set(q.x, q.y + 3, q.z); s.radius = 15; if (!f.intersectsSphere(s)) { m.root.visible = false; m.stick.visible = false; if (m.blob) m.blob.visible = false; } }
+  },
   render(g, players, pk, t, dt, refs) {
     if (this.fail) return;
     if (g) this.setSport(g.sport || 'hockey');
@@ -1903,6 +1912,7 @@ float wH(vec2 p) {
     } else this.zamOn = false;
     if (!this.fbOn) this.updateWear(players, dt, !!g && (g.state === 'play' || g.state === 'stop' || g.state === 'goal'));
     this.updateSnow(dt);
+    this.cullModels(vis);
     if (this.comp) this.comp.render(dt); else this.r.render(this.scene, this.cam);
   },
 };

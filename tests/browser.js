@@ -135,6 +135,15 @@ try { ({ chromium } = require('playwright')); } catch (e) { console.log('Playwri
       const o = { near: at(-34, 0), side: at(0, 34), far: at(-85, 0), solo: R.camAim({ state: 'play', humans: [] }, q) }; G3.camZ = null; return o;
     });
     step('kamera drží hráče i puk, šipka na hráče mimo obraz', '' + cam.near === 'true,true,false' && '' + cam.side === 'true,true,false' && '' + cam.far === 'false,true,true' && '' + cam.solo === '0,0,1', JSON.stringify(cam));
+    // výkon: postavy mimo záběr se nekreslí, v záběru ano (i s tělem) a kosti prstů po vykreslení sedí na ruce
+    const cul = await p.evaluate(() => {
+      const g = new Game({ home: 0, away: 1, humans: [], silent: true }), sk = g.teams[0].skaters, pk = g.puck; for (let i = 0; i < 400; i++) g.update(1 / 60); g.state = 'play';
+      for (const q of g.all) { q.x = -80; q.y = 20; } Object.assign(sk[0], { x: 60, y: 0, vx: 0, vy: 0 }); Object.assign(pk, { x: 62, y: 0, vx: 0, vy: 0, owner: null, held: null }); g.camSnap = true;
+      for (let i = 0; i < 4; i++) R.drawGame(g, i / 60, 1 / 60);
+      const a = G3.modelFor(sk[0]), b = G3.modelFor(sk[1]); let body = 0; a.root.traverse((o) => { if (o.isSkinnedMesh && o.visible) body++; });
+      const w = (o) => new THREE.Vector3().setFromMatrixPosition(o.matrixWorld), tip = a.ue.index_03_l || a.ue.middle_02_l; return { on: a.root.visible, off: b.root.visible, body, hand: tip ? w(tip).distanceTo(w(a.b.LeftHand)) : -1 };
+    });
+    step('postavy mimo záběr se nekreslí, v záběru jsou celé', cul.on && !cul.off && cul.body > 0 && cul.hand > 0.05 && cul.hand < 1.2, JSON.stringify(cul));
   } catch (e) { step('test v prohlížeči', false, e.message.split('\n')[0]); }
   await b.close(); srv.kill();
   console.log(fail ? fail + ' kroků selhalo' : 'Test v prohlížeči prošel');
