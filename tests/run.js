@@ -774,6 +774,12 @@ test('obtížnost změněná v rozehraném zápase platí hned', (G) => {
   g.setDiff(1); ok(g.diff === G.DIFF[1] && g.cfg.diff === 1, 'obtížnost se přepne'); ok(g.teams[1].spdMod === G.DIFF[1].cpuSpd, 'rychlost soupeře podle nové obtížnosti');
   g.setDiff(4); ok(g.diff === G.DIFF[4] && g.teams[1].spdMod === G.DIFF[4].cpuSpd, 'a zpátky nahoru'); ok(g.diffMin === 1, 'pro úspěchy platí nejnižší obtížnost, na které se hrálo');
 });
+test('bodyček: výpad se stočí po ujíždějícím soupeři, do zad ne; puk zůstane u místa nárazu', (G) => {
+  const go = (dir) => { const g = new G.Game({ home: 0, away: 1, humans: [], silent: true }); while (g.state !== 'play') g.update(1 / 60); const a = g.teams[0].skaters[0], b = g.teams[1].skaters[0]; for (const q of g.all) { q.x = -80; q.y = 0; }
+    Object.assign(a, { x: 0, y: 0, vx: 20, vy: 0, dir: 0, checkCD: 0, spdN: 20 }); Object.assign(b, { x: 6, y: 1, vx: 14 * Math.cos(dir), vy: 14 * Math.sin(dir), dir, spdN: 14 }); Object.assign(g.puck, { owner: b, x: 6, y: 1 }); g.startCheck(a); return { g, a, b }; };
+  const s = go(Math.PI / 2); ok(s.a.vy > 4, 'výpad se za soupeřem nestočil: ' + s.a.vy.toFixed(1)); ok(Math.abs(go(0).a.vy) < 0.5, 'výpad se navádí do zad');
+  let far = 0; for (let i = 0; i < 30; i++) { const { g, a, b } = go(Math.PI / 2); g.foul = () => {}; b.vy = 20; g.hit(a, b, 45, 1, 0); if (b.downT > 0 && (g.puck.owner || Math.hypot(g.puck.vx, g.puck.vy) > 22)) far++; ok(!(b.downT > 0) || (b.downT > 1 && b.downT < 2.1), 'ležení ' + b.downT); } ok(far === 0, 'puk po bodyčeku odletí pryč: ' + far);
+});
 test('bodyček hru nezastaví (jen trhne kamerou)', (G) => {
   const g = new G.Game({ home: 0, away: 1, humans: [{ dev: idleDev(), team: 0, assist: 0 }], periodLen: 120 }); g.sfx = g.say = g.pop = g.feel = () => {};
   const a = g.teams[0].skaters[0], b = g.teams[1].skaters[0]; g.state = 'play'; g.hitStop = 0; g.punch = 0;

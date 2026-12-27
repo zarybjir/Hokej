@@ -41,7 +41,7 @@ try { ({ chromium } = require('playwright')); } catch (e) { console.log('Playwri
       Input.poll(1 / 60); const d = Input.pads[0];
       __app.game = new Game({ home: 3, away: 8, humans: [{ dev: d, team: 0, assist: 0 }], ...__app.ruleCfg(), periodLen: 60 }); __app.screen = 'game';
       const g = __app.game;
-      for (let i = 0; i < 60 * 400 && g.state !== 'final'; i++) {
+      for (let i = 0; i < 60 * 1000 && g.state !== 'final'; i++) {
         if (i % 30 === 0) { for (const a of [0, 1, 2, 3]) __pad.axes[a] = Math.random() * 2 - 1; for (const k of [0, 1, 2, 3, 6]) { const on = Math.random() < 0.2; __pad.buttons[k].pressed = on; __pad.buttons[k].value = on ? 1 : 0; } }
         Input.poll(1 / 60); g.update(1 / 60); if (g.state === 'periodEnd') g.nextPeriod(); if (g.state === 'replay') g.endReplay();
       }

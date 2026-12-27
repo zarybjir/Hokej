@@ -1,10 +1,10 @@
 {
-  "build": 160,
-  "version": "2.60",
+  "build": 161,
+  "version": "2.61",
   "date": "2026-12-27",
   "notes": [
-    "Buly: rozhodčí hodí puk pokaždé jinak brzy, rozhoduje první stisk A, až puk padá",
-    "Mačkání dokola už nepomáhá, hra ukáže PŘESNĚ, POZDĚ nebo MOC BRZY",
-    "Lepší centr vyhrává buly častěji"
+    "Bodyček míří za ujíždějícím soupeřem, méně výpadů mine",
+    "Po tvrdém zásahu zůstane puk u místa nárazu, čisté sražení se vyplatí",
+    "Čím tvrdší náraz, tím déle hráč leží"
   ]
 }

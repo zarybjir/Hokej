@@ -418,6 +418,9 @@ hákování“), takže funguje i bez systémové hlasové syntézy (ta na Steam
 přegenerovat skriptem `tools/gen_voice.py` (potřebuje `pip install piper-tts`, ffmpeg a model hlasu).
 U vlastních názvů týmů z editoru komentátor město vynechá.
 
+**Bodyčeky:** výpad se mírně stočí tam, kam soupeř ujíždí (do zad ne). Po tvrdém zásahu zůstane puk u místa nárazu, takže čisté
+sražení se vyplatí, a čím tvrdší náraz, tím déle hráč leží.
+
 **Puk ve vzduchu:** zvednutá přihrávka letí nejvýš 1 s a pak dokluzuje, výhoz v oslabení je ostrý a nízký. Letící puk se zastaví o tělo hráče
 (spoluhráč se střele většinou uhne) a ve vzduchu se kolébá.
 

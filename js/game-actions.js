@@ -168,7 +168,15 @@ gameMixin(class {
       const nx = o.x - p.x, ny = o.y - p.y, d = Math.hypot(nx, ny) || 1; p.vx += nx / d * 5; p.vy += ny / d * 5;
       return;
     }
-    p.vx += Math.cos(p.dir) * 9; p.vy += Math.sin(p.dir) * 9;
+    // výpad míří tam, kde soupeř za okamžik bude (jen kousek stranou od směru jízdy), ne slepě rovně
+    let a = p.dir, bd = 9;
+    for (const q of this.other(p.team).skaters) {
+      if (q.downT > 0) continue;
+      const d = Math.hypot(q.x - p.x, q.y - p.y) - (q === o ? 3 : 0), tt = clamp(d / 30, 0, 0.3), da = angDiff(p.dir, Math.atan2(q.y + q.vy * tt - p.y - p.vy * tt * 0.3, q.x + q.vx * tt - p.x - p.vx * tt * 0.3));
+      if (d < bd && Math.abs(da) < 1 && Math.abs(angDiff(q.dir, p.dir + da)) > 0.95) {   // hráči zezadu do zad výpad nenavádí
+        bd = d; a = p.dir + clamp(da, -0.55, 0.55); }
+    }
+    p.vx += Math.cos(a) * 9; p.vy += Math.sin(a) * 9; if (a !== p.dir) { const v = Math.hypot(p.vx, p.vy), k = Math.atan2(p.vy, p.vx), n = k + clamp(angDiff(k, a), -0.35, 0.35); p.vx = Math.cos(n) * v; p.vy = Math.sin(n) * v; }
     const sp = Math.hypot(p.vx, p.vy); if (sp > 34) { p.vx *= 34 / sp; p.vy *= 34 / sp; }
   }
   // zvednutí hokejky (LT + B): stejný pohyb hole jako šťouchnutí, vyhodnotí se až při dotyku
@@ -285,24 +293,25 @@ gameMixin(class {
     if (fromBehind && force > 18 && Math.random() < 0.55) this.foul(a, b, 'back');
     else if (atBoards && force > 24 && Math.random() < 0.45) this.foul(a, b, 'board');
     else if (late && Math.random() < 0.55) this.foul(a, b, 'interf');
-    else if (force > 36 && Math.random() < 0.25) this.foul(a, b, 'rough');
+    else if (force > 36 && Math.random() < 0.17) this.foul(a, b, 'rough');
     // těžší hráč náraz lehčího často ustojí (jen ho to odsune)
     // k zemi jde jen po opravdu tvrdém nárazu; střední náraz hráče rozhodí (puk mu vyletí jen někdy), těžší hráč ho častěji ustojí
     const fn = force / Math.sqrt(b.mass), stay = clamp((1 / mr - 1.04) * 1.4 + (fn < 40 ? 0.1 : -0.1), 0, 0.45);
     if (fn < 34 || Math.random() < stay) {
       b.vx += nx * force * 0.3 / b.mass; b.vy += ny * force * 0.3 / b.mass; a.vx -= nx * 5; a.vy -= ny * 5;
       b.winding = false; b.windT = 0; a.team.hits++; a.stats.h++;
-      if (this.puck.owner === b && Math.random() < clamp((fn - 18) / 30, 0.15, 0.6)) this.loosePuck(b, b.vx * 0.6 + rand(-5, 5), b.vy * 0.6 + rand(-5, 5));
-      this.sfx('hit', clamp(force / 40, 0.3, 0.7)); this.pop('USTÁL TO', b.x, b.y, '#cfd8ea'); this.feel(b, 0.45, 160); this.feel(a, 0.35, 140);
+      const lost = this.puck.owner === b && Math.random() < clamp((fn - 18) / 30, 0.15, 0.6); if (lost) { this.loosePuck(b, b.vx * 0.3 + rand(-4, 4), b.vy * 0.3 + rand(-4, 4)); a.pickCD = 0; }
+      this.sfx('hit', clamp(force / 40, 0.3, 0.7)); this.pop(lost ? 'ZTRÁTA PUKU' : 'USTÁL TO', b.x, b.y, '#cfd8ea'); this.feel(b, 0.45, 160); this.feel(a, 0.35, 140);
       return;
     }
-    b.downT = 0.7 + Math.min(0.8, force * 0.022 * Math.sqrt(mr)); b.lie = Math.atan2(ny, nx) + rand(-0.5, 0.5);
+    b.downT = 1.1 + clamp((fn - 34) * 0.035, 0, 0.8) + rand(0, 0.15);   // čím tvrdší náraz, tím déle leží
+    b.lie = Math.atan2(ny, nx) + rand(-0.5, 0.5);
     b.winding = false; b.windT = 0;
     b.vx += nx * force * 0.35 / Math.sqrt(b.mass); b.vy += ny * force * 0.35 / Math.sqrt(b.mass);
     a.team.hits++; a.stats.h++;
     if (force > 24) { this.addMom(a.team, 0.12); b.team.angryT = this.time + 25; this.hl = { t: this.time, what: 'TVRDÝ HIT' }; }
     this.feel(b, clamp(force / 30, 0.4, 1), 260); this.feel(a, clamp(force / 45, 0.25, 0.7), 180);
-    if (this.puck.owner === b) this.loosePuck(b, b.vx * 0.6 + rand(-6, 6), b.vy * 0.6 + rand(-6, 6));
+    if (this.puck.owner === b) { this.loosePuck(b, b.vx * 0.25 + rand(-4, 4), b.vy * 0.25 + rand(-4, 4)); a.pickCD = 0; }   // puk zůstane u místa nárazu: kdo trefil, má k němu nejblíž
     this.sfx('hit', clamp(force / 30, 0.4, 1));
     this.shake = Math.max(this.shake, clamp(force / 25, 0.2, 1) * 0.6);
     this.impact(0, clamp(force / 40, 0.3, 1));   // jen trhnutí kamery: zastavení hry (až 0,11 s) při bodyčeku působilo jako zaseknutí
