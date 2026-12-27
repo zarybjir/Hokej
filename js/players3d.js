@@ -610,7 +610,10 @@ class HModel {
       const side = new THREE.Vector3(-dl[1], 0, -dl[0]), along = new THREE.Vector3(dl[0], 0, -dl[1]);
       const heel = O.clone().addScaledVector(side, 1.6).addScaledVector(along, -1.5).setY(0.1);
       const top = heel.clone().addScaledVector(along, 4.6).addScaledVector(side, 0.6).setY(0.12);
-      if (this.tape) this.placeStick(heel, top, side.clone().negate(), along);
+      if (this.full) {   // hůl vypadne z rukou na led vedle hráče a při vstávání si ji zase bere (dřív trčela šikmo skrz ležící tělo)
+        const e = (v) => { v = clamp(v, 0, 1); return v * v * (3 - 2 * v); }, k = e(this.dnT / 0.3) * e(p.downT / 0.35), M = this.full.matrix, h0 = new THREE.Vector3().setFromMatrixPosition(M), y0 = new THREE.Vector3().setFromMatrixColumn(M, 1).normalize();
+        this.placeStick(h0.clone().lerp(heel, k), h0.addScaledVector(y0, 4.6).lerp(top, k), side.clone().negate(), along);
+      } else if (this.tape) this.placeStick(heel, top, side.clone().negate(), along);
       else seg(this.shaft, heel, top, along);
     } else this.dnT = 0;
   }
