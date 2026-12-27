@@ -7,7 +7,7 @@ gameMixin(class {
     const m = Math.hypot(ix, iy), a = m > 0.3 ? Math.atan2(iy, ix) : p.dir;
     let best = null, bs = 1e9;
     for (const q of p.team.skaters) {
-      if (q === p || q.downT > 0) continue;
+      if (q === p || q.downT > 0 || q.goBench) continue;
       const dx = q.x - p.x, dy = q.y - p.y, d = Math.hypot(dx, dy);
       let s = Math.abs(angDiff(a, Math.atan2(dy, dx))) * 45 + d * 0.22;
       if (this.laneBlocked(p, q)) s += 14;

@@ -891,6 +891,27 @@ test('brankář: zákrok má plynulý náběh, výdrž a návrat, zakrytí se ul
   ok(fr.held === goal, 'replay nezachoval zakrytí puku');
 });
 
+test('ovládání: přepnutí podle dojezdu, stisky u volného puku, starý stisk neplatí, nosič nebrzdí, nepřihrává se střídajícímu', (G) => {
+  const dev = { st: { lx: 0, ly: 0, rx: 0, ry: 0 }, now: {}, connected: true, pressed(k) { return !!this.now[k]; } };
+  const g = new G.Game({ home: 0, away: 1, humans: [{ dev, team: 0 }], silent: true }), h = g.humans[0], pk = g.puck, s = h.team.dir;
+  let n = 0; while (g.state !== 'play' && n++ < 4000) { g.update(1 / 60); if (g.state === 'intro') g.confirm(); }
+  const [a, b, c] = h.team.skaters, clear = () => { for (const q of g.all) { q.x = -s * 85; q.y = 30; q.vx = q.vy = 0; q.goBench = false; } Object.assign(pk, { owner: null, held: null, passTarget: null, x: 0, y: 0, z: 0, vx: 0, vy: 0 }); };
+  const press = (k) => { dev.now = { [k]: true }; dev.st[k] = true; g.handleHumans(); dev.now = {}; dev.st[k] = false; };
+  // b je blíž, ale odjíždí pryč; c je dál a jede k puku
+  clear(); g.assign(h, a); Object.assign(b, { x: s * 14, y: 0, vx: s * 28 }); Object.assign(c, { x: -s * 19, y: 0, vx: s * 24 }); g.switchPlayer(h); ok(h.player === c, 'přepnulo se na hráče, který od puku odjíždí');
+  // volný puk těsně před hráčem v útočném pásmu: X = střela, A = přihrávka, ne bodyček / přepnutí
+  clear(); g.assign(h, a); Object.assign(a, { x: s * 50, y: 0, vx: s * 15, checkT: 0, checkCD: 0, relT: -9, oneTimerQ: false }); Object.assign(pk, { x: s * 55, y: 0 });
+  press('x'); ok(a.oneTimerQ && !(a.checkT > 0), 'X u volného puku spustilo bodyček'); a.oneTimerQ = false;
+  press('a'); ok(a.oneTouchQ && h.player === a, 'A u volného puku přepnulo hráče'); a.oneTouchQ = false;
+  // starý stisk nevystřelí
+  Object.assign(a, { oneTimerQ: true, otAt: g.time - 4 }); g.gain(a); ok(pk.owner === a, 'starý stisk vystřelil puk'); a.oneTimerQ = false;
+  // puk sebere spoluhráč: páčka mířící dozadu ho hned nebrzdí, po změně směru už poslouchá
+  pk.owner = null; pk.passTarget = null; Object.assign(b, { x: s * 10, y: 0, vx: s * 20, vy: 0, spdN: 20 }); dev.st.ly = s; g.gain(b); g.handleHumans();
+  ok(h.player === b && b.inX * s > 0.5, 'nosič hned brzdí starou páčkou'); dev.st.ly = 0; dev.st.lx = 1; g.handleHumans(); ok(Math.abs(b.inY) > 0.9, 'nová páčka se ignoruje'); dev.st.lx = 0;
+  // hráči, který jede střídat, se nepřihrává
+  clear(); Object.assign(a, { x: 0, y: 0 }); Object.assign(b, { x: s * 20, y: 0, goBench: true }); Object.assign(c, { x: s * 20, y: 12 }); ok(g.choosePassTarget(a, s, 0) === c, 'přihrávka na střídajícího hráče');
+});
+
 // ---------- spuštění ----------
 const filter = process.argv[2];
 let fail = 0; const t0 = Date.now();

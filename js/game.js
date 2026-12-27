@@ -339,6 +339,13 @@ class Game {
       if (st.lb) { h.lbT = (h.lbT || 0) + dt; if (shP || d.pressed('a') || d.pressed('b')) h.lbUse = true; } else { if (h.lbT > 0 && h.lbT < 0.25 && !h.lbUse) this.requestChange(h.team, true); h.lbT = 0; h.lbUse = false; }
       const ax = st.lx, ay = -st.ly; // páčka → svět podle kamery
       p.inX = ax * VIEW.rx + ay * VIEW.fx; p.inY = ax * VIEW.ry + ay * VIEW.fy; p.turbo = st.rt;
+      // puk právě sebral spoluhráč a řízení přeskočilo na něj: páčka, která ještě míří za původním hráčem, ho chvíli nebrzdí
+      if (h.gT > 0) {
+        h.gT -= dt; const a = Math.atan2(p.inY, p.inX), m = Math.hypot(p.inX, p.inY);
+        if (h.gA == null) h.gA = a;
+        if (m < 0.3 || Math.abs(angDiff(h.gA, a)) > 0.45 || pk.owner !== p) h.gT = 0;
+        else if (p.spdN > 6 && (p.inX * p.vx + p.inY * p.vy) / (m * p.spdN) < -0.3) { p.inX = p.vx / p.spdN; p.inY = p.vy / p.spdN; }
+      }
       // pravá páčka: kam držet hůl s pukem (vůči tělu hráče), plynule
       if (st.rx || st.ry) {
         const wx = st.rx * VIEW.rx - st.ry * VIEW.fx, wy = st.rx * VIEW.ry - st.ry * VIEW.fy, c = Math.cos(p.dir), s = Math.sin(p.dir);
@@ -368,7 +375,7 @@ class Game {
         if (pk.owner === p && lt) this.bankPass(p, this.choosePassTarget(p, p.inX, p.inY));
         else if (back && this.dropPass(p)) {}
         else if (pk.owner === p) this.pass(p, this.choosePassTarget(p, p.inX, p.inY), false);
-        else if (!pk.owner && pk.passTarget === p) { p.oneTouchQ = true; p.otAt = this.time; }
+        else if (!pk.owner && (pk.passTarget === p || this.nearPuck(p))) { p.oneTouchQ = true; p.otAt = this.time; }
         else if (pk.owner && pk.owner.team === p.team && pk.owner.ctrl < 0) this.pass(pk.owner, p, false);
         else if (pk.held && pk.held.team === p.team) this.passTo(pk.held, p.x, p.y, false, p);
         else this.switchPlayer(h);
@@ -376,7 +383,7 @@ class Game {
       if (shP) {
         const q = h.player;
         if (pk.owner === q) { q.winding = true; q.windT = 0; q.snapQ = lt; }
-        else if (!pk.owner && pk.passTarget === q) { q.oneTimerQ = true; q.otAt = this.time; }
+        else if (!pk.owner && (pk.passTarget === q || (q.x * q.team.dir > RINK.BLUE_X && this.nearPuck(q)))) { q.oneTimerQ = true; q.otAt = this.time; }
         else if (this.time - (q.relT || -9) < 0.6) {}   // těsně po střele nebo přihrávce se X nepočítá jako bodyček
         else if (lt) this.dive(q);
         else this.startCheck(q);
@@ -421,9 +428,8 @@ class Game {
     h.swT -= 1 / 60;
     if (!ours && h.swT <= 0 && p !== pk.owner) {
       h.swT = h.assist >= 2 ? 0.25 : 0.6;
-      const dp = Math.hypot(p.x - pk.x, p.y - pk.y);
-      let best = null, bd = dp - (h.assist >= 2 ? 4 : 9);
-      for (const q of h.team.skaters) { if (q === p || q.ctrl >= 0 || q.goBench || q.injured || q.downT > 0) continue; const d = Math.hypot(q.x - pk.x, q.y - pk.y); if (d < bd) { bd = d; best = q; } }
+      let best = null, bd = this.eta(p) - (h.assist >= 2 ? 0.2 : 0.4);
+      for (const q of h.team.skaters) { if (q === p || q.ctrl >= 0 || q.goBench || q.injured || q.downT > 0) continue; const d = this.eta(q); if (d < bd) { bd = d; best = q; } }
       if (best) this.assign(h, best);
     }
     if (h.assist < 2) return;
@@ -438,11 +444,26 @@ class Game {
       if (own && d < 4.5 && h.autoT <= 0) { h.autoT = kids ? 0.5 : 1.1; if (Math.random() < 0.7) this.poke(c); else this.startCheck(c); }
     }
   }
+  // za jak dlouho (s) hráč dojede k puku, když puk i hráč pokračují svým směrem
+  eta(q) {
+    const pk = this.puck, o = pk.owner;
+    for (let t = 0; t < 3; t += 0.1) {
+      const k = o ? t * 0.8 : t * (1 - 0.1 * t), c = Math.min(t, 0.4), x = clamp(pk.x + pk.vx * k, -RINK.HL, RINK.HL), y = clamp(pk.y + pk.vy * k, -RINK.HW, RINK.HW);
+      if (Math.hypot(x - q.x - q.vx * c, y - q.y - q.vy * c) < Math.max(0, t - 0.15) * 24 + 3) return t + Math.hypot(pk.x - q.x, pk.y - q.y) * 0.002;
+    }
+    return 3 + Math.hypot(pk.x - q.x, pk.y - q.y) * 0.01;
+  }
+  // volný puk hráč každou chvíli sebere a nikdo cizí není u něj: stisk platí pro puk (střela, přihrávka), ne pro bodyček nebo přepnutí
+  nearPuck(p) {
+    const pk = this.puck; if (pk.owner || pk.held || pk.z > 3 || p.downT > 0) return false;
+    const d = Math.hypot(pk.x - p.x, pk.y - p.y); if (d > 9 || this.eta(p) > 0.45) return false;
+    return !this.other(p.team).skaters.some((o) => o.downT <= 0 && Math.hypot(o.x - p.x, o.y - p.y) < 5);
+  }
   switchPlayer(h) {
-    const pk = this.puck; let best = null, bd = 1e9;
+    let best = null, bd = 1e9;
     for (const q of h.team.skaters) {
       if (q === h.player || (q.ctrl >= 0 && q.ctrl !== h.idx) || q.goBench || q.injured) continue;
-      const d = Math.hypot(q.x - pk.x, q.y - pk.y) + (q.downT > 0 ? 30 : 0);
+      const d = this.eta(q) + (q.downT > 0 ? 2 : 0);   // kdo bude u puku nejdřív, ne kdo je teď nejblíž
       if (d < bd) { bd = d; best = q; }
     }
     if (best) this.assign(h, best);

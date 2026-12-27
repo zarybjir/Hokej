@@ -524,11 +524,12 @@ gameMixin(class {
         const passer = pk.history.length > 1 ? pk.history[pk.history.length - 2] : null;
         h = hs.find((q) => q.player === passer) || hs.reduce((a, b) => (Math.hypot(a.player.x - p.x, a.player.y - p.y) < Math.hypot(b.player.x - p.x, b.player.y - p.y) ? a : b));
       }
-      this.assign(h, p);
+      this.assign(h, p); h.gT = 0.35; h.gA = null;
     }
     for (const q of this.all) if (q !== p) { q.oneTimerQ = false; q.oneTouchQ = false; }
     // načasování: stisk těsně před dopadem puku na hůl = přesnější a tvrdší střela / přihrávka
     const perfect = p.ctrl >= 0 && this.time - (p.otAt || -9) < 0.22;
+    if (this.time - (p.otAt || -9) > 1.4) p.oneTimerQ = p.oneTouchQ = false;   // starý stisk (přihrávka mezitím minula) už neplatí
     if (p.oneTimerQ) { p.oneTimerQ = false; this.shoot(p, 0.85, true, p.ctrl >= 0 && Math.abs(p.inY) > 0.2 ? clamp(p.inY * 1.25, -1, 1) : null, true, { perfect }); return; }
     if (p.oneTouchQ) {
       // přihrávka z první: puk hned dál ve směru páčky (o kousek méně přesně)

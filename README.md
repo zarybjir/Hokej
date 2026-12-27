@@ -312,6 +312,8 @@ nenačte JavaScriptové moduly.) Funguje gamepad i klávesnice:
 - **Střídání:** LB pošle formaci na střídačku, nastoupí nejodpočatější. Energii formací ukazuje
   panel hráče vlevo dole (F1–F3). Počítač střídá vždy sám.
 - **Golfák z první:** zmáčkni X, zatímco k tobě letí přihrávka.
+- **Volný puk:** stisk střely (v útočné polovině od modré) nebo přihrávky těsně před sebráním puku se provede hned, jakmile ho máš na holi.
+- **Přepínání** vybírá hráče, který bude u puku nejdřív, ne toho, kdo je zrovna nejblíž.
 - **Míření:** páčka do strany při vystřelení = levá/pravá tyč (bez míření střílí hráč sám k volnější tyči).
 - Páčka vždy odpovídá obrazovce: nahoru = nahoru po ledě. Domácí útočí v 1. a 3. třetině nahoru, ve 2. dolů (hosté naopak).
 - **Buly:** zmáčkni A nebo X přesně ve chvíli, kdy puk dopadne na led.

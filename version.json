@@ -1,10 +1,10 @@
 {
-  "build": 150,
-  "version": "2.50",
+  "build": 151,
+  "version": "2.51",
   "date": "2026-12-27",
   "notes": [
-    "Brankáři čtou střelu předem, zůstávají čelem do hřiště a překonaný brankář se po puku natáhne",
-    "Lapačka chytá, střely do těla se častěji přikryjí a vyražené puky jdou do rohů – míň náhodných dorážek",
-    "Obránci počítače střílejí golfákem od modré, když mají prostor"
+    "Přepnutí vybírá hráče, který bude u puku nejdřív",
+    "Stisk střely nebo přihrávky těsně před sebráním volného puku se provede, místo aby hráč hodil bodyček nebo se přepnul",
+    "Puk, který sebere spoluhráč, už nebrzdí stará páčka a zapomenutý stisk po minuté přihrávce nevystřelí"
   ]
 }
