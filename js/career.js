@@ -349,9 +349,10 @@ const Career = {
   nextSeason() {
     const c = this.c; let retired = 0; const left = [];
     for (const t of c.teams) {
+      if (t.idx !== c.user) c.budget[t.idx] = r1(c.budget[t.idx] * 0.45 + 6);   // počítač v létě investuje do klubu, peníze se roky nehromadí
       t.players = t.players.map((p) => {
         p.age++; p.inj = 0; delete p.injName; this.ensureContract(p);
-        let d = p.age <= 22 ? [1, 5] : p.age <= 26 ? [0, 3] : p.age <= 30 ? [-1, 1] : p.age <= 33 ? [-3, 0] : [-5, -1];
+        let d = p.age <= 22 ? [1, 5] : p.age <= 26 ? (plOvr(p) >= p.pot ? [-1, 1] : [0, 3]) : p.age <= 30 ? [-1, 1] : p.age <= 33 ? [-3, 0] : [-5, -1];
         const gap = p.pot - plOvr(p);
         if (p.age <= 25) d = gap > 0 ? [Math.min(d[0] + 1, gap), Math.min(d[1] + 1, gap + 1)] : [-1, 1];   // růst k potenciálu (ne přes něj), na něm už jen kolísá
         for (const k in p.at) p.at[k] = Math.round(clamp(p.at[k] + d[0] + Math.random() * (d[1] - d[0]), 40, 99));
@@ -411,7 +412,7 @@ const Career = {
     const pool = [];
     for (let i = 0; i < 40; i++) {
       const role = POS_ORDER[i % 6], p = this.genPlayer(role, 18 + Math.floor(Math.random() * 2), 52 + Math.random() * 12);
-      p.pot = Math.round(clamp(plOvr(p) + rand(6, 26), 60, 95)); p.sal = 0.6; p.yrs = 3; p.line = 3; this.fogInit(p);
+      p.pot = Math.round(clamp(plOvr(p) + 9 + 17 * Math.pow(Math.random(), 1.7), 60, 95)); p.sal = 0.6; p.yrs = 3; p.line = 3; this.fogInit(p);   // hvězda se v draftu najde jen občas
       pool.push(p);
     }
     // pořadí: tým s nejméně body vybírá první (týmy mimo ligu náhodně mezi nimi)
@@ -693,6 +694,8 @@ Object.assign(Career, {
     // farma: hráči mimo tři formace (draft, náhradníci) – prohozením je dostaneš do sestavy
     return out.concat(gs, ps.filter((p) => p.role !== 'G' && !out.includes(p)).sort((a, b) => POS_ORDER.indexOf(a.role) - POS_ORDER.indexOf(b.role)));
   },
+  // komu z tvého týmu po sezóně končí smlouva (nejlepší první)
+  expiring() { return this.c.teams[this.c.user].players.filter((p) => (p.yrs || 0) <= 1).sort((a, b) => plOvr(b) - plOvr(a)); },
   contractRows() { return this.c.teams[this.c.user].players.slice().sort((a, b) => (a.yrs || 0) - (b.yrs || 0) || b.sal - a.sal); },
 
   // ---------- kreslení ----------
@@ -1057,7 +1060,8 @@ Object.assign(Career, {
       ...(S.aw || []).map((a) => `${a.k}: ${a.name} (${TEAMS[a.t].abbr}) ${a.txt}`),
       `Rozpočet na příští sezónu: ${money(c.budget[c.user])}`,
     ].filter(Boolean);
-    lines.forEach((l, i) => this.T(l, R.W / 2, 362 + i * 30, 16, i === 2 ? '#7dff8a' : '#fff', 'center'));
+    lines.forEach((l, i) => this.T(l, R.W / 2, 360 + i * 27, 16, i === 2 ? '#7dff8a' : '#fff', 'center'));
+    const out = this.expiring(); if (out.length) this.T(`POZOR: končí smlouva ${out.length} hráčům (${out.slice(0, 3).map((p) => p.name).join(', ')}${out.length > 3 ? '…' : ''}). Bez prodloužení v létě odejdou – B zpět a SMLOUVY.`, R.W / 2, 638, 16, '#ff9a7a', 'center');
     R.chromeText(c.drafted ? 'A = DALŠÍ SEZÓNA' : 'A = DRAFT A DALŠÍ SEZÓNA', R.W / 2, 700, 32, '#fff8d0', ACC);
     this.footer('Hráči zestárnou o rok: mladí se zlepší, starší zpomalí, nejstarší mohou ukončit kariéru.   B zpět');
   },

@@ -940,6 +940,13 @@ test('odložený ofsajd: nahozený puk se nepíská, útočníci vyjedou, dotyk 
   ({ g, A, s, pk } = mk()); Object.assign(pk, { x: s * 89.5, y: 0, z: 0.5, vx: s * 60 }); g.checkNets(s * 88.5, 0, 0.5); ok(A.score === 0 && g.state === 'stop', 'gól při odloženém ofsajdu platil');
 });
 
+test('kariéra: po letech se soupeřům nehromadí peníze, liga zůstane vyrovnaná a uložení nenabobtná', (G) => {
+  const C = G.Career; C.newCareer(4); const c = C.c, avg = (a) => a.reduce((x, y) => x + y, 0) / a.length, L = C.standings().filter((i) => i !== c.user), ovr = () => avg(L.map((i) => avg(C.rosterFor(i).lines.flat().map((p) => G.plOvr(p))))), o0 = ovr();
+  let size = 0; for (let y = 0; y < 6; y++) { C.simToEnd(); if (y === 0) { size = JSON.stringify(c).length; const n = C.expiring().length; ok(n === c.teams[c.user].players.filter((p) => p.yrs <= 1).length && n > 0, 'končící smlouvy'); } C.draftSetup(); while (!C.draftFinish(null)); C.nextSeason(); }
+  const b = avg(L.map((i) => c.budget[i])); ok(b > 5 && b < 35, 'rozpočty soupeřů po 6 letech: ' + b.toFixed(0)); ok(Math.abs(ovr() - o0) < 4, 'síla ligy se rozjela: ' + o0.toFixed(1) + ' → ' + ovr().toFixed(1));
+  ok(JSON.stringify(c).length < size * 1.8 && JSON.stringify(c).length < 1.5e6, 'uložená kariéra bobtná: ' + size + ' → ' + JSON.stringify(c).length);
+});
+
 // ---------- spuštění ----------
 const filter = process.argv[2];
 let fail = 0; const t0 = Date.now();
