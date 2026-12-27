@@ -1,9 +1,10 @@
 {
-  "build": 162,
-  "version": "2.62",
+  "build": 163,
+  "version": "2.63",
   "date": "2026-12-27",
   "notes": [
-    "Automatické střídání čeká, až tým vyveze puk z vlastního pásma",
-    "Méně střel proti ve chvíli, kdy formace jede na střídačku"
+    "Když bráníš nájezd, rozhoduje čtení střelce: drž páčku na stranu, kam vystřelí",
+    "Kamera ukazuje střelce i tvého brankáře zároveň",
+    "Nápověda při nájezdu je na tmavém pruhu a jde přečíst"
   ]
 }

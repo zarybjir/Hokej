@@ -785,6 +785,11 @@ test('střídání: počítač nestřídá ve vlastním pásmu, počká až puk 
     for (const q of t.skaters) q.stamina = e; Object.assign(p, { x: t.dir * x, y: 0 }); Object.assign(g.puck, { owner: p, held: null, x: t.dir * x, y: 0 }); g.rushOn = () => false; g.teamThink(t, 1 / 60); return !!t.change; };
   ok(!go(-60, 0.45), 'unavená formace střídá ve vlastním pásmu'); ok(go(10, 0.45), 'za modrou se nestřídá'); ok(go(-60, 0.2), 'vyčerpaná formace nestřídá'); ok(!go(10, 0.8), 'střídá odpočatá formace');
 });
+test('nájezd v brance: páčka na správnou stranu pomáhá, na špatnou škodí', (G) => {
+  const run = (k) => { let sv = 0; for (let i = 0; i < 160; i++) { const g = new G.Game({ home: 3, away: 5, humans: [{ dev: idleDev(), team: 0 }], diff: 2, silent: true }); g.startShootout(); g.shootout.turn = 1; g.beginAttempt(); const gk = g.teams[0].goalie, s = g.teams[1].dir, pk = g.puck, y = i % 2 ? 1.6 : -1.6;
+      Object.assign(gk, { y: 0, vx: 0, vy: 0, hIn: { x: 0, y: k * Math.sign(y) } }); Object.assign(pk, { owner: null, x: gk.x - s * 1.2, y, z: 0.5, vx: s * 75, vy: 0, vz: 0, shot: { by: g.shootout.shooter, team: g.teams[1], dist: 20, t: g.time } }); g.save = () => { sv++; }; g.goalieSaves(gk.x - s * 1.2, y, 0.5); pk.x = gk.x + s * 0.3; g.goalieSaves(gk.x - s * 1.2, y, 0.5); } return sv / 160; };
+  const good = run(1), none = run(0), bad = run(-1); ok(good > none + 0.08 && bad < none - 0.05, 'zákroky: správně ' + good.toFixed(2) + ', nic ' + none.toFixed(2) + ', špatně ' + bad.toFixed(2));
+});
 test('bodyček hru nezastaví (jen trhne kamerou)', (G) => {
   const g = new G.Game({ home: 0, away: 1, humans: [{ dev: idleDev(), team: 0, assist: 0 }], periodLen: 120 }); g.sfx = g.say = g.pop = g.feel = () => {};
   const a = g.teams[0].skaters[0], b = g.teams[1].skaters[0]; g.state = 'play'; g.hitStop = 0; g.punch = 0;

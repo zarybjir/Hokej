@@ -208,7 +208,7 @@ gameMixin(class {
     }
     if (g.hIn && (this.state === 'shootout' || this.cfg.gkManual)) {
       // brankář řízený hráčem při nájezdu: páčka = vyjetí / posun do strany
-      tx += g.hIn.x * 3.5; ty += g.hIn.y * 3;
+      { const so = this.state === 'shootout'; tx += g.hIn.x * (so ? 2 : 3.5); ty += g.hIn.y * (so ? 0.7 : 3); }   // v nájezdu se páčkou hlavně hádá strana, z postavení se skoro nevyjede
       tx = sN * clamp(sN * tx, gl - 10, gl - 1); ty = clamp(ty, -5, 5);
     }
     // čtení střely: chvilku před zásahem jde brankář k ledu nebo zvedá ruku na správnou stranu (lepší brankář dřív); hýbe se tak i při střele, kterou nechytí
@@ -283,7 +283,12 @@ gameMixin(class {
       if (pk.shot && pk.shot.deke && pk.shot.dist < 30) sv -= 0.06;   // střela po kličce zblízka
       if (pk.shot && pk.shot.bh && pk.shot.dist < 25) sv -= 0.015;     // bekhend zblízka
       if (pk.shot && pk.shot.high && pk.z > 2.4) sv -= 0.02;             // pod víko
-      if (this.state === 'shootout') sv -= 0.14;
+      let read = 0;
+      if (this.state === 'shootout') {
+        sv -= 0.14;
+        // člověk v brance: páčka na stranu, kam puk letí = vyčetl střelce; na opačnou = vrhl se jinam
+        if (g.hIn && Math.abs(g.hIn.y) > 0.45) { const yN = tt > 0 ? pk.y + pk.vy * tt : pk.y; if (Math.abs(yN) > 0.5) { read = sgn(yN) === sgn(g.hIn.y) ? 1 : -1; sv += read > 0 ? 0.24 : -0.15; } }
+      }
       else {
         // clona: hráč těsně před brankářem v dráze střely
         let scr = 0; const gxN = sN * RINK.GOAL_X, sh = pk.shot;
@@ -301,7 +306,7 @@ gameMixin(class {
       sv -= clamp((Math.hypot(g.vx, g.vy) - 6) / 40, 0, 0.1);
       sv += (g.conf || 0) * 0.012 + (t.mom - this.other(t).mom) * 0.008;   // jistota brankáře a momentum (mírně)
       sv = clamp(sv, 0.25, 0.97);
-      if (Math.random() < sv) { this.save(g, sp, onNet, contact); return; }
+      if (Math.random() < sv) { if (read > 0) this.pop('VYČETL HO!', g.x, g.y, '#7dff8a'); this.save(g, sp, onNet, contact); return; }
       this.savePose(g, contact || pk, 0.72);   // překonaný brankář se po střele vrhne, ale nedosáhne
       pk.ignore.set(g, this.time + 0.6);
     }

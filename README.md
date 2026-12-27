@@ -420,6 +420,8 @@ U vlastních názvů týmů z editoru komentátor město vynechá.
 
 **Kdy se střídá:** automatické střídání čeká, až tým vyveze puk z vlastního pásma; tam střídá jen úplně vyčerpaná formace.
 
+**V brance při nájezdu:** drž páčku na stranu, kam střelec vystřelí. Uhodneš-li, brankář chytá výrazně líp, na opačné straně hůř.
+
 **Bodyčeky:** výpad se mírně stočí tam, kam soupeř ujíždí (do zad ne). Po tvrdém zásahu zůstane puk u místa nárazu, takže čisté
 sražení se vyplatí, a čím tvrdší náraz, tím déle hráč leží.
 

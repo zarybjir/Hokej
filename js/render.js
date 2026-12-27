@@ -161,6 +161,8 @@ const R = {
   },
   // kam kamera míří vůči puku: kousek dopředu po směru puku a k ovládanému hráči, aby zůstal v obraze (puk z obrazu nevyjede); wide = o kolik odjede, když je hráč daleko
   camAim(g, pk) {
+    // bráníš nájezd: kamera drží střelce i tvého brankáře najednou, zblízka zase přijede
+    const so = g.shootout; if (g.state === 'shootout' && so && so.phase === 'run' && so.def.humans.length && !so.shootTeam.humans.length) { const d = so.shootTeam.dir * RINK.GOAL_X - pk.x; const f = clamp((Math.abs(d) - 45) / 40, 0, 1); return [d * (0.5 - 0.3 * f), -pk.y * 0.5, 0.92 + clamp((Math.abs(d) - 25) / 65, 0, 1) * 0.5]; }
     if (g.state !== 'play') return [0, 0, 1];
     let lx = clamp(pk.vx || 0, -30, 30) * 0.3, ly = 0, far = 0, n = 0, sx = 0, sy = 0;
     for (const h of g.humans || []) { const p = h.player; if (!p || p.inBox) continue; const dx = p.x - pk.x, dy = p.y - pk.y; sx += dx; sy += dy; n++; far = Math.max(far, Math.hypot(dx, dy)); }
@@ -197,7 +199,7 @@ const R = {
     if (g.state === 'zamboni' && g.zam) { players = []; refs = []; this.updateCam(g.zam.x + Math.cos(g.zam.dir) * 6, dt, false, 0, g.zam.y); }
     else {
       // dynamická kamera (hokej): při buly a přerušení blízko, v pásmu u branky blíž, ve středním pásmu a při brejku dál
-      G3.camZ = g.sport !== 'hockey' || Settings.data.dynCam === false ? null : g.state === 'faceoff' || g.state === 'stop' || g.state === 'intro' ? 0.74 : g.state === 'goal' ? 0.8 : g.state === 'play' ? (Math.abs(pk.x) > RINK.BLUE_X ? 0.86 : 1.0) * wide : 0.92;
+      G3.camZ = g.sport !== 'hockey' || Settings.data.dynCam === false ? null : g.state === 'faceoff' || g.state === 'stop' || g.state === 'intro' ? 0.74 : g.state === 'goal' ? 0.8 : g.state === 'play' ? (Math.abs(pk.x) > RINK.BLUE_X ? 0.86 : 1.0) * wide : g.state === 'shootout' && wide !== 1 ? wide : 0.92;
       G3.tour = (g.tourOn && g.state === 'intro') || g.state === 'periodEnd' ? g.stateT + (g.state === 'periodEnd' ? 9 * g.period : 0) : null;
       this.updateCam(pk.x + lead, dt, g.camSnap, g.shake, pk.y + ly);
     }
@@ -432,9 +434,11 @@ const R = {
         if (so.phase === 'run' && so.shootTeam === T && k === so.att[i].length && Math.floor(t * 3) % 2 === 0) { ctx.strokeStyle = '#ffd21f'; ctx.lineWidth = 3; ctx.stroke(); }
       }
     });
-    if (so.phase === 'run' && so.def.humans.length && so.t < 3) LED.text(ctx, 'BRÁNÍŠ: PÁČKA = POSTAVENÍ BRANKÁŘE   X = VYPÍCHNOUT PUK', this.W / 2, this.H - 30, 2.5, { align: 'center', color: '#ffd21f' });
-    if (so.phase === 'run' && so.shootTeam.humans.length && so.t < 3) LED.text(ctx, 'NÁJEZD: X = STŘELA   B = KLIČKA', this.W / 2, this.H - 30, 2.5, { align: 'center', color: '#ffd21f' });
+    if (so.phase === 'run' && so.def.humans.length && so.t < 3) this.soHint('BRÁNÍŠ: PÁČKA NA STRANU, KAM VYSTŘELÍ   X = VYPÍCHNOUT PUK');
+    if (so.phase === 'run' && so.shootTeam.humans.length && so.t < 3) this.soHint('NÁJEZD: X = STŘELA   B = KLIČKA');
   },
+  // nápověda na tmavém pruhu (žlutá přímo na ledu nejde přečíst)
+  soHint(txt) { const w = LED.width(txt, 2.5) + 28; LED.panel(this.ctx, (this.W - w) / 2, this.H - 48, w, 36); LED.text(this.ctx, txt, this.W / 2, this.H - 30, 2.5, { align: 'center', color: '#ffd21f' }); },
   drawReplayHUD(g, t) {
     const ctx = this.ctx;
     ctx.fillStyle = '#000'; ctx.fillRect(0, 0, this.W, 46); ctx.fillRect(0, this.H - 46, this.W, 46);
