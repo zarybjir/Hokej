@@ -110,7 +110,7 @@ try { ({ chromium } = require('playwright')); } catch (e) { console.log('Playwri
       }
       return res;
     });
-    step('bruslař jede v rovnováze a s bruslemi na ledě', Math.abs(bal.cruise[0]) < 0.3 && Math.abs(bal.turn[0]) < 0.4 && Math.min(bal.cruise[1], bal.turn[1]) > 0.4 && bal.turn[2] < 0.25 && bal.cruise[2] < 0.7, JSON.stringify(bal));
+    step('bruslař jede v rovnováze a s bruslemi na ledě', Math.abs(bal.cruise[0]) < 0.3 && Math.abs(bal.turn[0]) < 0.4 && Math.min(bal.cruise[1], bal.turn[1]) > 0.4 && bal.turn[2] < 0.4 /* překládání: jedna noha jde těsně nad ledem */ && bal.cruise[2] < 0.7, JSON.stringify(bal));
     // hokejové zastavení: brusle rovnoběžně napříč směru jízdy, před tělem, obě na ledě
     const hs = await p.evaluate(() => {
       const g = __app.game, up = Object.getPrototypeOf(g).update.bind(g), A = g.teams[0].skaters[0], m = G3.modelFor(A), B = m.b, W = (q) => q.getWorldPosition(new THREE.Vector3()); let r = null;
@@ -144,6 +144,25 @@ try { ({ chromium } = require('playwright')); } catch (e) { console.log('Playwri
       return { lo, hi, jump, top, Lmin, Lmax };
     });
     step('golfák má nápřah, protočení a stálou délku hokejky', sl.hi - sl.lo > 1.8 && sl.jump < 0.6 && sl.top > 3.5 && sl.Lmin > 4.6 && sl.Lmax < 6.2, JSON.stringify(sl));
+    // držení hole a bruslení: hůl má stálou délku, obě rukavice ji svírají, čepel i brusle jsou na ledě, obě nohy se odrážejí do napnutí; při pádu hůl leží
+    const gr = await p.evaluate(() => {
+      const g = new Game({ home: 0, away: 1, humans: [], silent: true }), W = (o) => new THREE.Vector3().setFromMatrixPosition(o.matrixWorld), up = g.update.bind(g); for (let i = 0; i < 900 && g.state !== 'play'; i++) up(1 / 60);
+      const o = { Lmin: 9, Lmax: 0, hand: 0, n: 0, air: 0, blade: 0, knL: 180, knR: 180 };
+      for (const hand of [1, -1]) {
+        const A = g.teams[0].skaters[0], m = G3.modelFor(A); g.state = 'play'; g.thinkAll = () => {}; g.checkIcing = g.checkOffside = () => {}; for (const q of g.all) if (q !== A) { q.x = -80; q.y = 30; }
+        Object.assign(A, { hand, x: -40, y: 0, dir: 0, vx: 14, vy: 0, downT: 0 }); Object.assign(g.puck, { x: 70, y: 6, vx: 0, vy: 0, owner: null });
+        for (let i = 0; i < 170; i++) {
+          A.inX = 1; A.inY = 0; A.stamina = 1; up(1 / 60); G3.motionTime = g.time; G3.pkNow = g.puck; m.pose(A, g.time); m.root.updateMatrixWorld(true); if (i < 70) continue;
+          const B = m.b, M = m.full.matrix, h = new THREE.Vector3().setFromMatrixPosition(M), Y = new THREE.Vector3().setFromMatrixColumn(M, 1), L = Y.length() * 5, k = m.fsc * m.hScale; Y.normalize();
+          const off = (sd) => { const H = B[sd > 0 ? 'LeftHand' : 'RightHand'], v = new THREE.Vector3(sd * GRIP[0], GRIP[1], GRIP[2]).multiplyScalar(FT * k).applyQuaternion(H.getWorldQuaternion(new THREE.Quaternion()).multiply(m.hq[sd].clone().invert())).add(W(H)).sub(h); return v.addScaledVector(Y, -v.dot(Y)).length(); };
+          const kn = (s) => 180 - W(B[s + 'UpLeg']).sub(W(B[s + 'Leg'])).angleTo(W(B[s + 'Foot']).sub(W(B[s + 'Leg']))) * 57.3;
+          o.Lmin = Math.min(o.Lmin, L / k); o.Lmax = Math.max(o.Lmax, L / k); if (!(m.sFree > 0.02)) { o.hand += off(1) + off(-1); o.n += 2; }   /* v prudkém rozjezdu jen jednou rukou */ o.blade = Math.max(o.blade, Math.abs(h.y)); o.air = Math.max(o.air, Math.min(W(B.LeftFoot).y, W(B.RightFoot).y) / k); o.knL = Math.min(o.knL, kn('Left')); o.knR = Math.min(o.knR, kn('Right'));
+        }
+      }
+      o.hand /= o.n; const A = g.teams[0].skaters[0], m = G3.modelFor(A); A.downT = 1.6; A.lie = 0.3; for (let i = 0; i < 40; i++) { A.downT -= 1 / 60; g.time += 1 / 60; m.pose(A, g.time); } o.lie = Math.abs(m.full.matrix.elements[5]);
+      return o;
+    });
+    step('hráč drží hůl oběma rukama a bruslí po ledě', gr.Lmin > 4.3 && gr.Lmax < 5.3 && gr.n > 80 && gr.hand < 0.25 && gr.blade < 0.4 && gr.air < 0.62 && gr.knL < 40 && gr.knR < 40 && gr.lie < 0.15, JSON.stringify(gr));
     // kamera drží ovládaného hráče i puk v obraze, na hráče mimo záběr ukazuje šipka
     const cam = await p.evaluate(() => {
       const g = new Game({ home: 0, away: 1, humans: [{ dev: { st: {}, pressed: () => false }, team: 0, assist: 0 }], silent: true }), h = g.humans[0], q = { x: 0, y: 0, vx: 0, vy: 0 }; g.state = 'play'; h.player = g.teams[0].skaters[0];

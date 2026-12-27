@@ -174,8 +174,9 @@ hromadí (o přestávce je smaže rolba), sníh od bruslí, pás škrábanců a 
 Hráči mají objemnější výstroj, v zatáčkách se naklánějí a překládají nohy a po střele dokončí
 švih holí. Bruslení je vyladěné podle videí skutečných hráčů: odrazová noha jde po ledě šikmo ven a dozadu
 až do napnutí, druhá se vrací pod tělo, tělo se naklání nad opěrnou nohu, délka kroku a předklon rostou
-s rychlostí a při prudkém rozjezdu bez puku hráč drží hokejku jednou rukou a máchá pažemi. V klidu stojí
-vzpřímeně. Postava odpovídá hráči ve výstroji (široká ramena, dres přes pas, objemné kalhoty a chrániče). Střela, přihrávka, bodyček, zastavení smykem a pád dopředu vycházejí
+s rychlostí a při prudkém rozjezdu bez puku hráč drží hokejku jednou rukou a máchá pažemi. Jinak ji svírá oběma rukama,
+hůl má stálou délku a čepel leží na ledě; v delším oblouku překládá nohy, při dojezdu klouže po obou bruslích. V klidu stojí
+na šířku ramen s pokrčenými koleny. Postava odpovídá hráči ve výstroji (široká ramena, dres přes pas, objemné kalhoty a chrániče). Střela, přihrávka, bodyček, zastavení smykem a pád dopředu vycházejí
 z nasnímaného pohybu (Uthana Text to Motion): nápřah a přetočení trupu, výbuch ramenem, boky napříč
 v hlubokém podřepu, pád na břicho a vstávání přes ruce a kolena. Kamera mírně odjede při rychlé akci a přiblíží se v klidné hře.
 

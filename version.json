@@ -1,10 +1,11 @@
 {
-  "build": 169,
-  "version": "2.69",
+  "build": 170,
+  "version": "2.70",
   "date": "2026-12-27",
   "notes": [
-    "Kariéra, nastavení a výzvy se zálohují i na disk, smazaný prohlížeč je už neztratí",
-    "Poškozené uložení hru neshodí, načte se záloha",
-    "Když se kariéru nedaří uložit, hra to řekne"
+    "Hráči drží hokejku opravdu oběma rukama, hůl má stálou délku a čepel leží na ledě",
+    "Bruslení: odrážejí se obě nohy do strany, brusle míří po směru jízdy, v oblouku překládání, při dojezdu klouzání",
+    "Nápřah golfáku jde na správnou stranu, přechody mezi pohyby už necukají",
+    "Při pádu hůl spadne na led, netrčí skrz hráče"
   ]
 }
