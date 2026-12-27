@@ -69,6 +69,9 @@ Cíl: Steam Deck / Legion Go S (SteamOS, Chromium v kiosku), funguje i na mobilu
   vygenerovaná bota se uřízne pod podrážkou, zmenší a doplní držákem a nožem; ve hře `G3.loadBase` → `hgeo.skBoot/skHolder/skRunner`.
 - `tools/kit.py` – helma s mřížkou, rukavice a maska z Meshy (`blender -b -P tools/kit.py -- models/kit.glb <složka se zdroji>`):
   zdroje se do repa nedávají; ve hře `hgeo.kit_*`, barva týmu přes `G3.kitMat`. Meshy API klíč je v prostředí (proxy).
+- `tools/wear.py` – oblečení hráče nasimulované jako látka v Blenderu (`pip install bpy scipy scikit-image`): dres, kalhoty a štulpny → `models/wear.bin`, rukavice sevřená kolem násady → `models/glove.bin`
+  (postup v hlavičce; síť postavy pro simulaci vytáhne `tools/wear_base.js`). Ve hře `G3.loadBase` → `G3.cloth` a `G3.grip`; barvy v shaderu jdou podle střihu (`aRest`), větve za `uWear`. Bez souborů se použije původní tělo a rukavice z `kit.glb`.
+  Pozor: `G3.wear` je opotřebení ledu. Úchop hole řeší `HModel.holdStick` (rovné zápěstí, loket mimo tělo).
 - `tools/props.py` – lapačka a hokejky z Meshy (branka a rolba zůstávají z kódu) (image-to-3D z obrázků z Gemini) → `models/props.glb`;
   ve hře `G3.loadBase` (`hgeo.kit_catcher/kit_gstick/kit_pstick`), hokejku klade `HModel.placeFull`.
 - `tools/heads.py` – hlavy hráčů z Meshy (image-to-3D z portrétů z Gemini; `blender -b -P tools/heads.py -- models/heads.glb <složka se zdroji> [náhled]`):

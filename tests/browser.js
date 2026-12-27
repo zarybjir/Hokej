@@ -190,6 +190,20 @@ try { ({ chromium } = require('playwright')); } catch (e) { console.log('Playwri
       const err = G3.r.info.programs.filter((q) => q.diagnostics && !q.diagnostics.runnable).length; return { n, off: +(off / n).toFixed(2), bad, err, skin: G3.pheads.every((h) => HEAD_SKIN[h.name]) };
     });
     step('stín pod bruslemi, barva krku, maják nestíní led, shadery', mod.n > 50 && mod.off < 0.9 && !mod.bad && !mod.err && mod.skin, JSON.stringify(mod));
+    // úchop: horní ruka před tělem (ne za zády), zápěstí ani jedné ruky není zlomené, oblečení a rukavice z tools/wear.py se nasadily
+    await p.waitForFunction(() => G3.cloth && G3.grip && G3.pheads, null, { timeout: 30000, polling: 200 });
+    const ws = await p.evaluate(() => {
+      const g = new Game({ home: 0, away: 1, humans: [], silent: true }), q = g.teams[0].skaters[0], pk = g.puck, m = new HModel(G3, q), D = 180 / Math.PI, r = {}; for (let i = 0; i < 400; i++) g.update(1 / 60); g.thinkAll = () => {}; g.checkOffside = g.checkIcing = () => {}; g.state = 'play'; g.clock = 600;
+      for (const [k, v, ix, own] of [['idle', 0, 0, 0], ['cruise', 14, 0.6, 0], ['carry', 14, 1, 1]]) {
+        for (const o of g.all) Object.assign(o, { x: -75, y: 30, vx: 0, vy: 0, inX: 0, inY: 0 }); Object.assign(q, { x: -60, y: 0, dir: 0, vx: v }); Object.assign(pk, { x: 60, y: 30, vx: 0, vy: 0, held: null, owner: own ? q : null });
+        const W = [], F = [];
+        for (let i = 0; i < 180; i++) { q.inX = ix; g.update(1 / 60); G3.pkNow = pk; G3.motionTime = g.time; m.pose(q, g.time); if (i < 60) continue; const f = new THREE.Vector3(Math.cos(q.dir), 0, -Math.sin(q.dir));
+          for (const sd of [1, -1]) { const S = sd > 0 ? 'Left' : 'Right', H = wpos(m.b[S + 'Hand']), X = new THREE.Vector3(sd, 0, 0).applyQuaternion(m.b[S + 'Hand'].getWorldQuaternion(new THREE.Quaternion()).multiply(m.hq[sd].clone().invert())); W.push(H.clone().sub(wpos(m.b[S + 'ForeArm'])).angleTo(X) * D); F.push(H.sub(wpos(m.b.Spine1)).dot(f)); } }
+        W.sort((a, b) => a - b); r[k] = [+W[Math.floor(W.length * 0.9)].toFixed(0), +Math.min(...F).toFixed(2)];
+      }
+      m.dispose(); r.wear = m.mat.userData.uniforms.uWear.value; return r;
+    });
+    step('zápěstí jsou rovná a ruce před tělem', ws.wear === 1 && ['idle', 'cruise', 'carry'].every((k) => ws[k][0] < 42 && ws[k][1] > 0.2), JSON.stringify(ws));
   } catch (e) { step('test v prohlížeči', false, e.message.split('\n')[0]); }
   await b.close(); srv.kill(); require('fs').rmSync(saves, { recursive: true, force: true });
   console.log(fail ? fail + ' kroků selhalo' : 'Test v prohlížeči prošel');
