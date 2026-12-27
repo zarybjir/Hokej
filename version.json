@@ -1,10 +1,10 @@
 {
-  "build": 149,
-  "version": "2.49",
+  "build": 150,
+  "version": "2.50",
   "date": "2026-12-27",
   "notes": [
-    "Bruslení: volná noha se vrací nízko nad ledem a v mírném oblouku hráč normálně bruslí dál",
-    "Spoluhráči řízení počítačem si drží rozestupy a netlačí se na jednom místě",
-    "Hráči se otáčejí hlavou za pukem, hráč s pukem jede s hlavou nahoře"
+    "Brankáři čtou střelu předem, zůstávají čelem do hřiště a překonaný brankář se po puku natáhne",
+    "Lapačka chytá, střely do těla se častěji přikryjí a vyražené puky jdou do rohů – míň náhodných dorážek",
+    "Obránci počítače střílejí golfákem od modré, když mají prostor"
   ]
 }

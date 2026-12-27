@@ -321,6 +321,17 @@ test('dresy: tým se střihem podle předlohy hraje doma v druhé barvě, soupe�
   const g2 = new G.Game({ home: 0, away: fla, humans: [], silent: true }); ok(g2.teams[0].jersey === g2.teams[0].def.c1, 'tým bez výměny barev změnil dres');
 });
 
+test('brankář: puk často udrží, vyráží do rohů, střelu čte předem a netočí se za pukem', (G) => {
+  let saves = 0, held = 0, slot = 0; const P = G.Game.prototype, o = P.save;
+  P.save = function (g, sp, on, c) { o.call(this, g, sp, on, c); if (!on) return; saves++; const pk = this.puck; if (pk.held === g) held++; else if (Math.abs(pk.vy) < Math.abs(pk.vx) * 0.8) slot++; };
+  try { for (let i = 0; i < 4; i++) playGame(G, { home: i, away: i + 7, periodLen: 180 }); } finally { P.save = o; }
+  between(held / saves, 0.15, 0.55, 'podíl udržených puků'); between(slot / saves, 0.05, 0.45, 'podíl dorážek před bránu');   // dřív 0,05 udržených
+  const g = new G.Game({ home: 0, away: 1, humans: [], silent: true }), k = g.teams[1].goalie, s = Math.sign(k.x), pk = g.puck; while (g.state !== 'play') g.update(1 / 60);
+  for (const p of g.all) if (!p.isGoalie) { p.x = -s * 60; p.y = 30; }
+  const d0 = s > 0 ? Math.PI : 0; k.dir = d0; g.goalieSaves = () => {}; Object.assign(pk, { owner: null, held: null, x: k.x - s * 25, y: 0, z: 0.1, vx: s * 80, vy: 5, vz: 0, shot: { by: g.teams[0].skaters[0], team: g.teams[0], flat: true, dist: 25 } });
+  let ant = 0, turn = 0; for (let i = 0; i < 24; i++) { g.goalieMove(k, 1 / 60); pk.x += pk.vx / 60; pk.y += pk.vy / 60; if (s * (k.x - pk.x) > 0) ant = Math.max(ant, k.ant); turn = Math.max(turn, Math.abs(Math.atan2(Math.sin(k.dir - d0), Math.cos(k.dir - d0)))); }
+  ok(ant > 0.5, 'brankář střelu nečte předem: ' + ant.toFixed(2)); ok(turn < 0.6, 'brankář se protočil za pukem: ' + turn.toFixed(2));
+});
 test('brankář: druh zákroku odpovídá střele (rozklek, beton, lapačka, vyrážečka) a sleduje puk', (G) => {
   const g = new G.Game({ home: 0, away: 1, humans: [], silent: true }); while (g.state !== 'play') g.update(1 / 60);
   const gk = g.teams[0].goalie, pk = g.puck, lx = -Math.sin(gk.dir), ly = Math.cos(gk.dir);

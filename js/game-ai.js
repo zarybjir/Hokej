@@ -411,10 +411,12 @@ gameMixin(class {
       if (a > 1.15) sp *= 0.15; else if (a > 0.9) sp *= 0.5;
       if (Math.abs(angDiff(p.dir, Math.atan2(-p.y, s * RINK.GOAL_X - p.x))) > 1.4) sp *= 0.3;   // zády k brance raději nestřílí
     }
+    const point = p.role[1] === 'D' && u > 28 && dn > 38 && td > 9 && Math.abs(v) < 26;   // bek na modré s volným prostorem napřáhne ke golfáku
+    if (point) sp = Math.max(sp, 0.26);
     sp *= ({ gun: 1.25, pass: 0.8, trap: 0.9 }[t.style] || 1) * (p.trait === 'S' ? 1.35 : p.trait === 'P' ? 0.75 : 1);   // styl týmu a typ hráče
     if (brk) { sp = dn < 15 ? 0.85 : dn < 22 ? 0.3 : 0; if (dn < 26 && dn > 15 && Math.random() < 0.12) this.deke(p); }   // v úniku nestřílí z dálky: dojede si to, udělá kličku a zakončí zblízka
     if (Math.random() < sp) {
-      if (dn > 30 && td > 9 && Math.random() < 0.65) { p.winding = true; p.windT = 0; p.ai.wind = rand(0.35, 0.8); }
+      if (dn > 30 && td > 9 && (point || Math.random() < 0.65)) { p.winding = true; p.windT = 0; p.ai.wind = rand(0.35, 0.8); }
       else { const sn = dn > 15 && dn < 38 && Math.random() < 0.3; this.shoot(p, 0, false, null, false, { snap: sn, z: sn ? 'high' : Math.random() < 0.2 ? 'low' : null }); }
       return;
     }

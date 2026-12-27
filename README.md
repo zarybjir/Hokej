@@ -138,6 +138,13 @@ tým dlouho drží puk v útočném pásmu, bránící hráči se rychleji unavu
 přesilovka 5 na 4, nájezdy jako střelec nebo brankář) a *Výzvy* — 24 úspěchů (hattrick, čisté konto,
 obrat, gól v oslabení, nájezdy, mistr ligy…), ukládají se v zařízení.
 
+**Brankáři:** střelu čtou předem (jdou k ledu nebo zvedají ruku na správnou stranu, lepší brankář dřív). Lapačka
+puk většinou chytí, střelu do těla brankář často přikryje, beton a vyrážečka ho odklízejí do rohu; horší brankář
+častěji vyrazí puk před sebe. Překonaný brankář se po střele natáhne, ale nedosáhne.
+
+**Hráči počítače:** drží si rozestupy, couvají čelem k puku, přihrávce jedou naproti a obránci od modré napřahují
+ke golfáku, když mají prostor. Všichni sledují puk hlavou, hráč s pukem se dívá před sebe.
+
 **Fyzika:** každý hráč má výšku a hmotnost (72–107 kg podle síly, obránci a brankáři jsou těžší;
 vidíš je na soupisce). Těžší hráč pomaleji zrychluje, ale v soubojích rozhoduje hybnost —
 rozjetý těžký hráč lehčího srazí, lehčí do těžkého často jen narazí (*ustál to*) nebo se sám odrazí,

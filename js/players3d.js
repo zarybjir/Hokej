@@ -1093,7 +1093,8 @@ class HModel {
     // zákrok nabíhá a doznívá plynule (k), postoj se prohlubuje podle blízkosti puku, tělo i hlava puk sledují
     const B = this.b, sv = p.saveT > 0 ? p.saveKind : 0, pk = this.G.pkNow;
     const held = !!pk && pk.held === (p.ref || p), W = goaliePoseWeights(p.saveT, sv, held), k = W.k;
-    const bf = W.butterfly, kick = W.kick, sL = p.saveL || 0, sZ = p.saveZ || 0, ks = sL >= 0 ? 1 : -1;
+    const an = (p.ant || 0) * (1 - k) * (held ? 0 : 1), aL = p.antL || 0, aZ = p.antZ || 0;   // čtení střely před zásahem
+    const bf = Math.max(W.butterfly, an * (aZ < 1.4 ? 0.7 : 0.2), held && (p.saveKind === 1 || p.saveKind === 4) ? (this.gCover || 0) * 0.85 : 0), kick = W.kick, sL = p.saveL || 0, sZ = p.saveZ || 0, ks = sL >= 0 ? 1 : -1;
     const near = p.near == null ? 0.6 : p.near, trk = p.trk || 0, dts = this.dtp || 0;
     this.gT = (this.gT || 0) + (trk - (this.gT || 0)) * Math.min(1, dts * 6); this.gN = (this.gN == null ? near : this.gN + (near - this.gN) * Math.min(1, dts * 3));
     const tr = this.gT, nr = this.gN, smooth = r => 1 - Math.exp(-dts * r);
@@ -1122,6 +1123,7 @@ class HModel {
     const glove = H.clone().addScaledVector(F, 1.25).addScaledVector(Lv, 1.35 + 0.15 * nr).add(up3(0.55 + 0.15 * nr));
     const block = H.clone().addScaledVector(F, 1.3).addScaledVector(Lv, -1.15).add(up3(0.15));
     const hit = (side) => J(0.9, clamp(sL, side > 0 ? 0.3 : -2.6, side > 0 ? 2.6 : -0.3), clamp(sZ, 1.2, 4.6) + 0.25);
+    if (an > 0 && aZ >= 1) (aL > 0 ? glove : block).lerp(J(0.9, clamp(aL, aL > 0 ? 0.3 : -2.6, aL > 0 ? 2.6 : -0.3), clamp(aZ, 1.2, 4.6) + 0.25), an * 0.45);
     if (sv === 2) glove.lerp(hit(1), W.catch);
     if (sv === 3) block.lerp(hit(-1), W.blocker);
     // Po chycení se lapačka stáhne k tělu a zůstane zavřená až do rozehrání.
