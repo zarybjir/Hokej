@@ -1,11 +1,10 @@
 {
-  "build": 176,
-  "version": "2.76",
+  "build": 177,
+  "version": "2.77",
   "date": "2026-12-27",
   "notes": [
-    "Hráči hokejku opravdu svírají: rukavice jsou zavřené kolem násady, horní ruka je u konce hole a spodní níž",
-    "Lokty jsou dole u těla, předloktí se už nekříží a zápěstí se neláme",
-    "S pukem a na buly se hráč za holí předkloní, aby na ni dosáhl oběma rukama",
-    "Po střele tělo plynule přejde zpět do bruslení, už neposkočí do strany"
+    "Držení hole podle videa skutečných hokejistek: horní ruka je před břichem, hůl jde šikmo přes tělo a čepel leží na straně spodní ruky",
+    "Hráč s pukem se už nehrbí, lokty má u těla a ruce u pasu",
+    "Při bodyčeku drží hráč hůl napříč před tělem"
   ]
 }
