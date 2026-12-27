@@ -1,9 +1,10 @@
 {
-  "build": 148,
-  "version": "2.48",
-  "date": "2026-12-26",
+  "build": 149,
+  "version": "2.49",
+  "date": "2026-12-27",
   "notes": [
-    "Hráči se otáčejí hlavou za pukem, hráč s pukem jede s hlavou nahoře",
-    "Obránci řízení počítačem ustupují pozpátku a sledují puk"
+    "Bruslení: volná noha se vrací nízko nad ledem a v mírném oblouku hráč normálně bruslí dál",
+    "Spoluhráči řízení počítačem si drží rozestupy a netlačí se na jednom místě",
+    "Hráči se otáčejí hlavou za pukem, hráč s pukem jede s hlavou nahoře"
   ]
 }

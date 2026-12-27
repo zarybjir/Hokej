@@ -236,6 +236,12 @@ gameMixin(class {
       // útok vedený člověkem: spoluhráči sprintují na svá místa, ať je komu přihrát
       if (pk.owner && pk.owner.team === t && pk.owner.ctrl >= 0 && p.role[1] !== 'D') { const dd = Math.hypot(tx - p.x, ty - p.y); if (dd > 6) { urg = true; turbo = dd > 12 && p.stamina > 0.3; } }
     }
+    // rozestupy: kdo nejde do puku, drží se od spoluhráče dál než 9 stop (netlačí se dva na jednom místě)
+    if (!urg && !this.fb) for (const q of t.skaters) {
+      if (q === p || q.downT > 0 || q.goBench) continue;
+      const ax = p.x - q.x, ay = p.y - q.y, a = Math.hypot(ax, ay); if (a > 9 || a < 0.1) continue;
+      const k = (9 - a) * 1.1; tx += ax / a * k; ty += ay / a * k;
+    }
     // ofsajd: dokud puk není za modrou, hráč bez puku před čárou včas brzdí (setrvačnost) a z pásma se hned vrací
     if (this.cfg.offside !== false && !this.fb) {
       const s2 = t.dir, pu2 = s2 * pk.x, up = s2 * p.x, vf = s2 * p.vx, mine = pk.owner ? pk.owner.team === t : pu2 > 0;

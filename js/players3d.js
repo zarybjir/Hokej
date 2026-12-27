@@ -759,7 +759,8 @@ class HModel {
     this.legs(fL, fR, poleL, poleR, 0.15 + 0.4 * puL + bs * br * 1.3, -0.15 - 0.4 * puR + bs * br * 1.3, Fw);   // špička odrazové nohy se vytáčí ven
     // bruslení ze skutečného videa (G.skcap): při jízdě vpřed přebírá celé tělo nasnímaný cyklus – váha se přenáší na opěrnou nohu, odrazová se napne;
     // při běžné jízdě se v napnuté poloze déle klouže (zpomalená fáze), ve sprintu jde cyklus plynule a rychle
-    const SC = this.G.skcap, wC = SC && !down ? clamp((spd - 0.12) / 0.3, 0, 1) * (1 - back) * (1 - br) * (1 - ready) * (1 - cross) * (1 - Math.min(1, wind * 3)) * (chk > 0 || swF > 0 ? 0 : 1) * (p.scrum ? 0 : 1) : 0;
+    const c0 = clamp((cross - 0.3) / 0.45, 0, 1), crs = c0 * c0 * (3 - 2 * c0);   // držená póza zatáčky jen v ostrém oblouku; v mírném se bruslí dál (jen s náklonem)
+    const SC = this.G.skcap, wC = SC && !down ? clamp((spd - 0.12) / 0.3, 0, 1) * (1 - back) * (1 - br) * (1 - ready) * (1 - crs) * (1 - Math.min(1, wind * 3)) * (chk > 0 || swF > 0 ? 0 : 1) * (p.scrum ? 0 : 1) : 0;
     this.sCap = down || !SC ? 0 : (this.sCap || 0) + (wC - (this.sCap || 0)) * K(8);
     if (SC && !down && this.sCap > 0.02) {
       // běžná jízda = klip ustálené jízdy (SC.cruise), sprint = klip rozjezdu; mezi nimi plynulý přechod podle síly odrazu
@@ -775,7 +776,7 @@ class HModel {
       this.root.position.y += (ah - Math.min(yl, yr)) * w; this.root.updateMatrixWorld(true);
     }
     // ostrá zatáčka ze skutečného videa (SC.turn): hluboký podřep, široký postoj a náklon dovnitř oblouku; pro druhý směr zrcadlová póza
-    const TP = SC && SC.turn, wT = TP && !down ? cross * ts * (1 - back) * (1 - br) * (wind > 0 || chk > 0 || swF > 0 || p.scrum ? 0 : 1) : 0;
+    const TP = SC && SC.turn, wT = TP && !down ? crs * ts * (1 - back) * (1 - br) * (wind > 0 || chk > 0 || swF > 0 || p.scrum ? 0 : 1) : 0;
     this.sTurn = down || !TP ? 0 : (this.sTurn || 0) + (wT - (this.sTurn || 0)) * K(6);
     if (TP && Math.abs(this.sTurn) > 0.03) {
       const w = Math.min(1, Math.abs(this.sTurn)) * 0.85, Bn = (this.sTurn > 0) === (TP.s > 0) ? TP.bones : TP.bonesM;
@@ -811,9 +812,16 @@ class HModel {
         this.root.position.addScaledVector(Lv, -this.bT * h * 0.35);   // při náklonu jsou brusle vně a tělo uvnitř oblouku, střed zůstává nad stínem
       }
       ground();
+      // vracející se noha jde nízko nad ledem (klip ji zvedá až k polovině lýtka), brusle si nechá svůj sklon
+      if (wB > 0.01) for (const [u, l, f] of [[B.LeftUpLeg, B.LeftLeg, B.LeftFoot], [B.RightUpLeg, B.RightLeg, B.RightFoot]]) {
+        const ft = wpos(f), up = ft.y - ah; if (up < 0.22) continue;
+        const kn = wpos(l), hp = wpos(u), wq = f.getWorldQuaternion(new THREE.Quaternion()); ft.y -= (up - 0.22) * 0.6 * wB;
+        ik2(u, l, f, ft, kn.sub(hp).addScaledVector(F, 0.3), this.L.thigh, this.L.shin);
+        f.quaternion.copy(f.parent.getWorldQuaternion(_hq1).invert().multiply(wq)); f.updateMatrixWorld(true);
+      }
       // ostrý oblouk: obě brusle na ledě, vnitřní vpředu, vnější vzadu, obě vně těžiště podle náklonu
       // zastavení: obě brusle rovnoběžně napříč směru jízdy, kus před tělem
-      const wP = Math.max(st, clamp(Math.abs(this.sTurn || 0) * 1.3 - 0.15, 0, 1) * wB);
+      const wP = Math.max(st, clamp(Math.abs(this.sTurn || 0) * 1.6, 0, 1) * wB);
       if (wP > 0.01) {
         const q = [B.LeftUpLeg, B.LeftLeg, B.LeftFoot, B.RightUpLeg, B.RightLeg, B.RightFoot], q0 = q.map((x) => x.quaternion.clone()), s = Math.sign(this.sTurn), hp = wpos(B.Hips), k = this.fsc;
         const at = (sd) => new THREE.Vector3(hp.x, 0, hp.z).addScaledVector(Lv, -this.bT * hp.y * 0.6 + sd * 0.62 * k).addScaledVector(F, (0.25 + sd * s * 0.5) * k);

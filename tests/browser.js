@@ -93,7 +93,7 @@ try { ({ chromium } = require('playwright')); } catch (e) { console.log('Playwri
       }
       return res;
     });
-    step('bruslař jede v rovnováze a s bruslemi na ledě', Math.abs(bal.cruise[0]) < 0.3 && Math.abs(bal.turn[0]) < 0.4 && Math.min(bal.cruise[1], bal.turn[1]) > 0.4 && bal.turn[2] < 0.25, JSON.stringify(bal));
+    step('bruslař jede v rovnováze a s bruslemi na ledě', Math.abs(bal.cruise[0]) < 0.3 && Math.abs(bal.turn[0]) < 0.4 && Math.min(bal.cruise[1], bal.turn[1]) > 0.4 && bal.turn[2] < 0.25 && bal.cruise[2] < 0.7, JSON.stringify(bal));
     // hokejové zastavení: brusle rovnoběžně napříč směru jízdy, před tělem, obě na ledě
     const hs = await p.evaluate(() => {
       const g = __app.game, up = Object.getPrototypeOf(g).update.bind(g), A = g.teams[0].skaters[0], m = G3.modelFor(A), B = m.b, W = (q) => q.getWorldPosition(new THREE.Vector3()); let r = null;
