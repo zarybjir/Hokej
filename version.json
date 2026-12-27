@@ -1,10 +1,9 @@
 {
-  "build": 161,
-  "version": "2.61",
+  "build": 162,
+  "version": "2.62",
   "date": "2026-12-27",
   "notes": [
-    "Bodyček míří za ujíždějícím soupeřem, méně výpadů mine",
-    "Po tvrdém zásahu zůstane puk u místa nárazu, čisté sražení se vyplatí",
-    "Čím tvrdší náraz, tím déle hráč leží"
+    "Automatické střídání čeká, až tým vyveze puk z vlastního pásma",
+    "Méně střel proti ve chvíli, kdy formace jede na střídačku"
   ]
 }

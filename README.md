@@ -418,6 +418,8 @@ hákování“), takže funguje i bez systémové hlasové syntézy (ta na Steam
 přegenerovat skriptem `tools/gen_voice.py` (potřebuje `pip install piper-tts`, ffmpeg a model hlasu).
 U vlastních názvů týmů z editoru komentátor město vynechá.
 
+**Kdy se střídá:** automatické střídání čeká, až tým vyveze puk z vlastního pásma; tam střídá jen úplně vyčerpaná formace.
+
 **Bodyčeky:** výpad se mírně stočí tam, kam soupeř ujíždí (do zad ne). Po tvrdém zásahu zůstane puk u místa nárazu, takže čisté
 sražení se vyplatí, a čím tvrdší náraz, tím déle hráč leží.
 

@@ -780,6 +780,11 @@ test('bodyček: výpad se stočí po ujíždějícím soupeři, do zad ne; puk z
   const s = go(Math.PI / 2); ok(s.a.vy > 4, 'výpad se za soupeřem nestočil: ' + s.a.vy.toFixed(1)); ok(Math.abs(go(0).a.vy) < 0.5, 'výpad se navádí do zad');
   let far = 0; for (let i = 0; i < 30; i++) { const { g, a, b } = go(Math.PI / 2); g.foul = () => {}; b.vy = 20; g.hit(a, b, 45, 1, 0); if (b.downT > 0 && (g.puck.owner || Math.hypot(g.puck.vx, g.puck.vy) > 22)) far++; ok(!(b.downT > 0) || (b.downT > 1 && b.downT < 2.1), 'ležení ' + b.downT); } ok(far === 0, 'puk po bodyčeku odletí pryč: ' + far);
 });
+test('střídání: počítač nestřídá ve vlastním pásmu, počká až puk vyveze; vyčerpaná formace smí', (G) => {
+  const go = (x, e) => { const g = new G.Game({ home: 0, away: 1, humans: [], silent: true }); while (g.state !== 'play') g.update(1 / 60); const t = g.teams[0], p = t.skaters[0]; for (const q of g.teams[1].skaters) { q.x = -t.dir * 80; q.y = 30; }
+    for (const q of t.skaters) q.stamina = e; Object.assign(p, { x: t.dir * x, y: 0 }); Object.assign(g.puck, { owner: p, held: null, x: t.dir * x, y: 0 }); g.rushOn = () => false; g.teamThink(t, 1 / 60); return !!t.change; };
+  ok(!go(-60, 0.45), 'unavená formace střídá ve vlastním pásmu'); ok(go(10, 0.45), 'za modrou se nestřídá'); ok(go(-60, 0.2), 'vyčerpaná formace nestřídá'); ok(!go(10, 0.8), 'střídá odpočatá formace');
+});
 test('bodyček hru nezastaví (jen trhne kamerou)', (G) => {
   const g = new G.Game({ home: 0, away: 1, humans: [{ dev: idleDev(), team: 0, assist: 0 }], periodLen: 120 }); g.sfx = g.say = g.pop = g.feel = () => {};
   const a = g.teams[0].skaters[0], b = g.teams[1].skaters[0]; g.state = 'play'; g.hitStop = 0; g.punch = 0;

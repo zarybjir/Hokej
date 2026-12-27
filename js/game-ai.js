@@ -94,12 +94,12 @@ gameMixin(class {
     const pk = this.puck, opp = this.other(t), owner = pk.owner || pk.held;
     const ais = t.skaters.filter((p) => p.ctrl < 0 && p.downT <= 0 && !p.goBench), hum = t.skaters.filter((p) => p.ctrl >= 0);
     // automatické střídání za běhu
-    // jen když máme puk, nebo je volný v útočném pásmu soupeře a soupeř ho nemá
+    // jen když máme puk, nebo je volný v útočném pásmu soupeře a soupeř ho nemá; z vlastního pásma se nejdřív vyveze puk (mění se tam jen úplně vyčerpaná formace)
     if (!t.change && (t.cpu || this.autoChange) && this.state === 'play') {
       const e = t.skaters.reduce((a, p) => a + p.stamina, 0) / Math.max(1, t.skaters.length), pu = t.dir * pk.x;
       const ownHas = owner && owner.team === t;
       const deepLoose = !owner && pu > RINK.BLUE_X + 2 && !(pk.passTarget && pk.passTarget.team !== t);
-      if (e < 0.5 && (ownHas || deepLoose) && !(ownHas && this.rushOn(owner))) this.requestChange(t);   // při úniku / přečíslení se nestřídá
+      if (e < (pu < -22 ? 0.3 : 0.55) && (ownHas || deepLoose) && !(ownHas && this.rushOn(owner))) this.requestChange(t);   // při úniku / přečíslení se nestřídá
     }
     // soupeř získal puk během střídání: kdo je ještě daleko od střídačky, zůstává ve hře
     if (t.change && owner && owner.team !== t && this.state === 'play') {
