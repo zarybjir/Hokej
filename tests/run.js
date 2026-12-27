@@ -495,8 +495,8 @@ test('buly v obranném pásmu: vyhrané stažení dojede k vlastnímu obránci, 
     const dev = { st: { lx: 0, ly: 0, rx: 0, ry: 0 }, pressed: () => false };
     const g = new G.Game({ home: k % 8, away: 8 + k % 8, humans: [{ dev, team: 0, assist: 0 }], silent: true }); while (g.state !== 'play') g.update(1 / 60);
     const s = g.teams[0].dir; g.whistle('X', [-s * 69, 22 * (k % 2 ? 1 : -1)]); while (g.state !== 'faceoff') g.update(1 / 60);
-    let won = false;
-    for (let i = 0; i < 150; i++) { const st0 = g.state; g.update(1 / 60);
+    let won = false;   // 1,1 s od vhození (čekání na vhození je pokaždé jiné)
+    for (let i = 0; i < 66; i++) { const st0 = g.state; g.update(1 / 60); if (g.state === 'faceoff') i = 0;
       if (st0 === 'faceoff' && g.state === 'play') { won = g.puck.lastTouch && g.puck.lastTouch.team === g.teams[0]; if (won) wins++; else break; }
       const o = g.puck.owner; if (won && o) { if (o.team === g.teams[0] && o.role[1] === 'D') toD++; else if (o.team !== g.teams[0]) lost++; else continue; break; } }
   }
