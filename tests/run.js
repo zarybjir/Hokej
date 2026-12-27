@@ -701,6 +701,11 @@ test('obranný postoj: LT otočí hráče čelem k puku a zpomalí ho', (G) => {
   ok(Math.hypot(p.vx, p.vy) > 3, 'hráč při couvání stojí');
 });
 
+test('obtížnosti: každá další je ve všem těžší a Legenda má od Těžké znatelný odstup', (G) => {
+  const D = G.DIFF, up = ['cpuSpd', 'cpuAcc', 'cpuGk', 'aggr', 'fo'], dn = ['react', 'myGk', 'think'];
+  for (let i = 1; i < D.length; i++) { for (const k of up) ok(D[i][k] > D[i - 1][k], D[i].name + ': ' + k); for (const k of dn) ok(D[i][k] < D[i - 1][k], D[i].name + ': ' + k); }
+  ok(D[4].cpuGk - D[3].cpuGk >= 0.06 && D[4].cpuSpd - D[3].cpuSpd >= 0.06 && D[4].think <= D[3].think / 2, 'Legenda je jen o málo těžší než Těžká');
+});
 test('odebírání puku: člověk má proti počítači větší dosah hole, na Legendu ne', (G) => {
   const hit = (diff) => {
     let n = 0;

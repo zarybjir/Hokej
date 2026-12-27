@@ -1,10 +1,9 @@
 {
-  "build": 158,
-  "version": "2.58",
+  "build": 159,
+  "version": "2.59",
   "date": "2026-12-27",
   "notes": [
-    "Puk už nelétá pod strop: výhoz v oslabení je ostrý a nízký, zvednutá přihrávka po dopadu dokluzuje",
-    "Letící puk se zastaví o tělo hráče, dřív jím občas prolétl skrz",
-    "Puk se ve vzduchu kolébá, po teči víc"
+    "Obtížnost Legenda je znatelně těžší: soupeř je rychlejší, přesnější a důraznější, jeho brankář chytá lépe",
+    "Ostatní obtížnosti se nemění"
   ]
 }

@@ -42,7 +42,7 @@ výběru ovladačů): *Částečná* přepíná na hráče u puku a zpřesní st
 soupeře s pukem, když hráč nedrží páčku, sama míří do volného rohu, snadněji sebere puk a vyhraje buly.
 Obtížnost *Dětská* (pomalý a mírný soupeř, silnější vlastní brankář) zapne plnou asistenci oběma hráčům.
 
-**Reakce počítače:** hráči počítače reagují se zpožděním podle obtížnosti (Legenda 0,07 s, Těžká 0,10 s,
+**Reakce počítače:** hráči počítače reagují se zpožděním podle obtížnosti (Legenda 0,05 s, Těžká 0,10 s,
 Normální 0,14 s, Lehká 0,20 s, Dětská 0,32 s); klička je zmate na další zlomek sekundy.
 
 **Bruslení a souboje:** bruslení má setrvačnost: v rychlosti se zatáčí po oblouku (čím rychleji,

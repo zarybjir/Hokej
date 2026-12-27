@@ -5,7 +5,7 @@ const DIFF = [
   { name: 'Lehká', react: 0.2, cpuSpd: 0.9, cpuAcc: 0.7, cpuGk: -0.1, myGk: 0.06, think: 0.34, aggr: 0.55, fo: -0.12 },
   { name: 'Normální', react: 0.14, cpuSpd: 0.97, cpuAcc: 1.0, cpuGk: -0.02, myGk: 0.02, think: 0.22, aggr: 0.9, fo: 0 },
   { name: 'Těžká', react: 0.1, cpuSpd: 1.04, cpuAcc: 1.2, cpuGk: 0.05, myGk: -0.02, think: 0.13, aggr: 1.3, fo: 0.12 },
-  { name: 'Legenda', react: 0.07, cpuSpd: 1.08, cpuAcc: 1.35, cpuGk: 0.08, myGk: -0.05, think: 0.09, aggr: 1.6, fo: 0.2 },
+  { name: 'Legenda', react: 0.05, cpuSpd: 1.11, cpuAcc: 1.55, cpuGk: 0.12, myGk: -0.09, think: 0.06, aggr: 1.9, fo: 0.28 },
 ];
 // rozhodčí: bílo-černé pruhy, hlavní má oranžové pásky
 const REF_TEAM = { jersey: '#f2f2f2', stripe: '#111111', numCol: '#111111', helmet: '#121212', pants: '#111111',
