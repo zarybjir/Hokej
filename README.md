@@ -182,6 +182,8 @@ v hlubokém podřepu, pád na břicho a vstávání přes ruce a kolena. Kamera 
 - Odložený ofsajd: nahozený puk se nepíská hned; hraje se dál, jakmile útočníci vyjedou z pásma. Zahrají-li puk dřív, je ofsajd a případný gól neplatí.
 - Obránci se před vlastní brankou opírají do hlídaného útočníka a vytlačují ho ze slotu.
 - Hráč s pukem pod tlakem kryje puk tělem (dá ho na odvrácenou stranu), u mantinelu se soupeř častěji dohrává.
+- Kamera sleduje puk, ale posune se a odjede tak, aby byl vidět i tvůj hráč. Když je přesto mimo obraz, ukáže k němu šipka na okraji.
+- Když máš puk, přerušovaný kroužek (nebo bílá šipka na okraji) ukazuje, komu by teď šla přihrávka.
 - Co se tvému hráči povedlo nebo stalo (gól, asistence, souboj, zásah…), se na chvíli ukáže u jeho jména pod kolečkem.
 
 ## Tempo akcí

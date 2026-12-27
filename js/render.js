@@ -60,6 +60,16 @@ const R = {
       ctx.fillStyle = 'rgba(0,0,0,0.6)'; ctx.fillRect(q[0] - w / 2 - 2, q[1] - 6, w + 4, 11);
       ctx.fillStyle = full ? (Math.floor(t * 12) % 2 ? '#fff' : '#ff5a3c') : k > 0.6 ? '#ffb02e' : '#7dff8a'; ctx.fillRect(q[0] - w / 2, q[1] - 4, w * (p.windT < 0.22 ? 0.06 : 0.06 + 0.94 * k), 7);
     }
+    // tvůj hráč mimo obraz = šipka na okraji; s pukem na holi se označí spoluhráč, kterému by šla přihrávka
+    if (g && opts.rings && g.state === 'play' && !g.practice) for (const h of g.humans) {
+      const p = h.player; if (!p || p.inBox) continue;
+      this.edgeArrow(p.x, p.y, h.color, p.name.toUpperCase());
+      const m = g.puck.owner === p ? g.choosePassTarget(p, p.inX, p.inY) : null;
+      if (m && !this.edgeArrow(m.x, m.y, '#ffffff', '#' + m.num)) {
+        const c = G3.toScreen(m.x, m.y, 0), e = G3.toScreen(m.x + VIEW.rx * 2.6, m.y + VIEW.ry * 2.6, 0);
+        if (c && e && Settings.data.tags !== false) { const r = Math.abs(e[0] - c[0]); ctx.beginPath(); ctx.ellipse(c[0], c[1], r, r * 0.62, 0, 0, TAU); ctx.lineWidth = 2.5; ctx.setLineDash([7, 6]); ctx.strokeStyle = h.color; ctx.globalAlpha = 0.75; ctx.stroke(); ctx.setLineDash([]); ctx.globalAlpha = 1; }
+      }
+    }
     // jmenovka nad hráčem s pukem
     // jméno ovládaného hráče pod jeho kolečkem
     if (g && opts.rings && Settings.data.tags !== false && g.humans) for (const h of g.humans) {
@@ -149,6 +159,29 @@ const R = {
     if (g.state === 'final') big('KONEC ZÁPASU', 'VÍTĚZ: ' + g.winner.def.city.toUpperCase() + '  ' + A.score + ':' + B.score, 'A - ZPĚT DO MENU');
     if (Settings.data.fps) LED.text(ctx, Math.round(App.fps) + ' FPS', this.W - 12, 18, 2, { align: 'right', color: '#7dff8a' });
   },
+  // kam kamera míří vůči puku: kousek dopředu po směru puku a k ovládanému hráči, aby zůstal v obraze (puk z obrazu nevyjede); wide = o kolik odjede, když je hráč daleko
+  camAim(g, pk) {
+    if (g.state !== 'play') return [0, 0, 1];
+    let lx = clamp(pk.vx || 0, -30, 30) * 0.3, ly = 0, far = 0, n = 0, sx = 0, sy = 0;
+    for (const h of g.humans || []) { const p = h.player; if (!p || p.inBox) continue; const dx = p.x - pk.x, dy = p.y - pk.y; sx += dx; sy += dy; n++; far = Math.max(far, Math.hypot(dx, dy)); }
+    if (n) { lx = clamp(lx + clamp(sx / n * 0.42, -16, 16), -16, 16); ly = clamp(sy / n * 0.42, -14, 14); }
+    return [lx, ly, 1 + clamp((far - 24) / 70, 0, 0.32)];
+  },
+  // šipka na okraji obrazu k hráči, který je mimo záběr; vrací true, když ji nakreslila
+  edgeArrow(x, y, color, txt) {
+    const ctx = this.ctx, q = G3.toScreen(x, y, 3), m = 34, W = this.W, H = this.H;
+    if (q && q[0] > 6 && q[0] < W - 6 && q[1] > 6 && q[1] < H - 6) return false;
+    const cx = G3.camT.x, cy = G3.camT.y, dx = (x - cx) * VIEW.rx + (y - cy) * VIEW.ry, dy = -((x - cx) * VIEW.fx + (y - cy) * VIEW.fy), l = Math.hypot(dx, dy) || 1;
+    const k = Math.min((W / 2 - m) / Math.max(1e-3, Math.abs(dx / l)), (H / 2 - m) / Math.max(1e-3, Math.abs(dy / l))), a = Math.atan2(dy, dx);
+    // rohy s tabulí a energií se obejdou
+    let ax = W / 2 + dx / l * k, ay = H / 2 + dy / l * k; if (ay < 150 && ax < 560) ay = 175; if (ay > H - 120 && ax < 360) ax = 380; if (ay > H - 70 && Math.abs(ax - W / 2) < 200) ay = H - 80;
+    ctx.save(); ctx.translate(ax, ay); ctx.rotate(a);
+    ctx.beginPath(); ctx.moveTo(20, 0); ctx.lineTo(-10, -14); ctx.lineTo(-4, 0); ctx.lineTo(-10, 14); ctx.closePath();
+    ctx.lineWidth = 5; ctx.strokeStyle = 'rgba(10,14,24,0.8)'; ctx.stroke(); ctx.fillStyle = color; ctx.fill(); ctx.restore();
+    ctx.font = 'italic 800 15px "Barlow Condensed", Arial, sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.lineWidth = 3.5; ctx.strokeStyle = 'rgba(255,255,255,0.85)';
+    const tx = clamp(ax - Math.cos(a) * 34, 50, W - 50), ty = ay - Math.sin(a) * 30; ctx.strokeText(txt, tx, ty); ctx.fillStyle = '#14171d'; ctx.fillText(txt, tx, ty);
+    return true;
+  },
   drawGame(g, t, dt) {
     if (g.curl) return this.drawCurling(g, t, dt);
     let players = g.penalties.length ? g.all.concat(g.boxPlayers()) : g.all, pk = g.puck, refs = g.refs;
@@ -159,14 +192,14 @@ const R = {
       const last = g.replay.frames[g.replay.frames.length - 1];
       G3.rcam = g.replay.pass ? { kind: g.replay.cam, s: last.px >= 0 ? 1 : -1 } : null;
     } else G3.rcam = null;
-    const lead = g.state === 'play' ? clamp(pk.vx || 0, -30, 30) * 0.3 : 0;
+    const [lead, ly, wide] = this.camAim(g, pk);
     G3.tour = null;
     if (g.state === 'zamboni' && g.zam) { players = []; refs = []; this.updateCam(g.zam.x + Math.cos(g.zam.dir) * 6, dt, false, 0, g.zam.y); }
     else {
       // dynamická kamera (hokej): při buly a přerušení blízko, v pásmu u branky blíž, ve středním pásmu a při brejku dál
-      G3.camZ = g.sport !== 'hockey' || Settings.data.dynCam === false ? null : g.state === 'faceoff' || g.state === 'stop' || g.state === 'intro' ? 0.74 : g.state === 'goal' ? 0.8 : g.state === 'play' ? (Math.abs(pk.x) > RINK.BLUE_X ? 0.86 : 1.0) : 0.92;
+      G3.camZ = g.sport !== 'hockey' || Settings.data.dynCam === false ? null : g.state === 'faceoff' || g.state === 'stop' || g.state === 'intro' ? 0.74 : g.state === 'goal' ? 0.8 : g.state === 'play' ? (Math.abs(pk.x) > RINK.BLUE_X ? 0.86 : 1.0) * wide : 0.92;
       G3.tour = (g.tourOn && g.state === 'intro') || g.state === 'periodEnd' ? g.stateT + (g.state === 'periodEnd' ? 9 * g.period : 0) : null;
-      this.updateCam(pk.x + lead, dt, g.camSnap, g.shake, pk.y);
+      this.updateCam(pk.x + lead, dt, g.camSnap, g.shake, pk.y + ly);
     }
     g.camSnap = false;
     if (g.sport === 'polo') refs = [];   // rozhodčí vodního póla stojí na břehu

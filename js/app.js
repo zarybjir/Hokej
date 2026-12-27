@@ -610,7 +610,7 @@ const App = {
         { label: 'GRAFIKA: STOPY NA LEDĚ', val: () => onoff(S.gxWear !== false), set: () => { S.gxWear = S.gxWear === false; G3.applyQuality(S.gfx); }, hint: 'Rýhy a sníh od bruslí. Vypnutí zrychlí hru.' },
         { label: 'GRAFIKA: HRÁČI NA STŘÍDAČCE', val: () => onoff(S.gxBench !== false), set: () => { S.gxBench = S.gxBench === false; }, hint: 'Náhradníci a vyloučení jako skuteční hráči, přeskakují mantinel a fandí. Vypnutí zrychlí hru.' },
         { label: 'CELÁ OBRAZOVKA', val: () => onoff(document.fullscreenElement), set: (d, a) => { if (a) this.toggleFull(); } },
-        { label: 'JMENOVKA NAD HRÁČEM S PUKEM', val: () => onoff(S.tags !== false), set: () => { S.tags = S.tags === false; } },
+        { label: 'JMENOVKY A CÍL PŘIHRÁVKY', val: () => onoff(S.tags !== false), set: () => { S.tags = S.tags === false; } },
         { label: 'ZÁZNAM PO GÓLU', val: () => onoff(S.replay), set: () => { S.replay = !S.replay; } },
         { label: 'ZOBRAZIT FPS', val: () => onoff(S.fps), set: () => { S.fps = !S.fps; } },
         { label: 'DYNAMICKÁ KAMERA (HOKEJ)', val: () => onoff(S.dynCam !== false), set: () => { S.dynCam = S.dynCam === false; } },

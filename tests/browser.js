@@ -127,6 +127,14 @@ try { ({ chromium } = require('playwright')); } catch (e) { console.log('Playwri
       return { lo, hi, jump, top, Lmin, Lmax };
     });
     step('golfák má nápřah, protočení a stálou délku hokejky', sl.hi - sl.lo > 1.8 && sl.jump < 0.6 && sl.top > 3.5 && sl.Lmin > 4.6 && sl.Lmax < 6.2, JSON.stringify(sl));
+    // kamera drží ovládaného hráče i puk v obraze, na hráče mimo záběr ukazuje šipka
+    const cam = await p.evaluate(() => {
+      const g = new Game({ home: 0, away: 1, humans: [{ dev: { st: {}, pressed: () => false }, team: 0, assist: 0 }], silent: true }), h = g.humans[0], q = { x: 0, y: 0, vx: 0, vy: 0 }; g.state = 'play'; h.player = g.teams[0].skaters[0];
+      const see = (x, y) => { const c = G3.toScreen(x, y, 0); return !!c && c[0] > 0 && c[0] < R.W && c[1] > 0 && c[1] < R.H; };
+      const at = (x, y) => { h.player.x = x; h.player.y = y; const [lx, ly, w] = R.camAim(g, q); G3.camZ = w; for (let i = 0; i < 300; i++) G3.follow(q.x + lx, q.y + ly, 1 / 60, i === 0, 0); G3.cam.updateMatrixWorld(); return [see(x, y), see(0, 0), R.edgeArrow(x, y, '#fff', 'X')]; };
+      const o = { near: at(-34, 0), side: at(0, 34), far: at(-85, 0), solo: R.camAim({ state: 'play', humans: [] }, q) }; G3.camZ = null; return o;
+    });
+    step('kamera drží hráče i puk, šipka na hráče mimo obraz', '' + cam.near === 'true,true,false' && '' + cam.side === 'true,true,false' && '' + cam.far === 'false,true,true' && '' + cam.solo === '0,0,1', JSON.stringify(cam));
   } catch (e) { step('test v prohlížeči', false, e.message.split('\n')[0]); }
   await b.close(); srv.kill();
   console.log(fail ? fail + ' kroků selhalo' : 'Test v prohlížeči prošel');
