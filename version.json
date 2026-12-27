@@ -1,9 +1,10 @@
 {
-  "build": 159,
-  "version": "2.59",
+  "build": 160,
+  "version": "2.60",
   "date": "2026-12-27",
   "notes": [
-    "Obtížnost Legenda je znatelně těžší: soupeř je rychlejší, přesnější a důraznější, jeho brankář chytá lépe",
-    "Ostatní obtížnosti se nemění"
+    "Buly: rozhodčí hodí puk pokaždé jinak brzy, rozhoduje první stisk A, až puk padá",
+    "Mačkání dokola už nepomáhá, hra ukáže PŘESNĚ, POZDĚ nebo MOC BRZY",
+    "Lepší centr vyhrává buly častěji"
   ]
 }

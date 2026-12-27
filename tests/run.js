@@ -483,6 +483,12 @@ test('strkanice jsou vypnuté: po odpískání žádná nevznikne', (G) => {
   ok(!g.scrum, 'strkanice vznikla');
 });
 
+test('buly: vhození v náhodnou chvíli, mačkání dokola nepomáhá, včasný stisk ano', (G) => {
+  const d = idleDev(), g = new G.Game({ home: 2, away: 2, humans: [{ dev: d, team: 0 }], diff: 2, silent: true }); d.prev = {}; d.pressed = (k) => !!d.st[k] && !d.prev[k]; const waits = [];
+  const run = (press) => { let w = 0; for (let i = 0; i < 200; i++) { g.setupFaceoff(0, 0); let t = 0, seen = null; while (g.state === 'faceoff' && t < 6) { d.prev = { ...d.st }; if (g.puck.drop && seen == null) { seen = t; waits.push(t); } d.st.a = press(t, seen); g.update(1 / 60); t += 1 / 60; } if (g.puck.lastTouch && g.puck.lastTouch.team === g.teams[0]) w++; } d.st.a = false; return w / 200; };
+  const mash = run((t) => Math.floor(t * 10) % 2 === 0), good = run((t, s) => s != null && t - s > 0.2), none = run(() => false);
+  ok(good > none + 0.15 && mash < none + 0.05, 'včas ' + good + ', nic ' + none + ', mačkání ' + mash); ok(Math.max(...waits) - Math.min(...waits) > 0.8, 'vhození je pořád stejně načasované');
+});
 test('buly v obranném pásmu: vyhrané stažení dojede k vlastnímu obránci, soupeř ho hned nesebere', (G) => {
   let wins = 0, toD = 0, lost = 0;
   for (let k = 0; k < 160; k++) {

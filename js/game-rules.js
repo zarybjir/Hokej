@@ -268,7 +268,8 @@ gameMixin(class {
       const order = ['C', 'RW', 'LW', 'LD', 'RD'];
       t.humans.forEach((h, i) => { const p = t.skaters.find((q) => q.role === order[i % 5] && q.ctrl < 0) || t.skaters.find((q) => q.ctrl < 0); h.player = p; if (p) p.ctrl = h.idx; h.foPress = -9; });
     }
-    this.state = 'faceoff'; this.stateT = 0; this.camSnap = true;
+    this.state = 'faceoff'; this.stateT = 0; this.camSnap = true; this.foWait = rand(0.6, 1.7);   // rozhodčí hodí puk pokaždé jinak brzy, nejde to naučit nazpaměť
+    if ((this.foHint = (this.foHint || 0) + 1) <= 3) for (const h of this.humans) if (h.player && h.player.foTake) this.note(h.player, 'STISKNI A, AŽ PUK PADÁ');
     this.updateRefs(0, true);   // až teď: vhazující rozhodčí se postaví přímo k bodu vhazování
     if (this.practice && this.practice.kind === 'shoot') {
       const t = this.teams[0], h = this.humans[0], p = (h && h.player) || t.skaters[0];
@@ -280,12 +281,12 @@ gameMixin(class {
   }
   resolveFaceoff() {
     const c = this.teams.map((t) => t.skaters.find((p) => p.role === 'C') || t.skaters.find((p) => p.role[1] === 'W') || t.skaters[0]);
-    let pr0 = 0.5 + (c[0].pas - c[1].pas) * 0.6;
+    let pr0 = 0.5 + (c[0].pas - c[1].pas) * 0.9;
     for (let i = 0; i < 2; i++) {
       const t = this.teams[i];
       let bonus = 0;
       const h = this.humans.find((q) => q.player === c[i]);
-      if (h) { const d = this.time - h.foPress; if (d >= 0 && d < 0.4) bonus = 0.3; else if (d < 1.0) bonus = 0.08; }
+      if (h) { const d = h.foPress; bonus = d < 0 ? 0 : d > 9 ? -0.12 : d < 0.38 ? 0.34 : 0.18; if (d >= 0) this.pop(d > 9 ? 'MOC BRZY' : d < 0.38 ? 'PŘESNĚ!' : 'POZDĚ', c[i].x, c[i].y, d > 9 ? '#ff8a7a' : d < 0.38 ? '#7dff8a' : '#ffe066'); }
       else if (t.cpu && this.vsHuman) bonus = this.diff.fo;
       if (t.skaters.some((q) => q.cap)) bonus += 0.03;   // kapitán na ledě
       pr0 += i === 0 ? bonus : -bonus;

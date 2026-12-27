@@ -239,7 +239,7 @@ class Game {
       case 'faceoff':
         this.freeze();
         this.goalieMoveAll(h);
-        if (!pk.drop && this.stateT > 0.9) { pk.drop = true; }
+        if (!pk.drop && this.stateT > (this.foWait || 0.9)) { pk.drop = true; this.foDrop = this.time; }
         if (pk.drop) { pk.vz -= PH.G * h; pk.z += pk.vz * h; if (pk.z <= 0) { pk.z = 0; this.resolveFaceoff(); } }
         break;
       case 'play':
@@ -362,8 +362,8 @@ class Game {
       }
       if (this.state === 'faceoff') {
         // páčka k soupeřově brance při stisku = vyhrát buly dopředu (na střelu), jinak dozadu k obránci
-        if (d.pressed('a') || shP) { h.foPress = this.time; h.foFwd = (p.inX * h.team.dir) > 0.5; }
-        if (h.assist >= 2) h.foPress = this.time - 0.1; continue;
+        if ((d.pressed('a') || shP) && h.foPress < 0 && this.stateT > 0.3) { h.foPress = pk.drop ? this.time - this.foDrop : 99; h.foFwd = (p.inX * h.team.dir) > 0.5; }   // platí jen první stisk (prodleva od vhození, 99 = moc brzy; stisk, kterým se přeskočil záznam, se nepočítá)
+        if (h.assist >= 2) h.foPress = 0.1; continue;
       }
       if (this.state !== 'play') continue;
       const B = this.battle;

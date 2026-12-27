@@ -72,7 +72,7 @@ náhlá smrt). Při nájezdu řídíš střelce (páčka, X střela, B klička);
 úniku znamená trestné střílení místo vyloučení. Řídíš střelce, nebo brankáře jako u nájezdů.
 
 **Střely a buly:** střela „přes tělo" na straně bez hole je **bekhend** (slabší a méně přesná, ale zblízka
-zaskočí brankáře). Na buly rozhoduje načasování; páčka k soupeřově brance při stisku = vyhrát puk dopředu
+zaskočí brankáře). Na buly rozhoduje načasování: rozhodčí hodí puk pokaždé jinak brzy, platí jen první stisk A a předčasný škodí (hra ukáže PŘESNĚ / POZDĚ / MOC BRZY); páčka k soupeřově brance při stisku = vyhrát puk dopředu
 na střelu. Vyrovnané buly občas skončí **vázáním** a volným pukem. Domácí mají **poslední střídání**:
 počítač jako domácí pošle proti tvé 1. formaci svou nejlepší.
 
