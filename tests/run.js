@@ -912,6 +912,23 @@ test('ovládání: přepnutí podle dojezdu, stisky u volného puku, starý stis
   clear(); Object.assign(a, { x: 0, y: 0 }); Object.assign(b, { x: s * 20, y: 0, goBench: true }); Object.assign(c, { x: s * 20, y: 12 }); ok(g.choosePassTarget(a, s, 0) === c, 'přihrávka na střídajícího hráče');
 });
 
+test('počítač: clona před brankou, v oslabení vyhazuje puk a nevyjíždí ze čtverce', (G) => {
+  const g = new G.Game({ home: 0, away: 1, humans: [], silent: true }), pk = g.puck, A = g.teams[0], B = g.teams[1], s = A.dir; let n = 0; while (g.state !== 'play' && n++ < 4000) g.update(1 / 60);
+  const by = (t, r) => t.skaters.find((p) => p.role === r), put = (p, u, v) => Object.assign(p, { x: s * u, y: s * v, vx: 0, vy: 0, downT: 0 });
+  // bek na modré má puk: křídlo z druhé strany má místo před brankou a nikam jinam se nenabízí
+  Object.assign(pk, { owner: by(A, 'LD'), held: null, passTarget: null, x: s * 35, y: s * 15, vx: 0, vy: 0 }); put(by(A, 'LD'), 35, 15); g.battle = null;
+  for (const p of B.skaters) put(p, 60, p.role[0] === 'L' ? 6 : -6);
+  for (let i = 0; i < 20; i++) { g.time += 0.3; const [x, y] = g.spotFor(by(A, 'RW')); ok(s * x > 78 && s * x < 86 && Math.abs(y) < 6, 'křídlo nestojí před brankou: ' + (s * x).toFixed(0) + ', ' + y.toFixed(0)); }
+  // oslabení: puk z vlastního pásma letí pryč
+  A.skaters.pop(); g.setPlayers(A); g.rebuildAll(); const d = A.skaters[0]; let out = 0;
+  for (let i = 0; i < 30; i++) { put(d, -70, 10); d.dir = s > 0 ? 0 : Math.PI; for (const p of B.skaters) put(p, -62, 14); Object.assign(pk, { owner: d, held: null, x: d.x, y: d.y }); g.puck.shot = null; d.ai.t = 0; d.winding = false; d.swingT = 0; g.aiCarrier(d, 1 / 60); if (!pk.owner && !pk.passTarget && s * pk.vx > 40) out++; }
+  ok(out > 8, 'tým v oslabení puk nevyhazuje: ' + out + '/30');
+  // napadající hráč v oslabení zůstává u čtverce, i když je puk na modré
+  const o = B.skaters[0]; put(o, -30, 30); Object.assign(pk, { owner: o, x: o.x, y: o.y }); put(d, -66, 8); for (let i = 1; i < A.skaters.length; i++) put(A.skaters[i], -78, 0);
+  for (let i = 0; i < 90; i++) { put(o, -30, 30); for (let k = 0; k < 2; k++) g.remember(o); A.presser = d; g.aiSkater(d, 1 / 60); d.x += d.inX * 20 / 60; d.y += d.inY * 20 / 60; }
+  ok(Math.hypot(d.x - o.x, d.y - o.y) > 15, 'hráč v oslabení vyjel až k modré: ' + Math.hypot(d.x - o.x, d.y - o.y).toFixed(0));
+});
+
 // ---------- spuštění ----------
 const filter = process.argv[2];
 let fail = 0; const t0 = Date.now();

@@ -193,6 +193,8 @@ gameMixin(class {
         const gap = clamp(2.5 + osp * 0.1, 2.5, 5);
         tx = os.x + os.vx * lead + ux * gap; ty = os.y + os.vy * lead + uy * gap;
       }
+      // oslabení ve vlastním pásmu: za nosičem na modré nebo u mantinelu se nevyjíždí, hráč jen zavře střeleckou dráhu na kraji čtverce
+      if (!this.fb && t.skaters.length < this.other(t).skaters.length && s * os.x < -RINK.BLUE_X && dl > 30) { tx = os.x + ux * (dl - 25); ty = os.y + uy * (dl - 25); }
       turbo = d > 14 && p.stamina > 0.3; urg = true;
       p.ai.t -= h;
       if (p.ai.t <= 0) {
@@ -295,7 +297,7 @@ gameMixin(class {
   spotFor(p) {
     const t = p.team, s = t.dir, pk = this.puck, owner = pk.owner || pk.held;
     const pu = s * pk.x, pv = s * pk.y, ph = p.ai.ph, tm = this.time, D = p.role[1] === 'D';
-    let u, v;
+    let u, v, pin = false;   // pin = pevné místo, hráč se odtud nenabízí jinam
     const off = this.attacking(t);
     if (off) {
       if (pu > 18) {
@@ -308,7 +310,11 @@ gameMixin(class {
         // přesilovka: nacvičené rozestavení 1-3-1 – obránce na modré, dva na hrazení, jeden v mezeře, jeden clonící před brankou
         if (!this.fb && !p.extra && t.skaters.length > this.other(t).skaters.length && t.skaters.length >= 5) {
           const P = { LD: [37, 0], LW: [59, 25], RD: [59, -25], C: [66, pv > 0 ? -3 : 3], RW: [82, pv > 0 ? 3 : -3] }[p.role];
-          u = P[0] + Math.sin(tm * 0.5 + ph) * 2; v = P[1] + Math.cos(tm * 0.4 + ph) * 2;
+          u = P[0] + Math.sin(tm * 0.5 + ph) * 2; v = P[1] + Math.cos(tm * 0.4 + ph) * 2; pin = p.role === 'RW';
+        }
+        // puk je v pásmu: křídlo z druhé strany najíždí před bránu, stojí brankáři ve výhledu a čeká na teč a dorážku
+        else if (!this.fb && !D && !p.extra && p.role !== 'C' && owner && owner.ctrl < 0 && owner.team === t && owner !== p && pu > RINK.BLUE_X && (p.role === 'LW') === (pv < 0)) {
+          u = 82; v = (pv > 0 ? 2.5 : -2.5) + Math.sin(tm * 0.5 + ph); pin = true;
         }
       } else {
         const hu = owner && owner.ctrl >= 0 ? 10 : 0;   // před lidským hráčem s pukem jedou útočníci dál dopředu (až k modré), ať má přihrávku do jízdy
@@ -327,7 +333,7 @@ gameMixin(class {
         p.ai.offer = this.time + 0.2;
       }
       // nabídnout se: z několika míst kolem postu vyber to nejvolnější s průchozí přihrávkou od nosiče
-      else if (owner && owner.team === t && owner !== p) {
+      else if (!pin && owner && owner.team === t && owner !== p) {
         const ai = p.ai;
         if (!ai.spotT || this.time > ai.spotT) {
           ai.spotT = this.time + rand(0.5, 0.8);   // místo drží déle, ať k němu stihne dojet a nosič ho najde
@@ -404,6 +410,9 @@ gameMixin(class {
       const gx = s * RINK.GOAL_X, clear = !opp.skaters.some((o) => o.downT <= 0 && segDist(o.x, o.y, p.x, p.y, gx, 0) < 3.5);
       if (clear && Math.abs(v) < 34 && Math.random() < (u > 30 ? 0.8 : 0.45)) { this.shoot(p, 0, false, null, false); return; }
     }
+    const un = t.skaters.length - opp.skaters.length;   // přesilovka > 0, oslabení < 0
+    // oslabení: puk z vlastního pásma pryč – vyhodit ho přes celé kluziště (zakázané uvolnění se v oslabení nepíská)
+    if (!this.fb && un < 0 && u < 5 && !this.rushOn(p) && Math.random() < (td < 14 ? 0.6 : 0.3)) { this.passTo(p, s * 93, (p.y >= 0 ? 1 : -1) * 36, u < -40, null); return; }
     let sp = 0;
     if (u > 38 && u < 88) {
       sp = dn < 20 ? 0.5 : dn < 32 ? 0.24 : dn < 48 ? 0.08 : 0.02;
@@ -431,7 +440,7 @@ gameMixin(class {
     }
     const pressure = td < 9 && front;
     const back = best && s * (best.x - p.x) < -6;
-    const pm = (t.style === 'pass' ? 1.3 : 1) * (p.trait === 'P' ? 1.3 : p.trait === 'S' ? 0.8 : 1);
+    const pm = (t.style === 'pass' ? 1.3 : 1) * (p.trait === 'P' ? 1.3 : p.trait === 'S' ? 0.8 : 1) * (un > 0 && u > RINK.BLUE_X ? 1.35 : 1);   // v přesilovce puk koluje
     if (best && ((pressure && bs > my - (back ? -5 : 8) && Math.random() < (back ? 0.35 : 0.65) * pm) || (bs > my + (back ? 15 : 7) && Math.random() < 0.45 * pm))) {
       if (this.laneBlocked(p, best) && Math.abs(p.x) < 65 && Math.random() < 0.35) this.bankPass(p, best); else this.pass(p, best, false);
       return;

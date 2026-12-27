@@ -144,6 +144,7 @@ puk většinou chytí, střelu do těla brankář často přikryje, beton a vyr�
 
 **Hráči počítače:** drží si rozestupy, couvají čelem k puku, přihrávce jedou naproti a obránci od modré napřahují
 ke golfáku, když mají prostor. Všichni sledují puk hlavou, hráč s pukem se dívá před sebe.
+V útočném pásmu jedno křídlo cloní před brankou. V oslabení tým drží čtverec, nevyjíždí k modré a puk vyhazuje přes celé kluziště.
 
 **Fyzika:** každý hráč má výšku a hmotnost (72–107 kg podle síly, obránci a brankáři jsou těžší;
 vidíš je na soupisce). Těžší hráč pomaleji zrychluje, ale v soubojích rozhoduje hybnost —

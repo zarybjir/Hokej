@@ -1,10 +1,10 @@
 {
-  "build": 151,
-  "version": "2.51",
+  "build": 152,
+  "version": "2.52",
   "date": "2026-12-27",
   "notes": [
-    "Přepnutí vybírá hráče, který bude u puku nejdřív",
-    "Stisk střely nebo přihrávky těsně před sebráním volného puku se provede, místo aby hráč hodil bodyček nebo se přepnul",
-    "Puk, který sebere spoluhráč, už nebrzdí stará páčka a zapomenutý stisk po minuté přihrávce nevystřelí"
+    "V útočném pásmu jedno křídlo najíždí před bránu, cloní a čeká na dorážku",
+    "V oslabení tým drží čtverec, nevyjíždí k modré a puk vyhazuje přes celé kluziště",
+    "V přesilovce puk víc koluje a jeden hráč stojí brankáři ve výhledu"
   ]
 }
