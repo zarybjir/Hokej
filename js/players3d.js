@@ -877,8 +877,14 @@ class HModel {
       // zastavení: obě brusle rovnoběžně napříč směru jízdy, kus před tělem
       const wP = Math.max(st, clamp(Math.abs(this.sTurn || 0) * 1.6, 0, 1) * wB);
       if (wP > 0.01) {
-        const q = [B.LeftUpLeg, B.LeftLeg, B.LeftFoot, B.RightUpLeg, B.RightLeg, B.RightFoot], q0 = q.map((x) => x.quaternion.clone()), s = Math.sign(this.sTurn), hp = wpos(B.Hips), k = this.fsc;
-        const at = (sd) => new THREE.Vector3(hp.x, 0, hp.z).addScaledVector(Lv, -this.bT * hp.y * 0.6 + sd * 0.62 * k).addScaledVector(F, (0.25 + sd * s * 0.5) * k);
+        const q = [B.LeftUpLeg, B.LeftLeg, B.LeftFoot, B.RightUpLeg, B.RightLeg, B.RightFoot], q0 = q.map((x) => x.quaternion.clone()), s = Math.sign(this.sTurn), k = this.fsc;
+        this.root.position.y -= 0.22 * (1 - st) * wP * k; this.root.updateMatrixWorld(true);   // v oblouku jede níž, vnější noha zůstává pokrčená
+        const hp = wpos(B.Hips);
+        // překládání: v delším oblouku, kde hráč šlape, vnější noha přechází vzduchem před vnitřní, ta se pod tělem odráží ven; prudký oblouk se jen drží
+        const tr = Math.abs(this.turn || 0); this.xo = (this.xo || 0) + ((st < 0.05 && co < 0.4 && spd > 0.3 && tr > 0.6 && tr < 2.6 ? 1 : 0) - (this.xo || 0)) * K(6);
+        const xo = this.xo, xs = Math.sin(ph), xc = Math.cos(ph), xu = Math.max(0, xs), xd = Math.max(0, -xs);
+        const at = (sd) => { const out = sd !== s, l = lerp(0.72, out ? 0.24 + 0.82 * xc : 0.24 + 0.6 * xc, xo), f = lerp(0.25 + sd * s * 0.5, out ? 0.2 + 0.5 * xu : 0.35 - 0.8 * (xs > 0 ? (1 - xc) / 2 : (1 - xc) / 2 * (1 - xd)), xo);
+          return new THREE.Vector3(hp.x, 0.26 * xo * (out ? xu : xd) * k, hp.z).addScaledVector(Lv, -this.bT * hp.y * 0.6 + sd * l * k).addScaledVector(F, f * k); };
         if (st > 0.01) {
           const sd = this.sSd || 1, T = new THREE.Vector3(-Vz * sd, 0, Vx * sd), hy = hp.y * 0.42, S = (q) => new THREE.Vector3(hp.x + Vx * (hy + q * sd * 0.55 * k), 0, hp.z + Vz * (hy + q * sd * 0.55 * k)).addScaledVector(T, 0.1 * k);
           this.legs(at(1).lerp(S(1), st), at(-1).lerp(S(-1), st), T, T, 0, 0, F.clone().lerp(T, st).normalize());
@@ -892,6 +898,11 @@ class HModel {
       const sv = wpos(B.LeftArm).sub(wpos(B.RightArm)), yw = Math.atan2(-(sv.x * F.x + sv.z * F.z), sv.x * Lv.x + sv.z * Lv.z), rl = Math.atan2(sv.y, Math.hypot(sv.x, sv.z)), fr = this.sFree || 0, w = this.sCap * wBal;
       const dy = (yw * lerp(0.25, 0.6, fr) - 0.16 * p.hand * (1 - fr) - yw) * w, dr = (rl * 0.45 - 0.07 * p.hand - rl) * w;
       for (const b of [B.Spine, B.Spine1, B.Spine2]) { rotAxis(b, UPV, dy / 3); rotAxis(b, F, dr / 3); }
+    }
+    if (!down && Math.abs(this.sTurn || 0) > 0.03) {   // v oblouku se klopí hlavně nohy, ramena zůstávají skoro vodorovně a čelem ke směru
+      const sv = wpos(B.LeftArm).sub(wpos(B.RightArm)), rl = Math.atan2(sv.y, Math.hypot(sv.x, sv.z)), w = Math.min(1, Math.abs(this.sTurn) * 1.2), dr = (-0.24 * Math.sign(this.sTurn) - rl) * 0.85 * w;
+      if (rl * this.sTurn < 0) for (const b of [B.Spine, B.Spine1, B.Spine2]) rotAxis(b, F, dr / 3);
+      rotAxis(B.Spine, Lv, -0.12 * w); rotAxis(B.Spine1, Lv, -0.1 * w);
     }
     if (!down && !cs && !p.scrum) {   // na místě, vzad a při bulích: spodní rameno se natočí k holi, ať na ni ruka dosáhne
       const w = (1 - Math.min(1, (this.sCap || 0) * wBal)) * (1 - Math.min(1, wind * 3)) * (chk > 0 || p.shotFT > 0 || (this.sStop || 0) > 0.2 ? 0 : 1);
