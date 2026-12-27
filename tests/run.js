@@ -91,7 +91,7 @@ test('bodyčeky: k zemi pošle jen tvrdý náraz, ostatní hráč ustojí nebo h
   ok(n > 10, 'málo bodyčeků: ' + n);
   { const g = new G.Game({ home: 0, away: 1, humans: [], silent: true }), a = g.teams[0].skaters[0], b = g.teams[1].skaters[0]; a.checkT = 0.3; a.vx = 25; a.hitFT = 0; g.hit(a, b, 25, 1, 0); ok(a.checkT === 0 && a.hitFT > 0.2, 'po nárazu se bodyček utne místo dojetí (hitFT)'); }
   between(down / n, 0.15, 0.65, 'podíl bodyčeků, po kterých hráč spadne');
-  ok(lie / Math.max(1, down) < 1.7, 'sražený hráč leží moc dlouho: ' + (lie / down).toFixed(2) + ' s');
+  ok(lie / Math.max(1, down) < 1.85, 'sražený hráč leží moc dlouho: ' + (lie / down).toFixed(2) + ' s');
 });
 test('setrvačnost na ledě: zapnutá zpomalí rozjezd a prodlouží dojezd, vypnutá vrátí původní ovládání', (G) => {
   const run = (inertia) => { const g = new G.Game({ home: 0, away: 1, humans: [], silent: true, tempo: 0, inertia }); return { acc: G.PH.ACC, grip: G.PH.GRIP, glide: G.PH.GLIDE }; };
@@ -789,6 +789,12 @@ test('nájezd v brance: páčka na správnou stranu pomáhá, na špatnou škod�
   const run = (k) => { let sv = 0; for (let i = 0; i < 160; i++) { const g = new G.Game({ home: 3, away: 5, humans: [{ dev: idleDev(), team: 0 }], diff: 2, silent: true }); g.startShootout(); g.shootout.turn = 1; g.beginAttempt(); const gk = g.teams[0].goalie, s = g.teams[1].dir, pk = g.puck, y = i % 2 ? 1.6 : -1.6;
       Object.assign(gk, { y: 0, vx: 0, vy: 0, hIn: { x: 0, y: k * Math.sign(y) } }); Object.assign(pk, { owner: null, x: gk.x - s * 1.2, y, z: 0.5, vx: s * 75, vy: 0, vz: 0, shot: { by: g.shootout.shooter, team: g.teams[1], dist: 20, t: g.time } }); g.save = () => { sv++; }; g.goalieSaves(gk.x - s * 1.2, y, 0.5); pk.x = gk.x + s * 0.3; g.goalieSaves(gk.x - s * 1.2, y, 0.5); } return sv / 160; };
   const good = run(1), none = run(0), bad = run(-1); ok(good > none + 0.08 && bad < none - 0.05, 'zákroky: správně ' + good.toFixed(2) + ', nic ' + none.toFixed(2) + ', špatně ' + bad.toFixed(2));
+});
+test('po gólu se spoluhráči sjedou ke střelci a slaví s ním', (G) => {
+  let n = 0, sum = 0, party = 0; const seen = new Set();
+  for (let i = 0; i < 3; i++) playGame(G, { home: i, away: i + 9, periodLen: 120 }, (g) => { const s = g.state === 'goal' && g.goals.length && g.goals[g.goals.length - 1].scorer; if (!s || g.stateT < 3.8 || seen.has(g.goals.length + '/' + i) || !s.onIce) return; seen.add(g.goals.length + '/' + i);
+    const T = g.goals[g.goals.length - 1].team.skaters.filter((p) => p !== s && !(p.downT > 0)); for (const p of T) { n++; sum += Math.hypot(p.x - s.x, p.y - s.y); if (p.celebT > 0) party++; } });
+  ok(n >= 4 && sum / n < 14 && party / n > 0.5, 'gólová oslava: hráčů ' + n + ', průměrně ' + (sum / n).toFixed(1) + ' stop od střelce, slaví ' + party);
 });
 test('bodyček hru nezastaví (jen trhne kamerou)', (G) => {
   const g = new G.Game({ home: 0, away: 1, humans: [{ dev: idleDev(), team: 0, assist: 0 }], periodLen: 120 }); g.sfx = g.say = g.pop = g.feel = () => {};

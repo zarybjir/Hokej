@@ -185,11 +185,28 @@ const R = {
     const tx = clamp(ax - Math.cos(a) * 34, 50, W - 50), ty = ay - Math.sin(a) * 30; ctx.strokeText(txt, tx, ty); ctx.fillStyle = '#14171d'; ctx.fillText(txt, tx, ty);
     return true;
   },
+  // záznam se přehrává zpomaleně: polohy mezi uloženými snímky se dopočítají, jinak by pohyb cukal (asi 20 poloh za sekundu)
+  replayFrame(r) {
+    const F = r.frames, i = Math.min(F.length - 1, Math.floor(r.f)), A = F[i], B = F[i + 1], k = r.f - i;
+    if (!B || !(k > 0.01)) return A;
+    const mix = (a, b) => {
+      if (!b || b.ref !== a.ref || Math.hypot(b.x - a.x, b.y - a.y) > 4) return a;
+      const o = { ...a };
+      for (const q of ['x', 'y', 'spdN', 'vx', 'vy', 'antL', 'antZ', 'ant', 'saveL', 'saveZ', 'trk', 'near', 'reach']) if (typeof a[q] === 'number' && typeof b[q] === 'number') o[q] = lerp(a[q], b[q], k);
+      for (const q of ['stride', 'windT', 'shotFT', 'hitFT', 'passFT', 'celebT', 'downT', 'saveT', 'foSwipe', 'pokeA', 'checkT', 'blockT']) if (typeof a[q] === 'number' && Math.abs(b[q] - a[q]) < 0.3) o[q] = lerp(a[q], b[q], k);   // skok = nový děj, ten se neprolíná
+      o.dir = a.dir + angDiff(a.dir, b.dir) * k;
+      if (a.pkOff && b.pkOff) o.pkOff = [lerp(a.pkOff[0], b.pkOff[0], k), lerp(a.pkOff[1], b.pkOff[1], k)];
+      if (a.skMotion && b.skMotion) { const m = o.skMotion = { ...a.skMotion }; for (const q in m) m[q] = q === 'phase' || q === 'angle' ? m[q] + angDiff(m[q], b.skMotion[q]) * k : lerp(m[q], b.skMotion[q], k); }
+      return o;
+    };
+    const near = Math.hypot(B.px - A.px, B.py - A.py) < 6 && A.held === B.held, c = near ? k : 0;
+    return { px: lerp(A.px, B.px, c), py: lerp(A.py, B.py, c), pz: lerp(A.pz, B.pz, c), held: A.held, pl: A.pl.map((p, j) => mix(p, B.pl[j] && B.pl[j].ref === p.ref ? B.pl[j] : B.pl.find((q) => q.ref === p.ref))), refs: (A.refs || []).map((p, j) => mix(p, (B.refs || [])[j])) };
+  },
   drawGame(g, t, dt) {
     if (g.curl) return this.drawCurling(g, t, dt);
     let players = g.penalties.length ? g.all.concat(g.boxPlayers()) : g.all, pk = g.puck, refs = g.refs;
     if (g.state === 'replay' && g.replay) {
-      const fr = g.replay.frames[Math.min(g.replay.frames.length - 1, Math.floor(g.replay.f))];
+      const fr = this.replayFrame(g.replay);
       players = fr.pl; pk = { x: fr.px, y: fr.py, z: fr.pz, vx: 0, vy: 0, held: fr.held || null };
       refs = fr.refs || [];
       const last = g.replay.frames[g.replay.frames.length - 1];
@@ -202,7 +219,9 @@ const R = {
       // dynamická kamera (hokej): při buly a přerušení blízko, v pásmu u branky blíž, ve středním pásmu a při brejku dál
       G3.camZ = g.sport !== 'hockey' || Settings.data.dynCam === false ? null : g.state === 'faceoff' || g.state === 'stop' || g.state === 'intro' ? 0.74 : g.state === 'goal' ? 0.8 : g.state === 'play' ? (Math.abs(pk.x) > RINK.BLUE_X ? 0.86 : 1.0) * wide : g.state === 'shootout' && wide !== 1 ? wide : 0.92;
       G3.tour = (g.tourOn && g.state === 'intro') || g.state === 'periodEnd' ? g.stateT + (g.state === 'periodEnd' ? 9 * g.period : 0) : null;
-      this.updateCam(pk.x + lead, dt, g.camSnap, g.shake, pk.y + ly);
+      // po gólu kamera přejede z puku v síti na slavícího střelce
+      const gs = g.state === 'goal' && g.stateT > 0.9 && g.goals.length ? g.goals[g.goals.length - 1].scorer : null;
+      if (gs) this.updateCam(gs.x, dt, false, g.shake, gs.y); else this.updateCam(pk.x + lead, dt, g.camSnap, g.shake, pk.y + ly);
     }
     g.camSnap = false;
     if (g.sport === 'polo') refs = [];   // rozhodčí vodního póla stojí na břehu
@@ -447,6 +466,10 @@ const R = {
     if (Math.floor(t * 2) % 2 === 0) LED.text(ctx, '●', this.W - 222, 24, 3, { color: '#ff3a28' });
     LED.text(ctx, 'ZÁZNAM', this.W - 24, 24, 3, { align: 'right' });
     if (g.replay && g.replay.what) LED.text(ctx, g.replay.what, this.W / 2, 24, 3, { align: 'center', color: '#ffd21f' });
+    // kdo dal gól, kdo nahrával a jaký je stav
+    const G = !(g.replay && g.replay.what) && g.goals[g.goals.length - 1], nm = (p) => '#' + p.num + ' ' + p.name.toUpperCase();
+    if (G) { LED.text(ctx, 'GÓL ' + G.team.def.abbr + ': ' + (G.scorer ? nm(G.scorer) : 'VLASTNÍ') + (G.assists.length ? '  (' + G.assists.map((p) => p.name.toUpperCase()).join(', ') + ')' : ''), 24, 24, 3, { color: '#ffd21f' });
+      LED.text(ctx, g.teams.map((q) => q.def.abbr + ' ' + q.score).join(' : '), 24, this.H - 22, 3, {}); }
     LED.text(ctx, 'A = PŘESKOČIT', this.W / 2, this.H - 22, 2, { align: 'center', color: '#bfc6d6' });
   },
   statsTable(g, x, y) {

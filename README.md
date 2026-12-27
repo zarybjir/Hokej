@@ -422,6 +422,8 @@ U vlastních názvů týmů z editoru komentátor město vynechá.
 
 **V brance při nájezdu:** drž páčku na stranu, kam střelec vystřelí. Uhodneš-li, brankář chytá výrazně líp, na opačné straně hůř.
 
+**Po gólu:** spoluhráči se sjedou ke střelci a slaví s ním, kamera jede na ně. Zpomalený záznam je plynulý a ukazuje střelce, nahrávače i stav.
+
 **Bodyčeky:** výpad se mírně stočí tam, kam soupeř ujíždí (do zad ne). Po tvrdém zásahu zůstane puk u místa nárazu, takže čisté
 sražení se vyplatí, a čím tvrdší náraz, tím déle hráč leží.
 

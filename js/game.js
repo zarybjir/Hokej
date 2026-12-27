@@ -280,9 +280,9 @@ class Game {
         }
         break;
       case 'goal':
-        this.glide(); this.movePlayers(h); this.updatePuck(h);
+        this.glide(); this.celebrate(); this.movePlayers(h); this.updatePuck(h);
         if (this.stateT < 1.2) this.record();
-        if (this.stateT > 3.6) this.afterGoal();
+        if (this.stateT > 4.4) this.afterGoal();
         break;
       case 'replay': {
         const r = this.replay;

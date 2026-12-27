@@ -70,7 +70,7 @@ gameMixin(class {
     this.goals.push({ team, scorer, assists, period: this.period, clock: this.clock, pp: ppNote === 'Gól v přesilovce', en });
     this.state = 'goal'; this.stateT = 0; this.goalLight = sN; this.goalLightT = 4;
     if (!this.silent && !this.demo) { this.slowT = 0.5; this.punch = 1; }
-    this.showBanner('GÓÓÓL!', team.def.city + ' ' + team.def.name, 3.4, team.jersey);
+    this.showBanner('GÓÓÓL!', team.def.city + ' ' + team.def.name, 1.7, team.jersey);   // krátce, ať nezakrývá oslavu
     const who = scorer ? '#' + scorer.num + ' ' + scorer.name.toUpperCase() : 'VLASTNÍ GÓL';
     { // spolukomentátor: postřeh podle situace
       const o = this.other(team), d = team.score - o.score, late = this.period >= 3 && this.clock < 120;
@@ -109,6 +109,17 @@ gameMixin(class {
     if (this.period > 3) return this.finish();
     if (Settings.data.replay && !this.demo && this.rec.length > 60) this.startReplay();
     else this.afterReplay();
+  }
+  // oslava: střelec dojíždí k mantinelu, spoluhráči se k němu sjedou a slaví s ním; soupeř pomalu odjíždí
+  celebrate() {
+    const G = this.goals[this.goals.length - 1], s = G && G.scorer; if (!s || this.fb || this.stateT < 0.5) return;
+    const to = (p, x, y, v) => { const dx = x - p.x, dy = y - p.y, d = Math.hypot(dx, dy) || 1; p.inX = dx / d * v; p.inY = dy / d * v; return d; };
+    if (s.onIce && s.downT <= 0) to(s, G.team.dir * 60, sgn(s.y || 1) * 20, 0.45);
+    G.team.skaters.filter((p) => p !== s && p.downT <= 0).forEach((p, i, L) => {
+      const a = (i / L.length) * TAU + 0.6, d = to(p, s.x + Math.cos(a) * 3.6, s.y + Math.sin(a) * 3.6, 1);
+      if (d < 7) { const v = clamp(d / 7, 0, 1); p.inX *= v; p.inY *= v; if (!(p.celebT > 0)) { p.celebT = 3; p.celebK = null; } }
+    });
+    for (const p of this.other(G.team).skaters) if (p.downT <= 0) to(p, 0, p.y * 0.6, 0.25);
   }
   startReplay() {
     this.replay = { frames: this.rec.slice(-250), f: 0, pass: 0, cam: (this.goals.length + (this.replays = (this.replays || 0) + 1)) % 2 ? 'net' : 'low' };

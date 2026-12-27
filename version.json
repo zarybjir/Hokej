@@ -1,10 +1,10 @@
 {
-  "build": 164,
-  "version": "2.64",
+  "build": 165,
+  "version": "2.65",
   "date": "2026-12-27",
   "notes": [
-    "Drobné texty v menu a kariéře jsou větší, na handheldu se lépe čtou",
-    "Soupisky mají víc místa a nadpisy formací se nepřekrývají",
-    "Nápověda ovládání odpovídá novým bulům a chytání nájezdů"
+    "Po gólu se spoluhráči sjedou ke střelci a slaví s ním, kamera jede na ně",
+    "Zpomalený záznam je plynulý, dřív cukal",
+    "Záznam ukazuje střelce, nahrávače a stav"
   ]
 }
