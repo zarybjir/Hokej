@@ -160,6 +160,7 @@ const Input = {
   },
   // vibrace ovladače (Gamepad API); s = síla 0..1, ms = délka
   rumble(d, s, ms = 120) {
+    if (d && (d === this.touchDev || (d === this.merged && Touch.visible)) && Settings.data.rumble !== false && navigator.vibrate) { try { navigator.vibrate(Math.round(ms * clamp(s, 0.2, 1))); } catch (e) {} return; }
     if (!d || d.kind !== 'pad' || typeof Settings === 'undefined' || Settings.data.rumble === false) return;
     try {
       const gp = navigator.getGamepads()[+d.id.slice(3)], act = gp && (gp.vibrationActuator || (gp.hapticActuators && gp.hapticActuators[0]));

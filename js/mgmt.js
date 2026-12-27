@@ -228,7 +228,7 @@ Object.assign(Career, {
     this.cbar(x + 180, 262, 600, J.trust, this.trustCol(J.trust), `DŮVĚRA VEDENÍ (${E.dT > 0 ? '+' : '−'}${Math.abs(E.dT)})`);
     this.T(E.fired ? 'Vedení tě odvolalo. Vyber si nové angažmá:' : J.offers.length ? 'O tvoje služby mají zájem i jiné kluby:' : 'Nabídky od lepších klubů zatím nepřišly. Zvyšuj pověst plněním cílů.', R.W / 2, 330, 17, E.fired ? '#ff9a7a' : ACC, 'center');
     it.forEach(([k, o], i) => {
-      const y = 384 + i * 76; if (i === this.sel) this.hl(x + 60, y - 28, 840, 64);
+      const y = 384 + i * 76; this.hl(x + 60, y - 28, 840, 64, i);
       if (!o) { this.T('ZŮSTAT V KLUBU ' + this.teamName(c.user).toUpperCase(), x + 90, y - 4, 19, '#fff'); this.T(`síla týmu ${E.pw}, rozpočet ${money(c.budget[c.user])}`, x + 90, y + 20, 13, '#8fa6c8'); return; }
       App.teamLogo(TEAMS[o.ti], x + 110, y + 4, 0.22);
       this.T('NABÍDKA: ' + this.teamName(o.ti).toUpperCase(), x + 160, y - 4, 19, '#ffd21f'); this.T(`síla týmu ${o.pw}, rozpočet ${money(c.budget[o.ti])}, ${TEAMS[o.ti].conf ? 'Západní' : 'Východní'} konference`, x + 160, y + 20, 13, '#8fa6c8');
@@ -307,7 +307,7 @@ Object.assign(Career, {
     this.T(sell ? `Chtějí tvého hráče. Dají svůj výběr v draftu a ${money(T.cash)}.` : `Nabízejí svou oporu za tvůj výběr v příštím draftu a ${money(T.cash)}.`, R.W / 2, 422, 17, '#cfd8ea', 'center');
     this.T(`${p.first} ${p.name}  •  ${ROLE_NAMES[p.role]}, ${p.age} let  •  celkem ${plOvr(p)}, potenciál ${potName(p.pot || 0)}  •  plat ${money(p.sal || 0)}`, R.W / 2, 466, 17, '#fff', 'center');
     const rk = this.standings().indexOf(T.ti) + 1; this.T(`${this.teamName(T.ti)}: ${rk}. místo v tabulce${sell ? ' (výběr silného týmu přijde na řadu pozdě)' : ''}`, R.W / 2, 498, 14, '#8fa6c8', 'center');
-    ['PŘIJMOUT VÝMĚNU', 'ODMÍTNOUT'].forEach((t, i) => { const yy = 560 + i * 56; if (i === this.sel) this.hl(x + 40, yy - 20, 760, 44); this.T(t, R.W / 2, yy, 18, '#fff', 'center'); });
+    R.zones.length = 0; ['PŘIJMOUT VÝMĚNU', 'ODMÍTNOUT'].forEach((t, i) => { const yy = 560 + i * 56; this.hl(x + 40, yy - 20, 760, 44, i); this.T(t, R.W / 2, yy, 18, '#fff', 'center'); });
     this.footer('↑↓ výběr   A rozhodnout');
   },
   // ---------- mistrovství světa (v létě po každé druhé sezóně) ----------
@@ -392,7 +392,7 @@ Object.assign(Career, {
       if (N.champ) this.T(`VÍTĚZ: ${NATIONS[N.champ][0].toUpperCase()}${N.champ === N.my ? '  –  GRATULUJEME!' : ''}`, R.W / 2, 636, 22, ACC, 'center', '800');
     }
     const lab = { pick: 'VÉST TUHLE ZEMI', skip: 'PŘESKOČIT TURNAJ (NASIMULOVAT)', play: 'HRÁT ZÁPAS', sim: 'SIMULOVAT ZÁPAS', rest: 'DOHRÁT TURNAJ BEZ NÁS', done: 'POKRAČOVAT' };
-    it.forEach((k, i) => { const y = 690 + i * 40; if (i === this.sel) this.hl(R.W / 2 - 280, y - 18, 560, 36); this.T(lab[k], R.W / 2, y, 18, i === this.sel ? ACC : '#fff', 'center', '800'); });
+    it.forEach((k, i) => { const y = 690 + i * 40; this.hl(R.W / 2 - 280, y - 18, 560, 36, i); this.T(lab[k], R.W / 2, y, 18, i === this.sel ? ACC : '#fff', 'center', '800'); });
     this.footer(!N.rounds ? '◄► země   ↑↓ výběr   A potvrdit' : '↑↓ výběr   A potvrdit');
   },
 });

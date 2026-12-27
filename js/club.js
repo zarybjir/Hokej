@@ -196,7 +196,7 @@ Object.assign(Career, {
       if (k.startsWith('sp:')) { const o = K.offers[+k.slice(3)]; return [`NABÍDKA: ${o.name.toUpperCase()}`, `${kc(o.base)} za zápas + ${kc(o.win)} za výhru, ${o.left} zápasů`]; }
       return [it.find((q) => q[0] === k)[1], ''];
     };
-    it.forEach(([k], i) => { const yy = 124 + i * 64, [a, b] = txt(k); if (i === this.sel) this.hl(x1 + 10, yy - 6, 570, 56); this.T(a, x1 + 26, yy + 14, 18, k.startsWith('sp:') ? '#ffd21f' : '#fff'); if (b) this.T(b, x1 + 26, yy + 36, 13, '#8fa6c8'); });
+    it.forEach(([k], i) => { const yy = 124 + i * 64, [a, b] = txt(k); this.hl(x1 + 10, yy - 6, 570, 56, i); this.T(a, x1 + 26, yy + 14, 18, k.startsWith('sp:') ? '#ffd21f' : '#fff'); if (b) this.T(b, x1 + 26, yy + 36, 13, '#8fa6c8'); });
     this.footer(v === 'cfin' ? '↑↓ výběr   A potvrdit   ◄► vstupné   B zpět' : v === 'cteam' ? '↑↓ výběr   A potvrdit   ◄► styl hry   B zpět' : '↑↓ výběr   A potvrdit   B zpět');
   },
   // tabulka hráčů: forma = výsledný vliv na výkon; rozehranost roste hraním, únava taky; morálka podle zařazení a výsledků
@@ -227,7 +227,7 @@ Object.assign(Career, {
     if (im) this.cdraw(im, x + 20, 126, 800, 300);
     const y = im ? 460 : 200;
     this.T(E.t, R.W / 2, y, 26, ACC, 'center', '800'); this.T(E.d, R.W / 2, y + 44, 17, '#cfd8ea', 'center');
-    E.o.forEach(([t], i) => { const yy = y + 100 + i * 56; if (i === this.sel) this.hl(x + 40, yy - 20, 760, 44); this.T(t, R.W / 2, yy, 17, '#fff', 'center'); });
+    R.zones.length = 0; E.o.forEach(([t], i) => { const yy = y + 100 + i * 56; this.hl(x + 40, yy - 20, 760, 44, i); this.T(t, R.W / 2, yy, 17, '#fff', 'center'); });
     this.footer('↑↓ výběr   A rozhodnout');
   },
 });

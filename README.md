@@ -285,6 +285,9 @@ po stisku klávesy).
 
 ## Na mobilu / tabletu
 
+V menu stačí klepnout na položku; na výběru týmů levá a pravá půlka řádku mění hodnotu. Tlačítka ukazují, co právě
+dělají (STŘELA / BODYČEK, v curlingu ZAMETAT…). Palec vytažený daleko za okraj páčky = sprint.
+
 Hra má dotykové ovládání: virtuální páčka vlevo (kdekoli na levé polovině displeje), vpravo tlačítka
 A / B / X / Y jako na gamepadu, SPRINT, STŘÍDÁNÍ, ZOOM a pauza. Objeví se po prvním dotyku a zmizí,
 jakmile použiješ gamepad nebo klávesnici. Telefon drž na šířku. Na telefonu se automaticky použije

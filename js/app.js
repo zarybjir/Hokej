@@ -297,7 +297,7 @@ const App = {
 
   // ---------- kreslení ----------
   draw(dt) {
-    const ctx = R.ctx;
+    const ctx = R.ctx; R.zones.length = 0;
     if (this.setFrom === 'pause' && this.game && this.screen !== 'game') {   // nastavení otevřené z pauzy: zápas zůstává v pozadí
       R.drawGame(this.game, this.t, dt); ctx.fillStyle = 'rgba(6,9,18,0.9)'; ctx.fillRect(0, 0, R.W, R.H);
       if (this.screen === 'settings') { this.drawSettings(); ctx.font = font(13, 'bold'); ctx.fillStyle = '#8fa6c8'; ctx.textAlign = 'center'; ctx.fillText('Délka třetiny, obtížnost, tempo a setrvačnost platí až od příštího zápasu.', R.W / 2, 762); }
@@ -317,9 +317,9 @@ const App = {
     if (this.screen === 'press') {
       this.drawLogo(R.W / 2, 300, 150, true);
       if (!this.ready) R.chromeText('NAČÍTÁM' + '.'.repeat(1 + Math.floor(this.t * 2) % 3), R.W / 2, 560, 30, '#cfd8ea', ACC);
-      else if (Math.floor(this.t * 1.6) % 2 === 0) R.chromeText('STISKNI  A  /  START', R.W / 2, 560, 34, '#fff', ACC);
+      else if (Math.floor(this.t * 1.6) % 2 === 0) R.chromeText(matchMedia('(pointer: coarse)').matches && !Input.anyEvent ? 'KLEPNI  NA  DISPLEJ' : 'STISKNI  A  /  START', R.W / 2, 560, 34, '#fff', ACC);
       ctx.font = font(14, 'bold'); ctx.fillStyle = 'rgba(255,255,255,0.6)'; ctx.textAlign = 'center';
-      ctx.fillText('1–2 hráči  •  gamepad nebo klávesnice', R.W / 2, 620);
+      ctx.fillText('1–2 hráči  •  gamepad, klávesnice nebo dotyk', R.W / 2, 620);
     }
     if (this.screen === 'title') {
       // úvodní menu: logo a nabídka vlevo, znak vybraného týmu vpravo
@@ -358,12 +358,12 @@ const App = {
     PRACTICE.forEach(([, name, desc], i) => {
       const y = 214 + i * 84, on = this.sel === i;
       R.panel(R.W / 2 - 380, y - 34, 760, 76, on ? 0.95 : 0.6);
-      if (on) { R.sel(R.W / 2 - 379, y - 33, 758, 74); }
+      R.tap(i, R.W / 2 - 379, y - 33, 758, 74); if (on) { R.sel(R.W / 2 - 379, y - 33, 758, 74); }
       ctx.textAlign = 'left'; ctx.textBaseline = 'middle'; ctx.font = font(22); ctx.fillStyle = on ? ACC : '#fff'; ctx.fillText(name, R.W / 2 - 355, y - 10);
       ctx.font = font(14, 'bold'); ctx.fillStyle = '#cfd8ea'; ctx.fillText(desc, R.W / 2 - 355, y + 18);
     });
     const yb = 214 + PRACTICE.length * 84, on = this.sel === PRACTICE.length;
-    R.chromeText('ZPĚT', R.W / 2, yb, on ? 34 : 28, on ? '#fff8d0' : '#fff', on ? ACC : '#8fa4c8');
+    R.tap(PRACTICE.length, R.W / 2 - 200, yb - 28, 400, 56); R.chromeText('ZPĚT', R.W / 2, yb, on ? 34 : 28, on ? '#fff8d0' : '#fff', on ? ACC : '#8fa4c8');
     ctx.font = font(13, 'bold'); ctx.fillStyle = 'rgba(255,255,255,0.65)'; ctx.textAlign = 'center';
     ctx.fillText('↑↓ výběr   A začít   B zpět   •   Trénink skončíš v pauze (START) → UKONČIT', R.W / 2, 770);
   },
@@ -403,7 +403,7 @@ const App = {
     const ctx = R.ctx;
     items.forEach((it, i) => {
       const y = y0 + i * step, on = i === sel;
-      if (on) R.sel(x != null ? x - 6 : R.W / 2 - 230, y - 24, 460, 48);
+      R.tap(i, x != null ? x - 6 : R.W / 2 - 230, y - Math.min(24, step / 2), 460, Math.min(48, step)); if (on) R.sel(x != null ? x - 6 : R.W / 2 - 230, y - 24, 460, 48);
       R.chromeText(it, x != null ? x + 22 + (on ? 8 : 0) : R.W / 2, y, 30, on ? '#ffffff' : 'rgba(255,255,255,0.6)', '#9fb4d8', x != null ? 'left' : 'center');
     });
   },
@@ -455,11 +455,11 @@ const App = {
     rows.forEach(([n, v], i) => {
       const y = 452 + i * 42, on = this.sel === i + 2;
       R.panel(R.W / 2 - 300, y - 19, 600, 38, on ? 0.95 : 0.6);
-      if (on) { R.sel(R.W / 2 - 299, y - 18, 598, 36); }
+      if (n) R.tap(i + 2, R.W / 2 - 299, y - 20, 598, 40, true); if (on) { R.sel(R.W / 2 - 299, y - 18, 598, 36); }
       ctx.font = font(18); ctx.textBaseline = 'middle'; ctx.textAlign = 'left'; ctx.fillStyle = '#cfd8ea'; ctx.fillText(n, R.W / 2 - 280, y);
       ctx.textAlign = 'right'; ctx.fillStyle = on ? ACC : '#fff'; ctx.fillText((on ? '◄  ' : '') + v + (on ? '  ►' : ''), R.W / 2 + 280, y);
     });
-    const on = this.sel === 7;
+    const on = this.sel === 7; R.tap(0, R.W / 2 - 420, 90, 380, 330, true); R.tap(1, R.W / 2 + 40, 90, 380, 330, true); R.tap(7, R.W / 2 - 200, 660, 400, 52);
     R.chromeText('POKRAČOVAT  ►', R.W / 2, 686, on ? 38 : 30, on ? '#fff8d0' : '#fff', on ? ACC : '#8fa4c8');
     ctx.font = font(14, 'bold'); ctx.fillStyle = 'rgba(255,255,255,0.65)'; ctx.textAlign = 'center';
     ctx.fillText('↑↓ výběr   ◄► změna   A potvrdit   Y soupiska a statistiky hráčů   ' + (sp === 'football' ? 'X pohár   ' : '') + 'B zpět', R.W / 2, 760);
@@ -476,7 +476,7 @@ const App = {
     const col = (v) => (v >= 85 ? '#4cff7a' : v >= 75 ? '#ffffff' : v >= 65 ? ACC : '#ff9a3a');
     let y = 112, rn = 0, selP = null;
     const row = (p, vals) => {
-      if (rn++ === this.sel) { selP = p; R.sel(x0 - 12, y - 13, 964, 26); }
+      R.tap(rn, x0 - 12, y - 14, 964, 28); if (rn++ === this.sel) { selP = p; R.sel(x0 - 12, y - 13, 964, 26); }
       ctx.font = font(14, 'bold'); ctx.textAlign = 'left'; ctx.fillStyle = '#cfd8ea'; ctx.fillText(p.role === 'G' ? 'G' : p.role, x0 + cols[0], y);
       ctx.fillStyle = ACC; ctx.fillText(String(p.num), x0 + cols[1], y);
       drawFlag(ctx, natOf(p), x0 + cols[2], y - 7, 20, 13); ctx.fillStyle = '#fff'; ctx.fillText(p.first + ' ' + p.name, x0 + cols[2] + 26, y); if (p.kg) { const w = ctx.measureText(p.first + ' ' + p.name).width; ctx.save(); ctx.font = font(12, 'bold'); ctx.fillStyle = '#8a93a6'; ctx.fillText(p.cm + ' cm · ' + p.kg + ' kg', x0 + cols[2] + 26 + w + 12, y); const tr = traitOf(p); if (tr) { ctx.fillStyle = ACC; ctx.fillText('★ ' + TRAITS[tr], x0 + cols[2] + 26 + w + 110, y); } ctx.restore(); }
@@ -495,7 +495,7 @@ const App = {
     Rr.goalies.forEach((p, k) => row(p, [p.at.REF, p.at.RYC, null, p.at.STA, k === 0 ? p.at.REF : null]));
     ctx.font = font(13, 'bold'); ctx.fillStyle = 'rgba(255,255,255,0.7)'; ctx.textAlign = 'center';
     ctx.fillText(`TÝM: SÍLA ${RT.SIL}  RYCHLOST ${RT.RYC}  PŘESNOST ${RT.PRE}  STAMINA ${RT.STA}  BRANKÁŘ ${RT.REF}   •   ◄► jiný tým   ↑↓ hráč   A karta hráče   B zpět`, R.W / 2, 776);
-    if (this.cardOn && selP) this.drawCard(selP, T, Rr);
+    if (this.cardOn && selP) { R.zones.length = 0; R.tap(this.sel, 0, 0, R.W, R.H); this.drawCard(selP, T, Rr); }
   },
   // karta hráče: míry, typ hráče a vlastnosti s porovnáním proti průměru týmu
   drawCard(p, T, Rr) {
@@ -750,14 +750,14 @@ const App = {
     ctx.fillStyle = '#8fa6c8'; ctx.fillText('LB ◄', x0 - 34, ty + 22); ctx.fillText('► RB', x0 + total + 34, ty + 22);
     cats.forEach((c, i) => {
       const x = x0 + i * (tw + gap), on = i === ci;
-      R.panel(x, ty + (on ? 0 : 4), tw, on ? 46 : 40, on ? 0.98 : 0.55);
+      R.tap(() => { if (!on) { this.setCat = i; this.sel = 0; } }, x, ty - 6, tw, 56); R.panel(x, ty + (on ? 0 : 4), tw, on ? 46 : 40, on ? 0.98 : 0.55);
       if (on) { ctx.fillStyle = ACC; ctx.fillRect(x, ty + 42, tw, 4); }
       ctx.font = font(on ? 18 : 16); ctx.fillStyle = on ? '#fff' : '#9aa6bd'; ctx.fillText(c.name, x + tw / 2, ty + 22);
       if (c.name === 'AKTUALIZACE' && Upd.newer()) { ctx.fillStyle = '#7dff8a'; ctx.beginPath(); ctx.arc(x + tw - 12, ty + 12, 5, 0, TAU); ctx.fill(); }
     });
     ctx.font = font(13, 'bold'); ctx.fillStyle = 'rgba(255,255,255,0.55)'; ctx.fillText(cat.desc.toUpperCase(), R.W / 2, ty + 66);
-    const row = (y, label, val, on) => {
-      R.panel(R.W / 2 - 330, y - 18, 660, 36, on ? 0.95 : 0.6);
+    const row = (y, label, val, on, i) => {
+      R.tap(i, R.W / 2 - 330, y - 20, 660, 40); R.panel(R.W / 2 - 330, y - 18, 660, 36, on ? 0.95 : 0.6);
       if (on) { R.sel(R.W / 2 - 329, y - 17, 658, 34); }
       ctx.font = font(17); ctx.textBaseline = 'middle'; ctx.textAlign = 'left'; ctx.fillStyle = on ? '#fff' : '#cfd8ea'; ctx.fillText(label, R.W / 2 - 305, y);
       ctx.textAlign = 'right'; ctx.fillStyle = on ? ACC : '#fff'; ctx.fillText(val, R.W / 2 + 305, y);
@@ -766,7 +766,7 @@ const App = {
     const y0 = 196, st = cat.items.length > 11 ? 41 : 48;   // dlouhá karta: hustší řádky
     // dlouhá karta se posouvá: vidět je 12 řádků kolem vybraného, šipky ukazují, že je toho víc
     const nAll = cat.items.length + 1, vis = Math.min(nAll, 12), off = clamp(this.sel - 6, 0, nAll - vis);
-    for (let i = off; i < off + vis; i++) { const q = cat.items[i]; row(y0 + (i - off) * st, q ? q.label : 'ZPĚT DO MENU', q ? q.val() : '', this.sel === i); }
+    for (let i = off; i < off + vis; i++) { const q = cat.items[i]; row(y0 + (i - off) * st, q ? q.label : 'ZPĚT DO MENU', q ? q.val() : '', this.sel === i, i); }
     const yb = y0 + (vis - 1) * st;
     if (off > 0) foot('▲', y0 - 26); if (off + vis < nAll) foot('▼  DALŠÍ POLOŽKY', yb + 30);
     const it = cat.items[this.sel];
@@ -933,7 +933,7 @@ const App = {
     rows.forEach((r, i) => {
       const y = 200 + i * 48 + (rows.length > 3 && i >= 3 ? 20 : 0), on = this.sel === i, cur = r.t.line === r.L;
       R.panel(R.W / 2 - 330, y - 20, 660, 40, on ? 0.95 : 0.6);
-      if (on) { R.sel(R.W / 2 - 329, y - 19, 658, 38); }
+      R.tap(i, R.W / 2 - 329, y - 22, 658, 44, true); if (on) { R.sel(R.W / 2 - 329, y - 19, 658, 38); }
       ctx.font = font(18); ctx.textBaseline = 'middle'; ctx.textAlign = 'left'; ctx.fillStyle = on ? '#fff' : '#cfd8ea';
       ctx.fillText((g.teams[0].humans.length && g.teams[1].humans.length ? r.t.def.abbr + '  ' : '') + (r.L + 1) + '. FORMACE' + (cur ? '  (na ledě)' : ''), R.W / 2 - 305, y);
       ctx.textAlign = 'right'; ctx.fillStyle = on ? ACC : '#fff'; ctx.fillText('◄ ' + N[r.t.tactics[r.L]] + ' ►', R.W / 2 + 305, y);

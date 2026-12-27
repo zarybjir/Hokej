@@ -36,6 +36,16 @@ try { ({ chromium } = require('playwright')); } catch (e) { console.log('Playwri
     await p.evaluate(() => { __app.go('career'); Career.newCareer(4); });
     for (const v of ['hub', 'table', 'cup', 'roster', 'contracts', 'market', 'stats', 'news', 'office', 'club', 'cplayers', 'cteam', 'cfin']) { await p.evaluate((q) => { Career.role = 0; Career.go(q); }, v); await p.waitForTimeout(250); }
     step('menu a kariéra se vykreslí', errs.length === 0, errs[0] || '');
+    // dotyk: klepnutí na řádek menu ho vybere a potvrdí, půlka řádku mění hodnotu, krátké ťuknutí se neztratí
+    const tp = await p.evaluate(async () => {
+      const wait = () => new Promise((r) => setTimeout(r, 450)), out = [], z = (i) => R.zones.filter((q) => q.i === i).pop();
+      const tap = (x, y) => { const d = R.cv.width / R.vw, o = { identifier: 1, clientX: (x * R.s + R.ox) / d, clientY: (y * R.s + R.oy) / d }; for (const t of ['touchstart', 'touchend']) { const e = new Event(t, { bubbles: true, cancelable: true }); e.changedTouches = [o]; R.cv.dispatchEvent(e); } };
+      const s0 = Settings.data.home; __app.go('title'); await wait(); let q = z(0); tap(q.x + q.w / 2, q.y + q.h / 2); await wait(); out.push(__app.screen);
+      q = z(0); tap(q.x + q.w * 0.9, q.y + q.h / 2); await wait(); out.push(Settings.data.home !== s0);
+      Touch.visible = true; const b = Touch.buttons().find((k) => k.id === 'b'); tap(b.x, b.y); await wait(); out.push(__app.screen); Settings.data.home = s0; Touch.visible = false;
+      __app.go('career'); Career.go('hub'); await wait(); out.push(R.zones.length > 5); return out.join(' ');
+    });
+    step('klepání v menu', tp === 'setup true title true' && errs.length === 0, tp + (errs[0] ? '  ' + errs[0] : ''));
     // zápas s náhodným ovládáním (zrychleně, mimo vykreslování)
     const res = await p.evaluate(() => {
       Input.poll(1 / 60); const d = Input.pads[0];

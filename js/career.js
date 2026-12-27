@@ -702,7 +702,8 @@ Object.assign(Career, {
   T(s, x, y, size = 15, col = '#fff', align = 'left', st = 'bold') {
     const ctx = R.ctx; ctx.font = font(size, st); ctx.fillStyle = col; ctx.textAlign = align; ctx.textBaseline = 'middle'; ctx.fillText(String(s), x, y);
   },
-  hl(x, y, w, h) { const ctx = R.ctx; R.sel(x, y, w, h); },
+  // zvýraznění řádku; s číslem položky i zároveň místo, na které jde klepnout
+  hl(x, y, w, h, i) { if (i != null) { R.tap(i, x, y, w, h); if (i !== this.sel) return; } R.sel(x, y, w, h); },
   footer(t) { this.T(t, R.W / 2, 776, 13, 'rgba(255,255,255,0.7)', 'center'); },
   draw() {
     const v = this.view;
@@ -778,7 +779,7 @@ Object.assign(Career, {
     R.panel(x1, 104, 590, 656, 0.85);
     it.forEach(([, label], i) => {
       const y = 138 + i * 44;
-      if (i === this.sel) this.hl(x1 + 14, y - 20, 562, 40);
+      this.hl(x1 + 14, y - 20, 562, 40, i);
       this.T(label, x1 + 34, y, i === this.sel ? 20 : 18, i === this.sel ? ACC : '#fff', 'left', '800');
     });
     if (c.phase === 'season') this.T(this.windowOpen() ? 'Přestupní okno je otevřené' : 'Přestupní okno je zavřené', x1 + 295, 740, 13, this.windowOpen() ? '#7dff8a' : '#ff9a7a', 'center');
@@ -895,7 +896,7 @@ Object.assign(Career, {
       if (i % 5 === 0 && i < 15) { this.T(`${i / 5 + 1}. FORMACE`, x0 + 14, y - 1, 12, ACC); y += rh > 23 ? 25 : 19; }
       if (i === 15) { this.T('BRANKÁŘI', x0 + 14, y - 1, 12, ACC); y += rh > 23 ? 25 : 19; }
       if (i === this.farmFrom) { this.T('FARMA – mladí do 23 let se tu zlepšují nejrychleji; prohoď s hráčem ve formaci', x0 + 14, y - 1, 12, '#8fa6c8'); y += 19; }
-      if (i === this.sel) this.hl(x0 + 8, y - rh / 2, 1184, rh);
+      this.hl(x0 + 8, y - rh / 2, 1184, rh, i);
       if (this.mark === p) { R.ctx.strokeStyle = '#7dff8a'; R.ctx.lineWidth = 3; R.ctx.strokeRect(x0 + 8, y - rh / 2, 1184, rh); }
       const st = p.st, G = p.role === 'G';
       this.playerRow(p, y, x0, cols, false, G ? [[st.gp, 950], [st.sa ? (st.sv / st.sa * 100).toFixed(1) + '%' : '–', 1037]] : [[st.gp, 950], [st.g, 1008], [st.a, 1066], [st.g + st.a, 1124]]);
@@ -916,7 +917,7 @@ Object.assign(Career, {
     this.T('KLUB', x0 + 1000, 100, 12, '#8fa6c8', 'center');
     list.slice(this.scroll, this.scroll + 15).forEach((o, i) => {
       const y = 128 + i * 38, idx = this.scroll + i;
-      if (idx === this.sel) this.hl(x0 + 8, y - 17, 1184, 34);
+      this.hl(x0 + 8, y - 17, 1184, 34, idx);
       this.playerRow(o.p, y, x0, cols, false, [[o.ti < 0 ? 'volný hráč' : TEAMS[o.ti].abbr + (o.p.line === 0 ? ' (1. f.)' : ''), 1000]]);
     });
     if (list.length > 15) this.T(`${this.sel + 1} / ${list.length}`, x0 + 1170, 706, 12, '#8a93a6', 'right');
@@ -932,12 +933,12 @@ Object.assign(Career, {
     R.panel(x0, 244, 1040, 80 + mine.length * 52, 0.9);
     mine.forEach((p, i) => {
       const y = 280 + i * 52, fee = this.fee(t.p, t.ti, p), can = fee <= c.budget[c.user];
-      if (i === this.sel) this.hl(x0 + 10, y - 22, 1020, 44);
+      this.hl(x0 + 10, y - 22, 1020, 44, i);
       this.ensureBody(p); this.T(`${p.line + 1}. f.  #${p.num} ${p.first} ${p.name}  (${p.age} let, ${p.cm} cm / ${p.kg} kg, celkem ${plOvr(p)}, hodnota ${money(plValue(p))})`, x0 + 24, y, 16);
       this.T(fee >= 0 ? `doplatíš ${money(fee)}` : `dostaneš ${money(-fee)}`, x0 + 1016, y, 16, can ? '#7dff8a' : '#ff7a5a', 'right');
     });
     const y = 280 + mine.length * 52;
-    if (this.sel === mine.length) this.hl(x0 + 10, y - 22, 1020, 44);
+    this.hl(x0 + 10, y - 22, 1020, 44, mine.length);
     this.T('ZPĚT NA TRH', x0 + 24, y, 16, '#cfd8ea');
     this.footer('A potvrdit přestup   B zpět');
   },
@@ -1006,7 +1007,7 @@ Object.assign(Career, {
     const pool = this.draftList(), F = (p, k) => this.fogT(p, k);
     pool.forEach((p, i) => {
       const y = 134 + i * 44;
-      if (i === this.sel) this.hl(x0 + 8, y - 19, 804, 38);
+      this.hl(x0 + 8, y - 19, 804, 38, i);
       const a = p.at, G = p.role === 'G'; this.ensureBody(p);
       drawFlag(R.ctx, natOf(p), x0 + cols[2], y - 7, 20, 13);
       [p.role, p.num, p.first + ' ' + p.name, p.age, F(p, G ? 'REF' : 'SIL'), F(p, 'RYC'), G ? '–' : F(p, 'PRE'), F(p, 'STA'), this.ovrT(p)].forEach((v, k) => this.T(v, x0 + cols[k] + (k === 2 ? 26 : 0), y, k >= 4 ? 14 : 15, k === 8 ? ACC : k >= 4 && p.sc < 2 ? '#cfd8ea' : '#fff', k === 2 ? 'left' : 'center'));
@@ -1034,7 +1035,7 @@ Object.assign(Career, {
     const top = Math.max(0, Math.min(this.sel - 10, rows.length - 22));
     rows.slice(top, top + 22).forEach((p, j) => {
       const i = top + j, y = 128 + j * 28;
-      if (i === this.sel) this.hl(x0 + 8, y - 13, 1104, 26);
+      this.hl(x0 + 8, y - 13, 1104, 26, i);
       const last = (p.yrs || 0) <= 1;
       this.T(p.role, x0 + 30, y, 14, '#cfd8ea', 'center');
       this.T(`${p.first} ${p.name}${p.id === c.teams[c.user].cap ? '  (C)' : ''}`, x0 + 80, y, 14, '#fff');

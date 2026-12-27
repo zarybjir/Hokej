@@ -143,7 +143,7 @@ const R = {
     // kdo hraje a co dělat
     const who = g.T.def.abbr + (hum ? '' : ' (POČÍTAČ)');
     let tip = '';
-    if (g.state === 'aim') tip = hum ? (g.T.humans.length > 1 ? 'HÁZÍ HRÁČ ' + (g.T.humans[(g.n >> 1) % g.T.humans.length].idx + 1) + '   ' : '') + 'PÁČKA = MÍŘENÍ   Y = SMĚR ' + (g.aim.spin > 0 ? '↶' : '↷') + '   LB/RB = ROTACE ' + Math.round(Math.abs(g.aim.spin) * 2) + '/' + stoneMaxSpin(g.T.stone) + '   A = SÍLA' : 'HRAJE ' + who + '   (DRŽ A = ZRYCHLIT)';
+    if (g.state === 'aim') tip = hum ? (g.T.humans.length > 1 ? 'HÁZÍ HRÁČ ' + (g.T.humans[(g.n >> 1) % g.T.humans.length].idx + 1) + '   ' : '') + 'PÁČKA = MÍŘENÍ   Y = SMĚR ' + (g.aim.spin > 0 ? '◄' : '►') + '   LB/RB = ROTACE ' + Math.round(Math.abs(g.aim.spin) * 2) + '/' + stoneMaxSpin(g.T.stone) + '   A = SÍLA' : 'HRAJE ' + who + '   (DRŽ A = ZRYCHLIT)';
     else if (g.state === 'power') tip = 'A = ODHODIT   B = ZPĚT K MÍŘENÍ';
     else if (g.state === 'slide' || g.state === 'run') tip = hum ? (g.sweep ? 'ZAMETÁŠ!' : 'DRŽ X = ZAMETAT (AŽ K ZELENÉ TEČCE)') : 'HRAJE ' + who + '   (DRŽ A = ZRYCHLIT)';
     if (tip) { const tw = LED.width(tip, 2.5) + 30; LED.panel(ctx, this.W / 2 - tw / 2, this.H - 48, tw, 36, 2.5); LED.text(ctx, tip, this.W / 2, this.H - 30, 2.5, { align: 'center', color: g.sweep ? '#7dff8a' : '#ffd21f' }); }
@@ -164,7 +164,7 @@ const R = {
   },
   // výřez domu shora: kameny ve hře a u tvého kamene v pohybu místo, kde zastaví sám (bílý kruh) a kam ho nejdál dovede zametání (zelený)
   houseMap(g, hum) {
-    const ctx = this.ctx, C = CURL, k = 11, w = C.HW * 2 * k, x0 = C.TEE - 16, h = (C.BACK - x0 + 1) * k, X = this.W - w - 22, Y = 16, at = (x, y) => [X + w / 2 - y * k, Y + (C.BACK + 0.5 - x) * k];
+    const ctx = this.ctx, C = CURL, k = Touch.visible ? 9.5 : 11, w = C.HW * 2 * k, x0 = C.TEE - 16, h = (C.BACK - x0 + 1) * k, X = this.W - w - 22, Y = 16, at = (x, y) => [X + w / 2 - y * k, Y + (C.BACK + 0.5 - x) * k];
     const dot = (x, y, r, fill, line, lw) => { const q = at(x, y); ctx.beginPath(); ctx.arc(q[0], q[1], r, 0, TAU); if (fill) { ctx.fillStyle = fill; ctx.fill(); } if (line) { ctx.strokeStyle = line; ctx.lineWidth = lw || 2; ctx.stroke(); } };
     LED.panel(ctx, X - 6, Y - 6, w + 12, h + 12, 3);
     ctx.save(); ctx.beginPath(); ctx.rect(X, Y, w, h); ctx.clip(); ctx.fillStyle = '#e6eef8'; ctx.fillRect(X, Y, w, h);
@@ -305,6 +305,9 @@ const R = {
     g.addColorStop(0, 'rgba(0,0,0,0)'); g.addColorStop(1, 'rgba(0,0,0,0.55)'); ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
   },
   // zvýraznění vybrané položky: světlejší výplň a barevný proužek vlevo
+  // místa v menu, na která jde klepnout: i = číslo položky (nebo funkce), lr = levá/pravá půlka mění hodnotu
+  zones: [],
+  tap(i, x, y, w, h, lr) { this.zones.push({ i, x, y, w, h, lr }); },
   sel(x, y, w, h) {
     const ctx = this.ctx, r = Math.min(12, h / 4);
     const g = ctx.createLinearGradient(x, 0, x + w, 0); g.addColorStop(0, 'rgba(47,212,255,0.34)'); g.addColorStop(1, 'rgba(47,212,255,0.04)');
