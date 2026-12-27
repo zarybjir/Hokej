@@ -1,11 +1,10 @@
 {
-  "build": 171,
-  "version": "2.71",
+  "build": 172,
+  "version": "2.72",
   "date": "2026-12-27",
   "notes": [
-    "Hráči počítače se vracejí obloukem, už pořád nebrzdí a neotáčejí se na místě",
-    "Dres se řasí, pruhy a čísla mají hladké okraje, krk má barvu tváře",
-    "Stín leží přesně pod bruslemi",
-    "Světlo za brankou už nezakrývá led"
+    "Hráči drží hokejku přirozeně: šikmo před tělem, oběma rukama od sebe",
+    "Nové bruslení: odraz do napnutí nohy, překládání v oblouku, jízda vzad i zastavení",
+    "Plynulejší šťouchnutí a rozjezd bez cukání"
   ]
 }

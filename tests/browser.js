@@ -91,7 +91,7 @@ try { ({ chromium } = require('playwright')); } catch (e) { console.log('Playwri
     await p.evaluate(() => { __app.statView = true; __app.statTeam = 0; }); await p.waitForTimeout(500);
     step('statistiky zápasu se vykreslí', errs.length === 0, errs[0] || '');
     // rovnováha bruslaře: těžiště nad bruslemi, nůž na ledě (ne v něm), v ostrém oblouku obě brusle na ledě
-    await p.waitForFunction(() => G3.falls && G3.pheads && G3.hgeo.kit_helmet && G3.skcap, null, { timeout: 60000 });
+    await p.waitForFunction(() => G3.falls && G3.pheads && G3.hgeo.kit_helmet, null, { timeout: 60000 });
     const bal = await p.evaluate(() => {
       const g = __app.game = new Game({ home: 0, away: 7, humans: [], silent: true }), up = g.update.bind(g), A = g.teams[0].skaters[0], W = (q) => q.getWorldPosition(new THREE.Vector3()), res = {};
       for (let i = 0; i < 900 && g.state !== 'play'; i++) up(1 / 60);
@@ -189,6 +189,24 @@ try { ({ chromium } = require('playwright')); } catch (e) { console.log('Playwri
         for (const L of G3.gLights) if (L.box.visible && G3.cam.position.x * L.sN > RINK.HL) bad++; }
       const err = G3.r.info.programs.filter((q) => q.diagnostics && !q.diagnostics.runnable).length; return { n, off: +(off / n).toFixed(2), bad, err, skin: G3.pheads.every((h) => HEAD_SKIN[h.name]) };
     });
+    // plynulost a vedení puku: brusle, ruce ani čepel mezi snímky neskáčou, hůl leží šikmo (ne svisle u boku), ruce jsou od sebe a paže nejsou složené
+    const fl = await p.evaluate(() => {
+      const g = new Game({ home: 0, away: 1, humans: [], silent: true }), A = g.teams[0].skaters[0], m = new HModel(G3, A), pk = g.puck, r = {}; for (let i = 0; i < 300; i++) g.update(1 / 60); g.thinkAll = () => {}; g.checkOffside = g.checkIcing = () => {}; g.state = 'play'; g.clock = 600;
+      for (const [k, own] of [['skate', 0], ['carry', 1], ['turn', 0], ['carryR', 1]]) {
+        A.hand = k === 'carryR' ? -1 : 1;
+        for (const o of g.all) Object.assign(o, { x: -75, y: 30, vx: 0, vy: 0, inX: 0, inY: 0 }); Object.assign(A, { x: -50, y: 0, dir: 0, vx: 10, vy: 0, downT: 0 }); Object.assign(pk, { x: 60, y: 30, vx: 0, vy: 0, held: null, owner: null });
+        let last = null, jump = 0, ang = 0, gap = 9, n = 0;
+        for (let i = 0; i < 130; i++) {
+          const a = k === 'turn' ? i / 60 * 1.6 : 0; A.inX = Math.cos(a); A.inY = Math.sin(a); if (own) pk.owner = A; g.update(1 / 60); G3.pkNow = pk; m.pose(A, g.time); m.root.updateMatrixWorld(true); if (i < 60) continue;
+          const c = Math.cos(A.dir), s = Math.sin(A.dir), M = m.full.matrix.elements, q = ['LeftFoot', 'RightFoot', 'LeftHand', 'RightHand', 'Hips'].map((b) => wpos(m.b[b])).concat(new THREE.Vector3(M[12], M[13], M[14])).map((v) => [(v.x - A.x) * c - (v.z + A.y) * s, (v.x - A.x) * s + (v.z + A.y) * c, v.y]);
+          if (last) q.forEach((v, j) => { jump = Math.max(jump, Math.hypot(v[0] - last[j][0], v[1] - last[j][1], v[2] - last[j][2])); }); last = q;
+          ang += Math.acos(M[5] / Math.hypot(M[4], M[5], M[6])) * 57.3; n++; if (!(m.sFree > 0.02)) gap = Math.min(gap, wpos(m.b.LeftHand).distanceTo(wpos(m.b.RightHand)));
+        }
+        r[k] = [+jump.toFixed(2), Math.round(ang / n), +gap.toFixed(2)];
+      }
+      m.dispose(); return r;
+    });
+    step('pohyb je plynulý a hůl leží šikmo před tělem', ['skate', 'carry', 'turn', 'carryR'].every((k) => fl[k][0] < 0.45 && fl[k][1] > 38 && fl[k][1] < 66 && fl[k][2] > 0.75), JSON.stringify(fl));
     step('stín pod bruslemi, barva krku, maják nestíní led, shadery', mod.n > 50 && mod.off < 0.9 && !mod.bad && !mod.err && mod.skin, JSON.stringify(mod));
     // úchop: horní ruka před tělem (ne za zády), zápěstí ani jedné ruky není zlomené, oblečení a rukavice z tools/wear.py se nasadily
     await p.waitForFunction(() => G3.cloth && G3.grip && G3.pheads, null, { timeout: 30000, polling: 200 });

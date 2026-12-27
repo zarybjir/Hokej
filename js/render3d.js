@@ -1694,7 +1694,6 @@ float wH(vec2 p) {
       if (this.clips) Object.assign(this.clips, this.xclips);
     }).catch(() => {});
     // bruslení ze skutečného videa (tools/bake_moves.js skatecap): jeden cyklus celého těla; bez souboru zůstane počítané bruslení
-    fetch('models/skate.json').then((r) => (r.ok ? r.json() : null)).then((m) => { if (m) this.skcap = m; }).catch(() => {});
     // nasnímané dráhy chodidel a rukou pro běh, klus a kop (tools/bake_moves.js); bez nich se běh dopočítá
     // brusle z modelu (tools/gear.py: bota vygenerovaná z obrázku + vlastní držák a nůž); bez souboru zůstane jednoduchá bota
     fetch('models/gear.glb').then((r) => (r.ok ? r.arrayBuffer() : Promise.reject(r.status))).then((buf) => new GLTFLoader().parse(buf, 'models/', (gl) => {
@@ -1912,7 +1911,7 @@ float wH(vec2 p) {
       }
     }
     const used = new Set();
-    for (const p of players) if (p.ctrl >= 0 && p.ctrl < 4) { const m = this.rings[p.ctrl], k = this.sportOn === 'football' ? 0.66 : 1, st = p.stamina == null ? 1 : p.stamina, U = m.material.uniforms; m.position.set(p.x, 0.04, -p.y); m.rotation.y = Math.atan2(-VIEW.fx, VIEW.fy); m.scale.set(k, 1, k); m.visible = true; used.add(p.ctrl);
+    for (const p of players) if (p.ctrl >= 0 && p.ctrl < 4) { const m = this.rings[p.ctrl], k = this.sportOn === 'football' ? 0.66 : 1, st = p.stamina == null ? 1 : p.stamina, U = m.material.uniforms; { const h = this.modelMap.get(p.ref || p), b = (h && h.bk0) || 0; m.position.set(p.x - Math.cos(p.dir) * b, 0.04, -p.y + Math.sin(p.dir) * b); } m.rotation.y = Math.atan2(-VIEW.fx, VIEW.fy); m.scale.set(k, 1, k); m.visible = true; used.add(p.ctrl);
       U.uSt.value = st; U.uFill.value.set(st > 0.5 ? 0x3ddc5a : st > 0.25 ? 0xffc21f : 0xff4a3a); }   // výdrž: zelená → žlutá → červená
     this.rings.forEach((m, i) => { if (!used.has(i)) m.visible = false; });
     for (const L of this.gLights) {
