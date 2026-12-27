@@ -604,9 +604,10 @@ const G3 = {
     this.time3 = (this.time3 || 0) + dt;
     const g = W.g, ppf = W.ppf, X = (x) => (x + 100) * ppf, Y = (y) => (42.5 - y) * ppf;
     const seen = new Set();
-    for (const p of players) {
-      const ref = p.ref || p; seen.add(ref);
-      if (p.isRef || p.isGoalie && !play) continue;
+    for (const p0 of players) {
+      const ref = p0.ref || p0; seen.add(ref);
+      if (p0.isRef || p0.isGoalie && !play) continue;
+      const h = this.modelMap.get(ref), bk = (h && h.cBk) || 0, p = bk > 0.01 ? { ...p0, x: p0.x - Math.cos(p0.dir) * bk, y: p0.y - Math.sin(p0.dir) * bk } : p0;   // stopy pod skutečnými bruslemi
       const prev = W.last.get(ref), sp = p.spdN || 0;
       W.last.set(ref, { x: p.x, y: p.y, sp, dir: p.dir, sn: prev ? prev.sn : -9, sprayT: prev ? prev.sprayT : -9 });
       if (!prev || !play) continue;

@@ -1,11 +1,10 @@
 {
-  "build": 174,
-  "version": "2.74",
+  "build": 175,
+  "version": "2.75",
   "date": "2026-12-27",
   "notes": [
-    "Hokejka má stálou délku a hráči ji drží oběma rukama, i s pukem a v zatáčce",
-    "Golfák má nápřah, zastavení je hokejový smyk a bodyček dojede do konce",
-    "Brusle se v zatáčce neboří do ledu a hráči sledují puk hlavou",
-    "Pohyb i postavy vycházejí z verze 2.38"
+    "Po bodyčeku se ruka plynule vrací na hůl",
+    "S pukem a na buly drží hráč lokty u těla a má rovná zápěstí",
+    "Stopy bruslí a sníh jsou přesně pod bruslemi i při vedení puku"
   ]
 }
