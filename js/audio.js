@@ -233,6 +233,13 @@ const Voice = {
     }, delay * 1000);
   },
   idle() { return !Sfx.ctx || Sfx.ctx.currentTime >= this.busyUntil; },
+  // jméno hráče, který právě získal puk: jen do ticha a krátce, další hlášku (střela, zákrok) nezdrží
+  name(n, chance = 1) {
+    const ctx = Sfx.ctx, now = performance.now();
+    if (!Settings.data.comm || !ctx || !this.idle() || now - (this.nameAt || -9e9) < 2200 || now - this.last < 1800 || (n === this.nameT && now - this.nameAt < 9000) || Math.random() > chance) return;
+    this.load(); if (!this.manifest[n]) return;
+    const l = this.last, t = this.lastT; this.nameAt = now; this.nameT = n; this.last = -9e9; this.lastT = null; this.say(n); this.last = l; this.lastT = t;
+  },
   // postřeh k příběhu zápasu: česky hlavní hlas, anglicky spolukomentátor
   story(cs, en) { if (Settings.data.commLang === 'cs') { this.last = 0; this.say(cs); } else this.color(en, 0.3); },
   stop() { clearTimeout(this.colT); for (const s of this.srcs) { try { s.stop(); } catch (e) {} } this.srcs = []; this.busyUntil = 0; try { speechSynthesis.cancel(); } catch (e) {} },
@@ -245,6 +252,8 @@ const Voice = {
     const ctx = Sfx.ctx;
     const busy = ctx ? ctx.currentTime < this.busyUntil : false;
     if (!prio && (now - this.last < 3500 || busy)) return;
+    if (!prio && parts[0] === this.lastT && now - this.last < 25000) return;   // stejnou hlášku neopakovat hned po sobě
+    this.lastT = parts[0];
     const known = parts.filter((t) => t && this.manifest[t]);
     if (!ctx || !known.length) return this.speak(parts.filter(Boolean).join(' '), prio);
     if (prio) this.stop();

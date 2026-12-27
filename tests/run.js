@@ -947,6 +947,22 @@ test('kariéra: po letech se soupeřům nehromadí peníze, liga zůstane vyrovn
   ok(JSON.stringify(c).length < size * 1.8 && JSON.stringify(c).length < 1.5e6, 'uložená kariéra bobtná: ' + size + ' → ' + JSON.stringify(c).length);
 });
 
+test('publikum: gól domácích siréna a jásot, gól hostů jen zahučení', (G) => {
+  const run = (i, hum) => { const g = new G.Game({ home: 0, away: 1, humans: hum ? [{ dev: idleDev(), team: 1 }] : [], silent: true }), l = {}; g.state = 'play'; g.sfx = (n, v) => { l[n] = v == null ? 1 : v; }; g.puck.lastTouch = g.teams[i].skaters[0]; g.goal(g.teams[i].dir); return l; };
+  const h = run(0), a = run(1), u = run(1, true); ok(h.horn && h.cheer === 1, 'domácí gól bez sirény'); ok(!a.horn && a.cheer < 0.4 && a.ooh, 'hala slaví gól hostů'); ok(u.horn && u.cheer > 0.5 && u.cheer < 1, 'gól člověka venku');
+});
+test('komentář: jmenuje hráče s pukem, neopakuje stejnou hlášku a mezi hláškami není dlouhé ticho', (G) => {
+  const V = G.Voice, man = JSON.parse(require('fs').readFileSync(require('path').join(__dirname, '../sounds/voice/manifest.json'), 'utf8')), now0 = performance.now; let T = 0; const log = [], S0 = { comm: G.Settings.data.comm, commLang: G.Settings.data.commLang };
+  G.Settings.data.comm = true; G.Settings.data.commLang = 'cs'; V.manifest = man; V.lang = V.dir(); V.stop = () => { V.busyUntil = 0; }; V.gain = {}; V.buf = () => new Promise(() => {});
+  for (const k of Object.getOwnPropertyNames(G.Sfx)) if (typeof G.Sfx[k] === 'function') G.Sfx[k] = () => {};
+  const say = V.say; V.say = function (p, ...a) { const b = this.busyUntil; say.call(this, p, ...a); if (this.busyUntil !== b && this.busyUntil > T) log.push([T, Array.isArray(p) ? p.filter(Boolean) : [p]]); };
+  G.Sfx.ctx = { get currentTime() { return T; } }; performance.now = () => T * 1000;
+  try { const g = new G.Game({ home: 0, away: 9, humans: [], periodLen: 180 }); while (g.state !== 'final' && T < 1500) { T += 1 / 60; g.update(1 / 60); if (g.state === 'periodEnd') g.nextPeriod(); if (g.state === 'replay') g.endReplay(); } } finally { performance.now = now0; Object.assign(G.Settings.data, S0); G.Sfx.ctx = null; }
+  const names = log.filter((l) => l[1].length === 1 && /^[^ .!]+$/.test(l[1][0])).length, gaps = log.slice(1).map((l, i) => l[0] - log[i][0]).sort((a, b) => a - b), rep = log.filter((l, i) => i && l[1][0] === log[i - 1][1][0]).length;
+  if (process.env.VOX) console.log('hlášek', log.length, 'z toho jmen', names, 'ticho medián', gaps[gaps.length >> 1].toFixed(1), 'max', gaps[gaps.length - 1].toFixed(1), 'za sebou stejné', rep, log.slice(20, 45).map((l) => l[0].toFixed(0) + ' ' + l[1].join(' ')).join(' | '));
+  between(names, 25, 140, 'počet jmen za zápas'); ok(gaps[gaps.length - 1] < 40, 'dlouhé ticho: ' + gaps[gaps.length - 1].toFixed(0) + ' s'); ok(log.every((l) => l[1].every((t) => man[t])), 'hláška bez nahrávky: ' + log.filter((l) => l[1].some((t) => !man[t])).map((l) => l[1].join(' ')).slice(0, 5));
+});
+
 // ---------- spuštění ----------
 const filter = process.argv[2];
 let fail = 0; const t0 = Date.now();

@@ -78,7 +78,10 @@ gameMixin(class {
     }
     const ast = (assists.length ? 'Asistence: ' + assists.map((a) => a.name).join(', ') : 'Bez asistence') + (ppNote ? '  •  ' + ppNote : '');
     this.lower = { title: who, sub: ast, team, t: 0, dur: 3.6 };
-    this.sfx('horn'); this.sfx('cheer', 1);
+    // hala fandí domácím: gól hostů jen zahučí bez sirény (hraje-li za hosty člověk, siréna a slabší jásot zůstanou jako odměna)
+    const hm = team === this.teams[0], hu = team.humans.length > 0;
+    if (hm || hu) this.sfx('horn'); else this.sfx('ooh', 1);
+    this.sfx('cheer', hm ? 1 : hu ? 0.65 : 0.25);
     this.say([pick(['Gól!', 'A je to tam!', 'Gól! Puk je v síti!', 'Gól! Neuvěřitelné!', 'Góóól!']), ppNote === 'Gól v přesilovce' ? 'Gól v přesilovce!' : en ? 'Do prázdné branky!' : null, scorer ? 'Skóroval' : null, scorer ? scorer.name : null, ctxNote], true);
     for (const p of team.skaters) { p.inX = 0; p.inY = 0; }
   }

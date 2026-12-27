@@ -1,10 +1,9 @@
 {
-  "build": 155,
-  "version": "2.55",
+  "build": 156,
+  "version": "2.56",
   "date": "2026-12-27",
   "notes": [
-    "Souhrn sezóny varuje, kterým hráčům končí smlouva a v létě by odešli",
-    "Soupeřům se už roky nehromadí peníze, v létě je investují do klubu",
-    "V draftu je velká hvězda vzácnější, takže jich po letech není liga plná"
+    "Komentátor průběžně jmenuje hráče, kteří získají puk, a neopakuje stejnou hlášku",
+    "Hala fandí domácím: gól hostů přijme zahučením místo sirény a jásotu"
   ]
 }

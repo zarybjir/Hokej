@@ -418,6 +418,9 @@ hákování“), takže funguje i bez systémové hlasové syntézy (ta na Steam
 přegenerovat skriptem `tools/gen_voice.py` (potřebuje `pip install piper-tts`, ffmpeg a model hlasu).
 U vlastních názvů týmů z editoru komentátor město vynechá.
 
+**Komentář a publikum:** komentátor průběžně jmenuje hráče, kteří získají puk, a stejnou hlášku neopakuje hned po sobě.
+Hala fandí domácím: gól hostů přijme jen zahučením bez sirény (hraješ-li za hosty ty, siréna zůstane).
+
 **Záběry na stadion a příběh zápasu:** před nástupem hráčů a o přestávkách kamera projíždí stadion
 (A přeskočí rovnou na buly). V kariéře komentátor v úvodu řekne, jak jsou oba týmy na tom v tabulce,
 a o přestávkách přidá formu, derby, play-off nebo tlak vedení klubu; totéž se ukáže v titulku dole.

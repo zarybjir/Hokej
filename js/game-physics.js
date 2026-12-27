@@ -339,7 +339,7 @@ gameMixin(class {
       this.sfx('board', 0.25); this.sfx('stick', 0.6);
       if (onNet) {
         if (Math.random() < 0.35) this.pop('ZÁKROK!', g.x, g.y, '#9fe3ff');
-        this.say(pick(['Výborný zákrok!', 'Brankář je na místě.', 'Skvělá reakce!', 'Vyrazil to!']), false, 0.35);
+        this.say([pick(['Výborný zákrok!', 'Brankář je na místě.', 'Skvělá reakce!', 'Vyrazil to!']), sp > 75 && Math.random() < 0.5 ? g.name : null], false, 0.35);
       }
     }
     this.sfx('ooh', 0.6);
@@ -517,6 +517,7 @@ gameMixin(class {
     p.lastPuckT = this.time;
     if (this.pending && this.pending.team === p.team && this.state === 'play') { this.whistlePenalty(); return; }
     this.sfx('stick', 0.35);
+    if (!this.silent && !this.practice && this.state === 'play') Voice.name(p.name, p.team.dir * p.x > 10 ? 0.8 : 0.4);   // komentátor sleduje, kdo má puk
     // přepnutí lidského hráče na nosiče puku
     if (p.ctrl < 0 && p.team.humans.length) {
       const hs = p.team.humans;

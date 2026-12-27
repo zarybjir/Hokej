@@ -148,7 +148,7 @@ gameMixin(class {
     if (slap) this.sfx('slap', 0.6 + 0.4 * power); else this.sfx('stick', 1);
     if (oneTimer) { this.pop('Z PRVNÍ!', p.x, p.y, '#ffd21f'); this.say('Z první!', false, 0.6); }
     else if (slap && Math.abs(pk.x - nx) > 45) this.say('Dělovka od modré!', false, 0.35);
-    else this.say(pick(['Střela!', 'Pálí!']), false, 0.18);
+    else this.say([pick(['Střela!', 'Pálí!']), Math.random() < 0.4 ? p.name : null], false, 0.18);
   }
   breakStick(p, ang, speed) {
     const pk = this.puck, a = ang + rand(-0.5, 0.5), v = speed * rand(0.15, 0.3);
