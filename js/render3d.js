@@ -1566,7 +1566,7 @@ float wH(vec2 p) {
       const dome = new THREE.Mesh(new THREE.SphereGeometry(0.42, 16, 8, 0, TAU, 0, Math.PI / 2), mat); dome.position.y = 0.25; grp.add(dome);
       const pl = new THREE.PointLight(0xff2010, 0, 70, 1.5); pl.position.y = 1; grp.add(pl);
       this.scene.add(grp);
-      return { sN, mat, pl };
+      return { sN, mat, pl, box, dome };
     });
   },
 
@@ -1703,7 +1703,12 @@ float wH(vec2 p) {
     // hlavy hráčů z Meshy (tools/heads.py): síť s texturou místo hlavy základní postavy; userData.skin = barva kůže pro krk
     fetch('models/heads.glb').then((r) => (r.ok ? r.arrayBuffer() : Promise.reject(r.status))).then((buf) => new GLTFLoader().parse(buf, 'models/', (gl) => {
       const H = []; gl.scene.updateMatrixWorld(true);
-      gl.scene.traverse((o) => { if (o.isMesh) { o.geometry.applyMatrix4(o.matrixWorld); o.material.roughness = 0.75; o.material.metalness = 0; if (o.material.map) { const t = o.material.map; t.generateMipmaps = false; t.minFilter = THREE.LinearFilter; } /* bez mipmap: jinak se na švech textury objevují světlé čáry */ H.push({ geo: o.geometry, mat: o.material, skin: o.userData.skin || '#d6a184', name: o.name }); } });
+      gl.scene.traverse((o) => { if (o.isMesh) { o.geometry.applyMatrix4(o.matrixWorld); o.material.roughness = 0.75; o.material.metalness = 0;
+        o.material.onBeforeCompile = (sh) => {   // čelo a vlasy pod helmou jsou tmavé jako vložka, ať kůže neprosvítá otvory nad štítkem
+          sh.vertexShader = 'varying float vHy;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nvHy = position.y;');
+          sh.fragmentShader = 'varying float vHy;\n' + sh.fragmentShader.replace('#include <color_fragment>', '#include <color_fragment>\ndiffuseColor.rgb *= 1.0 - 0.94 * smoothstep(1.72, 1.732, vHy);');
+        };
+        if (o.material.map) { const t = o.material.map; t.generateMipmaps = false; t.minFilter = THREE.LinearFilter; } /* bez mipmap: jinak se na švech textury objevují světlé čáry */ H.push({ geo: o.geometry, mat: o.material, skin: o.userData.skin || '#d6a184', name: o.name }); } });
       H.sort((a, b) => a.name.localeCompare(b.name, 'en', { numeric: true })); if (H.length) { this.pheads = H; this.modelGame = null; }
     }, () => {})).catch(() => {});
     // výstroj z Meshy (tools/kit.py): helma s mřížkou, rukavice, maska brankáře; barevné díly v barvě týmu (kitMat), tmavé kitCage
@@ -1889,6 +1894,7 @@ float wH(vec2 p) {
     for (const L of this.gLights) {
       const on = g && g.goalLight === L.sN && g.goalLightT > 0 && Math.floor(t * 6) % 2 === 0;
       L.mat.emissiveIntensity = on ? 6 : 0.15; L.pl.intensity = on ? 300 : 0;
+      L.box.visible = L.dome.visible = this.cam.position.x * L.sN < RINK.HL - 2;   // kamera za brankou: maják by visel přes led před brankou
     }
     const ex = clamp(Sfx.excite * 0.8 + Sfx.roar, 0, 1.2);
     if (ex > 0.25 || this.lastEx > 0.25) this.placeCrowd(t, ex);

@@ -132,7 +132,7 @@ uniform sampler2D uNum;
 uniform sampler2D uFab;
 uniform sampler2D uFace;
 uniform vec3 uFaceC;
-uniform float uHead, uNoHand;
+uniform float uHead, uNoHand, uSS;
 uniform float uRef, uStyle, uYoke, uHasMap, uKit, uHem;
 varying vec3 vPos;
 varying float vArm;
@@ -154,13 +154,12 @@ vec3 band(vec3 base, float t) {
   return c;
 }
 `;
-const BODY_FRAG = `
-{
+const BODY_FN = `
+vec3 bodyCol(vec3 vPos, float vArm, vec3 mapC) {
   float ax = abs(vPos.x), y = vPos.y;
   float hemY = uKit > 0.5 ? 0.99 : 0.9;   // hokejový dres splývá přes pas kalhot
   vec3 c;
   float fab = 1.0;
-  if (uNoHand > 0.5 && vArm > 0.5 && ax > 0.735) discard;   // ruku nahrazuje rukavice z models/kit.glb
   if (vArm > 0.5 && uRef > 0.5) {
     // rozhodčí: pruhované rukávy, hlavní má oranžové pásky
     c = fract(atan(y - 1.438, vPos.z) / 6.2832 * 8.0) < 0.5 ? uJersey : uStripe;
@@ -185,8 +184,7 @@ const BODY_FRAG = `
       c = mix(c, t.rgb, t.a * step(0.0, st.y) * step(st.y, 1.0));
     }
   } else if (y > 1.535 && ax < 0.15) {
-    if (uHead > 0.5) discard;   // hlavu nahrazuje model z models/heads.glb
-    c = uHasMap > 0.5 && uFaceC.z < 0.5 ? diffuseColor.rgb : uSkin;   // s tváří z atlasu má celá hlava její barvu kůže
+    c = uHasMap > 0.5 && uFaceC.z < 0.5 ? mapC : uSkin;   // s tváří z atlasu má celá hlava její barvu kůže
     // obličej z atlasu gfx/faces.jpg (10×8, viz faceOf) promítnutý zepředu na hlavu; uFaceC = sloupec, řádek, zapnuto
     if (uFaceC.z > 0.5 && vPos.z > 0.0) {
       // buňka atlasu: oči tváře (0,405 a 0,595 šířky, 0,41 shora) padnou na oči modelu (x ±0,033, y 1,699); 1 buňka = 0,345 jednotky modelu
@@ -248,7 +246,50 @@ const BODY_FRAG = `
   }
   // struktura látky (gfx/fabric.jpg): síťovina dresu promítnutá zepředu a z boku; kůže ji nemá
   if (distance(c, uSkin) > 0.02) fab *= 0.72 + 0.56 * mix(texture2D(uFab, vPos.xy * 0.9).r, texture2D(uFab, vPos.zy * 0.9).r, smoothstep(0.12, 0.2, abs(vPos.z)));
-  diffuseColor.rgb = c * fab;
+  // zastínění v podpaží, pod lemem a mezi nohama (bez něj vypadá výstroj jako z plastu)
+  if (uKit < 0.5 && vArm < 0.5) {
+    fab *= 1.0 - 0.3 * smoothstep(0.12, 0.17, ax) * smoothstep(1.12, 1.3, y) * (1.0 - smoothstep(1.36, 1.44, y));
+    fab *= 1.0 - 0.35 * smoothstep(hemY - 0.07, hemY - 0.005, y) * step(y, hemY);
+    fab *= 1.0 - 0.3 * (1.0 - smoothstep(0.0, 0.05, ax)) * step(y, 0.88);
+  }
+  return c * fab;
+}
+// záhyby látky (výška v metrech): dres se řasí u pasu a pod sedlem, rukáv u lokte a manžety, štulpny jemně
+float foldH(vec3 P, float arm) {
+  if (uKit > 0.5 || uRef > 0.5) return 0.0;
+  float ax = abs(P.x), y = P.y, am = smoothstep(0.75, 1.0, arm), bm = 1.0 - smoothstep(0.0, 0.25, arm);   // na švu rukávu záhyby plynule mizí
+  float a = atan(P.y - 1.438, P.z + 0.05);
+  float hs = sin(ax * 74.0 + 1.6 * sin(a * 2.0 + ax * 9.0) + 1.2 * sin(a * 3.0)) * (0.3 + 0.8 * exp(-pow((ax - 0.42) / 0.09, 2.0)) + 0.5 * smoothstep(0.54, 0.62, ax)) * (1.0 - smoothstep(0.63, 0.66, ax)) * smoothstep(0.2, 0.3, ax);
+  float w = (0.4 + 0.7 * (1.0 - smoothstep(1.02, 1.24, y)) + 0.35 * smoothstep(0.1, 0.17, ax)) * smoothstep(0.99, 1.01, y) * (1.0 - smoothstep(1.36, 1.46, y));
+  float ht = (sin(y * 46.0 + 2.6 * sin(P.x * 11.0 + 1.0) + 1.8 * sin(P.z * 15.0)) + 0.6 * sin((y * 0.6 + P.x) * 38.0 + 2.0 * sin(y * 13.0))) * 0.7 * w;
+  float hp = 0.5 * sin(y * 34.0 + 2.0 * sin(ax * 14.0 + P.z * 9.0)) * smoothstep(0.6, 0.66, y) * (1.0 - smoothstep(0.9, 0.97, y));
+  float hk = 0.35 * sin(y * 60.0 + 1.5 * sin(P.x * 25.0)) * smoothstep(0.12, 0.2, y) * (1.0 - smoothstep(0.42, 0.5, y));
+  return (hs * am + (ht + hp + hk) * bm) * 0.0105;
+}
+
+`;
+const BODY_FRAG = `
+{
+  float ax = abs(vPos.x);
+  if (uNoHand > 0.5 && vArm > 0.5 && ax > 0.735) discard;   // ruku nahrazuje rukavice z models/kit.glb
+  if (uHead > 0.5 && vArm <= 0.5 && vPos.y > 1.535 && ax < 0.15) discard;   // hlavu nahrazuje model z models/heads.glb
+  // hrany pruhů, čísel a sedla: čtyři vzorky v pixelu, jinak jsou zubaté a při pohybu blikají
+  vec3 dx = dFdx(vPos), dy = dFdy(vPos), mc = diffuseColor.rgb; float ax1 = dFdx(vArm), ay1 = dFdy(vArm);
+  diffuseColor.rgb = uSS < 0.5 ? bodyCol(vPos, vArm, mc) : 0.25 * (
+    bodyCol(vPos + dx * 0.125 + dy * 0.375, vArm + ax1 * 0.125 + ay1 * 0.375, mc) + bodyCol(vPos + dx * 0.375 - dy * 0.125, vArm + ax1 * 0.375 - ay1 * 0.125, mc) +
+    bodyCol(vPos - dx * 0.125 - dy * 0.375, vArm - ax1 * 0.125 - ay1 * 0.375, mc) + bodyCol(vPos - dx * 0.375 + dy * 0.125, vArm - ax1 * 0.375 + ay1 * 0.125, mc));
+}
+`;
+const BODY_NORM = `
+if (uSS > 0.5) {
+  // sklon plochy ze záhybů; zdálky (záhyb menší než pár pixelů) se vytratí, ať nešumí
+  float far = 1.0 - smoothstep(0.012, 0.035, length(fwidth(vPos)));
+  if (far > 0.0) {
+    float h0 = foldH(vPos, vArm) * 3.28 * far;
+    vec3 sx = dFdx(-vViewPosition), sy = dFdy(-vViewPosition), r1 = cross(sy, normal), r2 = cross(normal, sx);
+    float det = dot(sx, r1); vec3 gr = sign(det) * (dFdx(h0) * r1 + dFdy(h0) * r2);
+    normal = normalize(abs(det) * normal - gr);
+  }
 }
 `;
 
@@ -298,7 +339,7 @@ function bodyMaterialFinish(T, p, c, ref) {
     uFoot: { value: SPORT !== 'hockey' || ref ? 1 : 0 }, uKit: { value: SPORT === 'football' ? 1 : SPORT === 'polo' ? 2 : 0 },
     uJersey: { value: col(T.jersey) }, uStripe: { value: col(T.stripe) }, uTrim: { value: col(trim) },
     uPants: { value: col(T.pants) }, uGlove: { value: col(ref ? '#d6a184' : SPORT === 'polo' || SPORT === 'curling' ? '#d6a184' : p.isGoalie ? '#f2f2f2' : SPORT === 'football' ? '#d6a184' : (T.helmet === T.jersey ? T.pants : T.helmet)) },
-    uSkin: { value: col(ref ? '#d6a184' : hd ? hd.skin : FACE_SKIN[fh]) }, uHead: { value: hd ? 1 : 0 }, uNoHand: { value: !ref && !p.isGoalie && SPORT === 'hockey' && G3.hgeo.kit_gloveL ? 1 : 0 }, uSock: { value: col(ref ? '#111111' : T.jersey) }, uNum: { value: tex }, uFab: { value: fabricTex() }, uFace: { value: faceTex() }, uFaceC: { value: new THREE.Vector3(fh % 10, Math.floor(fh / 10), ref ? 0 : 1) },
+    uSS: { value: G3.quality === 'low' ? 0 : 1 }, uSkin: { value: ref ? col('#d6a184') : hd ? col(hd.skin).convertSRGBToLinear() /* barva v souboru je zesvětlená převodem navíc, krk by byl světlejší než tvář */ : col(FACE_SKIN[fh]) }, uHead: { value: hd ? 1 : 0 }, uNoHand: { value: !ref && !p.isGoalie && SPORT === 'hockey' && G3.hgeo.kit_gloveL ? 1 : 0 }, uSock: { value: col(ref ? '#111111' : T.jersey) }, uNum: { value: tex }, uFab: { value: fabricTex() }, uFace: { value: faceTex() }, uFaceC: { value: new THREE.Vector3(fh % 10, Math.floor(fh / 10), ref ? 0 : 1) },
     uRef: { value: ref ? (p.kind === 'R' ? 2 : 1) : 0 },
     uHasMap: { value: 0 },
     uStyle: { value: ref ? 0 : kit ? kit.style : (idx < 0 ? 0 : idx % 4) }, uYoke: { value: ref ? 0 : kit ? kit.yoke : (idx < 0 ? 1 : (idx * 7 % 3 ? 1 : 0)) }, uHem: { value: !ref && kit && kit.hem ? 1 : 0 },
@@ -306,9 +347,9 @@ function bodyMaterialFinish(T, p, c, ref) {
   m.onBeforeCompile = (sh) => {
     Object.assign(sh.uniforms, m.userData.uniforms);
     sh.vertexShader = BODY_VERT_HEAD + LEG_FN + sh.vertexShader.replace('#include <beginnormal_vertex>', BODY_NORMAL).replace('#include <begin_vertex>', BODY_VERT);
-    sh.fragmentShader = BODY_FRAG_HEAD + sh.fragmentShader.replace('#include <color_fragment>', '#include <color_fragment>\n' + BODY_FRAG);
+    sh.fragmentShader = BODY_FRAG_HEAD + BODY_FN + sh.fragmentShader.replace('#include <color_fragment>', '#include <color_fragment>\n' + BODY_FRAG).replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\n' + BODY_NORM);
   };
-  m.customProgramCacheKey = () => 'hokej-body11';
+  m.customProgramCacheKey = () => 'hokej-body12';
   m.userData.tex = tex;
   m.userData.head = hd;
   return m;
@@ -587,6 +628,10 @@ class HModel {
     else if (this.goalie) this.poseGoalie(p, t, O, F, Lv, J);
     else this.poseSkater(down ? { ...p, spdN: 0, windT: 0, pokeA: 0, carry: false, stride: 0 } : p, t, O, F, Lv, J, down);
     if (this.fl) this.playFall(p, dtp);
+    if (this.blob && !down && !this.foot) {   // skvrna stínu leží pod bruslemi (při náklonu jsou stranou od středu hráče), protažená podle toho, jak jsou daleko od sebe
+      const a = wpos(this.b.LeftFoot), b = wpos(this.b.RightFoot), dx = a.x - b.x, dz = a.z - b.z, l = Math.hypot(dx, dz), w = (this.goalie ? 3.2 : 2.1) * fs;
+      this.blob.position.set(lerp((a.x + b.x) / 2, p.x, 0.2), 0.04, lerp((a.z + b.z) / 2, -p.y, 0.2)); this.blob.scale.set(w + l * 0.75, 1, w); if (l > 0.2) this.blob.rotation.y = Math.atan2(-dz, dx);
+    }
     if (down && !(this.foot && p.slideT > 0) && this.kit !== 'polo') {
       // pád: tělo se překlopí kolem bodu na ledě, hůl leží vedle (bez nahrávky pádu jen ručně spočítané překlopení)
       const dl = [Math.cos(p.lie), Math.sin(p.lie)], k3 = new THREE.Vector3(-dl[1], 0, -dl[0]);
