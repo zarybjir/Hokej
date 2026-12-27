@@ -677,7 +677,16 @@ class HModel {
     put(this.tape, heel.clone().addScaledVector(toeDir, 0.45).add(new THREE.Vector3(0, 0.02, 0)), toeDir);
     if (this.kit !== 'curling') this.blade.scale.x = -(this.bh || 1);   // zahnutí čepele podle toho, na kterou stranu hráč drží hůl
   }
+  // doznění skoku: když se cíl (brusle, čepel) mezi snímky přesune o víc než lim stop vůči tělu, rozdíl se během asi 0,1 s rozpustí místo cuknutí
+  settle(key, v, O, F, Lv, lim, k) {
+    const M = this.stl || (this.stl = {}), S = M[key], dx = v.x - O.x, dz = v.z - O.z, a = [dx * F.x + dz * F.z, dx * Lv.x + dz * Lv.z, v.y];
+    if (!S) { M[key] = { l: a, o: [0, 0, 0] }; return v; }
+    const d = Math.hypot(a[0] - S.l[0], a[1] - S.l[1], a[2] - S.l[2]);
+    for (let i = 0; i < 3; i++) { if (d > lim) S.o[i] = clamp(S.o[i] + S.l[i] - a[i], -4, 4); S.o[i] *= 1 - k; S.l[i] = a[i]; }
+    return v.addScaledVector(F, S.o[0]).addScaledVector(Lv, S.o[1]).setY(v.y + S.o[2]);
+  }
   poseSkater(p, t, O, F, Lv, J, down) {
+    if (down) this.stl = null;
     this.bh = p.hand;
     if (!this.hdF) { this.root.updateMatrixWorld(true); this.hdF = F.clone().applyQuaternion(this.b.Head.getWorldQuaternion(new THREE.Quaternion()).invert()); }   // kam v základní póze kouká hlava
     const B = this.b, spd = Math.min(1, (p.spdN || 0) / 26), wind = p.windT || 0, poke = p.pokeA || 0;
@@ -838,7 +847,7 @@ class HModel {
       this.sStop = clamp((this.sStop || 0) + (stop ? dts * 14 : -dts * 5), 0, 1);
       const sS = this.sStop, st = sS * sS * (3 - 2 * sS) * wB, Vx = this.sVx || 0, Vz = this.sVz || 0;
       if (st > 0) { wantF = lerp(wantF, -0.5 * (Vx * F.x + Vz * F.z), st); wantL = lerp(wantL, -0.5 * (Vx * Lv.x + Vz * Lv.z), st); }
-      const Kb = (r) => K(r + 12 * st), eF = clamp(wantF + (sx * F.x + sz * F.z) / h, -0.55, 0.55) * wB, eL = clamp(wantL + (sx * Lv.x + sz * Lv.z) / h, -0.5, 0.5) * wB;
+      const Kb = (r) => K(r + 6 * st), eF = clamp(wantF + (sx * F.x + sz * F.z) / h, -0.55, 0.55) * wB, eL = clamp(wantL + (sx * Lv.x + sz * Lv.z) / h, -0.5, 0.5) * wB;
       // průměr přes celý krok (vyhlazení), ať zůstane přirozené přenášení váhy z nohy na nohu
       this.bF = (this.bF || 0) + (eF - (this.bF || 0)) * Kb(5); this.bL = (this.bL || 0) + (eL - (this.bL || 0)) * Kb(5); this.bT = (this.bT || 0) + (wantL * wB * (1 - st) - (this.bT || 0)) * K(6);
       if (Math.abs(this.bF) + Math.abs(this.bL) > 0.005) {
@@ -918,6 +927,11 @@ class HModel {
       rotAxis(B.Neck, UPV, this.lkY * 0.4); rotAxis(B.Head, UPV, this.lkY * 0.6);
       const sA = new THREE.Vector3(Math.sin(cy + this.lkY), 0, Math.cos(cy + this.lkY)); rotAxis(B.Neck, sA, this.lkP * 0.4); rotAxis(B.Head, sA, this.lkP * 0.6);
     } else this.lkY = this.lkP = 0;
+    if (!down && !cs) for (const [n, ul, l, f] of [['l', B.LeftUpLeg, B.LeftLeg, B.LeftFoot], ['r', B.RightUpLeg, B.RightLeg, B.RightFoot]]) {
+      const a = wpos(f), b = this.settle(n, a.clone(), O, F, Lv, 0.4, K(16)); if (a.distanceToSquared(b) < 4e-4) continue;
+      const q = f.getWorldQuaternion(new THREE.Quaternion()); b.y = Math.max(b.y, a.y - 0.02);
+      ik2(ul, l, f, b, wpos(l).sub(wpos(ul)).addScaledVector(F, 0.6), this.L.thigh, this.L.shin); f.quaternion.copy(f.parent.getWorldQuaternion(_hq1).invert().multiply(q)); f.updateMatrixWorld(true);
+    }
     // Stopy se odvozují od výsledné pózy z videa, ne od odhadované dráhy.
     if (!down) {
       const ah = (this.G.hgeo.skBoot ? 0.485 : 0.42) * this.fsc * this.hScale;
@@ -999,6 +1013,7 @@ class HModel {
       const dy = g1.y - heel.y, hd = Math.hypot(hx, hz), need = Math.sqrt(Math.max(0.01, Ls * Ls - dy * dy));
       if (hvy < 0.8 && hd > 1e-3) { heel.x = g1.x + hx / hd * need; heel.z = g1.z + hz / hd * need; } else { heel.sub(g1).setLength(Ls).add(g1); if (heel.y < 0.1) { heel.y = 0.1; const q = Math.hypot(heel.x - g1.x, heel.z - g1.z) || 1, r = Math.sqrt(Math.max(0.01, Ls * Ls - (g1.y - 0.1) ** 2)) / q; heel.x = g1.x + (heel.x - g1.x) * r; heel.z = g1.z + (heel.z - g1.z) * r; } }   // ne pod led
     }
+    if (!down && !cs) this.settle('b', heel, O, F, Lv, 0.6, K(p.carry ? 26 : 18)).setY(Math.max(0.1, heel.y));
     const sdir = new THREE.Vector3().subVectors(heel, g1), sl0 = sdir.length(); sdir.divideScalar(sl0);
     if (sl0 < Ls || free) { /* ruka na konci hole, případně o kousek níž */ } else g1.addScaledVector(sdir, Math.min(sl0 - Ls, 0.5 * u));   // čepel dál, než paže dosáhne: tělo se natáhne za ní
     const top = this.holdStick(topSide, g1, sdir, pT); if (!free) sdir.subVectors(heel, top).normalize();
