@@ -788,7 +788,7 @@ class HModel {
     // nohy jdou proti sobě (podle videí skutečných hráčů): jedna se po ledě odráží šikmo ven a dozadu až do napnutí, druhá se mezitím vzduchem vrací pod tělo
     // a hned přebírá váhu – nikdy nejsou obě u sebe v dřepu. e = vysunutí nohy 0–1; roste = odraz na ledě, klesá = návrat (blíž k tělu, nad ledem)
     const amp = spd * clamp(0.3 + 0.8 * pw, 0.45, 1.15) * (p.carry ? 0.8 : 1), s1 = Math.sin(ph), eR = (1 + s1) / 2, eL = (1 - s1) / 2, recR = cw < 0, recL = cw > 0;
-    const puL = amp * eL, puR = amp * eR, base = 0.6;   // brusle vždy na šířku ramen i víc (shora musí být nohy vidět vedle těla, ne schované pod ním)
+    const puL = amp * eL, puR = amp * eR, base = 0.6 + 0.2 * (1 - Math.min(1, amp * 2.5)) * (1 - take);   // brusle vždy na šířku ramen i víc (shora musí být nohy vidět vedle těla, ne schované pod ním)
     let latL = base + 1.5 * amp * (recL ? eL * eL : Math.pow(eL, 1.5)) + 0.22 * ready + 0.15 * take, latR = -base - 1.5 * amp * (recR ? eR * eR : Math.pow(eR, 1.5)) - 0.22 * ready - 0.15 * take;
     if (cross > 0) {
       const outerUp = Math.max(0, ts > 0 ? sw : -sw), innerPush = Math.max(0, ts > 0 ? -sw : sw);
@@ -869,7 +869,7 @@ class HModel {
           const a = wpos(f), kn = wpos(l), h0 = wpos(ul), S = ks[i], up = Math.max(0, a.y - ah), on = 1 - clamp((up - 0.1) / 0.25, 0, 1) * (1 - co);
           let f0 = (a.x - hp.x) * F.x + (a.z - hp.z) * F.z, l0 = ((a.x - hp.x) * Lv.x + (a.z - hp.z) * Lv.z) * sd;
           f0 = f0 < 0 ? f0 * 0.65 : f0; l0 = Math.max(0.24, l0 > 0.4 ? 0.4 + (1.7 + 0.45 * Math.min(1, spd)) * Math.tanh((l0 - 0.4) * 1.35) : l0);   // odrazová noha se napne skoro do propnutí
-          if (co > 0) { f0 = lerp(f0, 0.1 + 0.28 * sd * p.hand, co); l0 = lerp(l0, 0.62, co); }   // klouzání: brusle na šířku ramen, jedna kousek vpředu
+          if (co > 0) { f0 = lerp(f0, 0.1 + 0.28 * sd * p.hand, co); l0 = lerp(l0, 0.85, co); }   // klouzání: brusle na šířku ramen, jedna kousek vpředu
           a.set(hp.x + F.x * f0 + Lv.x * l0 * sd, ah + Math.max(0, up - 0.1) * 0.4 * (1 - co), hp.z + F.z * f0 + Lv.z * l0 * sd);
           // směr nože = směr, kterým se brusle pohybuje po ledě
           if (S.x != null && dts > 0) { const vx = (a.x - S.x) / dts, vz = (a.z - S.z) / dts, v = Math.hypot(vx, vz), y = v > 3 && v < 90 ? clamp(Math.atan2(vx * Lv.x + vz * Lv.z, vx * F.x + vz * F.z), -0.9, 0.9) : 0.12 * sd; S.y += (lerp(0.06 * sd, y, on) - S.y) * K(16); }
@@ -895,7 +895,7 @@ class HModel {
         // překládání: v delším oblouku, kde hráč šlape, vnější noha přechází vzduchem před vnitřní, ta se pod tělem odráží ven; prudký oblouk se jen drží
         const tr = Math.abs(this.turn || 0); this.xo = (this.xo || 0) + ((st < 0.05 && co < 0.4 && spd > 0.3 && tr > 0.6 && tr < 2.6 ? 1 : 0) - (this.xo || 0)) * K(6);
         const xo = this.xo, xs = Math.sin(ph), xc = Math.cos(ph), xu = Math.max(0, xs), xd = Math.max(0, -xs);
-        const at = (sd) => { const out = sd !== s, l = lerp(0.72, out ? 0.24 + 0.82 * xc : 0.24 + 0.6 * xc, xo), f = lerp(0.25 + sd * s * 0.5, out ? 0.2 + 0.5 * xu : 0.35 - 0.8 * (xs > 0 ? (1 - xc) / 2 : (1 - xc) / 2 * (1 - xd)), xo);
+        const at = (sd) => { const out = sd !== s, l = lerp(0.95, out ? 0.24 + 0.82 * xc : 0.24 + 0.6 * xc, xo), f = lerp(0.25 + sd * s * 0.5, out ? 0.2 + 0.5 * xu : 0.35 - 0.8 * (xs > 0 ? (1 - xc) / 2 : (1 - xc) / 2 * (1 - xd)), xo);
           return new THREE.Vector3(hp.x, 0.26 * xo * (out ? xu : xd) * k, hp.z).addScaledVector(Lv, -this.bT * hp.y * 0.6 + sd * l * k).addScaledVector(F, f * k); };
         if (st > 0.01) {
           const sd = this.sSd || 1, T = new THREE.Vector3(-Vz * sd, 0, Vx * sd), hy = hp.y * 0.42, S = (q) => new THREE.Vector3(hp.x + Vx * (hy + q * sd * 0.55 * k), 0, hp.z + Vz * (hy + q * sd * 0.55 * k)).addScaledVector(T, 0.1 * k);
@@ -1016,7 +1016,7 @@ class HModel {
       const dy = g1.y - heel.y, hd = Math.hypot(hx, hz), need = Math.sqrt(Math.max(0.01, Ls * Ls - dy * dy));
       if (hvy < 0.8 && hd > 1e-3) { heel.x = g1.x + hx / hd * need; heel.z = g1.z + hz / hd * need; } else { heel.sub(g1).setLength(Ls).add(g1); if (heel.y < 0.1) { heel.y = 0.1; const q = Math.hypot(heel.x - g1.x, heel.z - g1.z) || 1, r = Math.sqrt(Math.max(0.01, Ls * Ls - (g1.y - 0.1) ** 2)) / q; heel.x = g1.x + (heel.x - g1.x) * r; heel.z = g1.z + (heel.z - g1.z) * r; } }   // ne pod led
     }
-    if (!down && !cs) this.settle('b', heel, O, F, Lv, 0.6, K(p.carry ? 26 : 18)).setY(Math.max(0.1, heel.y));
+    if (!down && !cs) this.settle('b', heel, O, F, Lv, 0.6, K(p.carry ? 40 : 18)).setY(Math.max(0.1, heel.y));
     const sdir = new THREE.Vector3().subVectors(heel, g1), sl0 = sdir.length(); sdir.divideScalar(sl0);
     if (sl0 < Ls || free) { /* ruka na konci hole, případně o kousek níž */ } else g1.addScaledVector(sdir, Math.min(sl0 - Ls, 0.5 * u));   // čepel dál, než paže dosáhne: tělo se natáhne za ní
     const top = this.holdStick(topSide, g1, sdir, pT); if (!free) sdir.subVectors(heel, top).normalize();
