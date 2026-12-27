@@ -821,10 +821,11 @@ class HModel {
     }
     // rovnováha: klipy z videa mají vlastní těžiště, proto se celé tělo vyklopí tak, aby bylo nad opěrnou bruslí;
     // náklon zůstane jen takový, jaký odpovídá zrychlení (dopředu/dozadu) a odstředivé síle v zatáčce (dovnitř oblouku)
+    let wBal = 0;
     if (!down) {
       const ah = (this.G.hgeo.skBoot ? 0.485 : 0.42) * this.fsc * this.hScale;
       const ground = () => { this.root.position.y += ah - Math.min(wpos(B.LeftFoot).y, wpos(B.RightFoot).y); this.root.updateMatrixWorld(true); };
-      const wB = clamp((spd - 0.1) / 0.2, 0, 1) * (1 - back) * (1 - ready) * (wind > 0 || chk > 0 || p.shotFT > 0 || p.scrum || p.battleT > 0 || p.stagT > 0 || cs ? 0 : 1);
+      const wB = clamp((spd - 0.1) / 0.2, 0, 1) * (1 - back) * (1 - ready) * (wind > 0 || chk > 0 || p.shotFT > 0 || p.scrum || p.battleT > 0 || p.stagT > 0 || cs ? 0 : 1); wBal = wB;
       const lf = wpos(B.LeftFoot), rf = wpos(B.RightFoot), mn = Math.min(lf.y, rf.y), wl = Math.exp((mn - lf.y) / 0.12), wr = Math.exp((mn - rf.y) / 0.12);
       const c = _hv1.set(0, 0, 0); for (const [b, k] of [[B.Hips, 0.35], [B.Spine2, 0.4], [B.Head, 0.08], [B.LeftLeg, 0.085], [B.RightLeg, 0.085]]) c.addScaledVector(wpos(b), k);
       const sx = (lf.x * wl + rf.x * wr) / (wl + wr) - c.x, sz = (lf.z * wl + rf.z * wr) / (wl + wr) - c.z, h = Math.max(1.5, c.y - mn);
@@ -883,6 +884,12 @@ class HModel {
         this.root.updateMatrixWorld(true); ground();
       }
     } else this.bF = this.bL = this.bT = this.sStop = 0;
+    // ramena: klip vznikl s volnými pažemi a vytáčí je o desítky stupňů; s hokejkou v obou rukou zůstávají klidná, spodní rameno kousek vpřed a níž
+    if (!down && this.sCap > 0.02 && !p.scrum) {
+      const sv = wpos(B.LeftArm).sub(wpos(B.RightArm)), yw = Math.atan2(-(sv.x * F.x + sv.z * F.z), sv.x * Lv.x + sv.z * Lv.z), rl = Math.atan2(sv.y, Math.hypot(sv.x, sv.z)), fr = this.sFree || 0, w = this.sCap * wBal;
+      const dy = (yw * lerp(0.25, 0.6, fr) - 0.16 * p.hand * (1 - fr) - yw) * w, dr = (rl * 0.45 - 0.07 * p.hand - rl) * w;
+      for (const b of [B.Spine, B.Spine1, B.Spine2]) { rotAxis(b, UPV, dy / 3); rotAxis(b, F, dr / 3); }
+    }
     // pohled: hlava se plynule otáčí za pukem (nejvýš asi 70° od těla), nosič se dívá před sebe k brance; oči ve výšce hry, ne do ledu ani do stropu
     if (!down && !cs && this.G.pkNow) {
       const pk = this.G.pkNow, gx = p.team && p.team.dir ? p.team.dir * RINK.GOAL_X : pk.x, look = p.carry && !wind ? [gx, 0] : [pk.x, pk.y], ld = Math.hypot(look[0] - p.x, look[1] - p.y);
