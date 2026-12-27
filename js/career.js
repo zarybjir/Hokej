@@ -892,9 +892,9 @@ Object.assign(Career, {
     ['Z', 'G', 'A', 'B'].forEach((h, k) => this.T(h, x0 + 950 + k * 58, 96, 12, '#8fa6c8', 'center'));
     let y = 118; const rh = rows.length > 17 ? 23 : 27, capId = c.teams[c.user].cap;
     rows.forEach((p, i) => {
-      if (i % 5 === 0 && i < 15) { this.T(`${i / 5 + 1}. FORMACE`, x0 + 14, y + 2, 12, ACC); y += rh > 23 ? 20 : 16; }
-      if (i === 15) { this.T('BRANKÁŘI', x0 + 14, y + 2, 12, ACC); y += rh > 23 ? 20 : 16; }
-      if (i === this.farmFrom) { this.T('FARMA – mladí do 23 let se tu zlepšují nejrychleji; prohoď s hráčem ve formaci', x0 + 14, y + 2, 12, '#8fa6c8'); y += 16; }
+      if (i % 5 === 0 && i < 15) { this.T(`${i / 5 + 1}. FORMACE`, x0 + 14, y - 1, 12, ACC); y += rh > 23 ? 25 : 19; }
+      if (i === 15) { this.T('BRANKÁŘI', x0 + 14, y - 1, 12, ACC); y += rh > 23 ? 25 : 19; }
+      if (i === this.farmFrom) { this.T('FARMA – mladí do 23 let se tu zlepšují nejrychleji; prohoď s hráčem ve formaci', x0 + 14, y - 1, 12, '#8fa6c8'); y += 19; }
       if (i === this.sel) this.hl(x0 + 8, y - rh / 2, 1184, rh);
       if (this.mark === p) { R.ctx.strokeStyle = '#7dff8a'; R.ctx.lineWidth = 3; R.ctx.strokeRect(x0 + 8, y - rh / 2, 1184, rh); }
       const st = p.st, G = p.role === 'G';

@@ -13,7 +13,7 @@ const WEATHER = ['off', 'moles', 'rain', 'rainmoles', 'random'];
 const PRACTICE = [['shoot', 'STŘELBA A PŘIHRÁVKY', 'Celá formace proti brankáři, bez soupeřů a bez času. Po gólu nebo zákroku dostaneš puk znovu.'],
   ['pp', 'PŘESILOVKA 5 NA 4', 'Útočíš v pásmu proti čtyřem bránícím. Když puk vyjede z pásma, začíná se znovu.'],
   ['so', 'NÁJEZDY – STŘÍLÍŠ', 'Nekonečné nájezdy na brankáře soupeře.'],
-  ['sog', 'NÁJEZDY – CHYTÁŠ', 'Řídíš brankáře: páčka = postavení, X = vypíchnout puk.']];
+  ['sog', 'NÁJEZDY – CHYTÁŠ', 'Řídíš brankáře: páčka na stranu, kam střelec vystřelí, X = vypíchnout puk.']];
 const BIND_ACTIONS = [['a', 'PŘIHRÁVKA / PŘEPNUTÍ HRÁČE'], ['sh', 'STŘELA / BODYČEK (I RB A X)'], ['b', 'KLIČKA / ŠŤOUCHNUTÍ'], ['y', 'LOB / NAHOZENÍ'],
   ['lt', 'DRŽET: O MANTINEL / ŠVIHOVKA / BLOK / HŮL'], ['rt', 'SPRINT'], ['lb', 'STŘÍDÁNÍ FORMACE (ŤUKNUTÍ)'], ['bk', 'COUVÁNÍ / OBRANNÝ POSTOJ (DRŽET)'], ['start', 'PAUZA'], ['back', 'ZOOM']];
 const App = {
@@ -423,19 +423,19 @@ const App = {
     R.panel(x - w / 2, y, w, h, 0.85);
     if (on) { R.sel(x - w / 2 + 1.5, y + 1.5, w - 3, h - 3); }
     ctx.font = font(18); ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillStyle = '#8fa6c8'; ctx.fillText(label, x, y + 22);
-    this.teamLogo(T, x, y + 110, 0.8);
+    this.teamLogo(T, x, y + 102, 0.74);
     if (on) {
       ctx.fillStyle = ACC; ctx.font = font(36);
       ctx.fillText('◄', x - 150 - Math.sin(this.t * 6) * 3, y + 110); ctx.fillText('►', x + 150 + Math.sin(this.t * 6) * 3, y + 110);
     }
-    R.chromeText(T.city.toUpperCase(), x, y + 200, 28);
-    ctx.font = font(18, 'bold'); ctx.fillStyle = '#fff'; ctx.textAlign = 'center'; ctx.fillText(T.name.toUpperCase(), x, y + 226);
-    ctx.font = font(10, 'bold'); ctx.fillStyle = '#8a93a6'; ctx.fillText((T.conf ? 'ZÁPAD' : 'VÝCHOD') + ' • ' + ({ ATLANTIC: 'ATLANTICKÁ', METRO: 'METROPOLITNÍ', CENTRAL: 'CENTRÁLNÍ', PACIFIC: 'PACIFICKÁ' }[T.div] || '') + ' DIVIZE • ' + STYLES[teamStyle(TEAMS.indexOf(T))], x, y + 240);
+    R.chromeText(T.city.toUpperCase(), x, y + 186, 28);
+    ctx.font = font(18, 'bold'); ctx.fillStyle = '#fff'; ctx.textAlign = 'center'; ctx.fillText(T.name.toUpperCase(), x, y + 211);
+    ctx.font = font(10, 'bold'); ctx.fillStyle = '#a3adc2'; ctx.fillText((T.conf ? 'ZÁPAD' : 'VÝCHOD') + ' • ' + ({ ATLANTIC: 'ATLANTICKÁ', METRO: 'METROPOLITNÍ', CENTRAL: 'CENTRÁLNÍ', PACIFIC: 'PACIFICKÁ' }[T.div] || '') + ' DIVIZE • ' + STYLES[teamStyle(TEAMS.indexOf(T))], x, y + 231);
     const RT = teamRatings(TEAMS.indexOf(T));
     const bars = [['SÍLA', RT.SIL], ['RYCHLOST', RT.RYC], ['PŘESNOST', RT.PRE], ['STAMINA', RT.STA], ['BRANKÁŘ', RT.REF]];
     bars.forEach(([n, v], i) => {
-      const yy = y + 254 + i * 15;
-      ctx.font = font(11, 'bold'); ctx.textAlign = 'right'; ctx.fillStyle = '#cfd8ea'; ctx.fillText(n, x - 70, yy);
+      const yy = y + 251 + i * 17;
+      ctx.font = font(8, 'bold'); ctx.textAlign = 'right'; ctx.fillStyle = '#cfd8ea'; ctx.fillText(n, x - 70, yy);
       ctx.fillStyle = 'rgba(255,255,255,0.15)'; ctx.fillRect(x - 60, yy - 5, 200, 10);
       ctx.fillStyle = v >= 80 ? '#4cff7a' : v >= 74 ? ACC : '#ff9a3a'; ctx.fillRect(x - 60, yy - 5, 200 * clamp((v - 50) / 45, 0, 1), 10);
       ctx.textAlign = 'left'; ctx.fillStyle = '#fff'; ctx.fillText(String(v), x + 146, yy);
@@ -474,7 +474,7 @@ const App = {
     const col = (v) => (v >= 85 ? '#4cff7a' : v >= 75 ? '#ffffff' : v >= 65 ? ACC : '#ff9a3a');
     let y = 112, rn = 0, selP = null;
     const row = (p, vals) => {
-      if (rn++ === this.sel) { selP = p; R.sel(x0 - 12, y - 12, 964, 24); }
+      if (rn++ === this.sel) { selP = p; R.sel(x0 - 12, y - 13, 964, 26); }
       ctx.font = font(14, 'bold'); ctx.textAlign = 'left'; ctx.fillStyle = '#cfd8ea'; ctx.fillText(p.role === 'G' ? 'G' : p.role, x0 + cols[0], y);
       ctx.fillStyle = ACC; ctx.fillText(String(p.num), x0 + cols[1], y);
       drawFlag(ctx, natOf(p), x0 + cols[2], y - 7, 20, 13); ctx.fillStyle = '#fff'; ctx.fillText(p.first + ' ' + p.name, x0 + cols[2] + 26, y); if (p.kg) { const w = ctx.measureText(p.first + ' ' + p.name).width; ctx.save(); ctx.font = font(12, 'bold'); ctx.fillStyle = '#8a93a6'; ctx.fillText(p.cm + ' cm · ' + p.kg + ' kg', x0 + cols[2] + 26 + w + 12, y); const tr = traitOf(p); if (tr) { ctx.fillStyle = ACC; ctx.fillText('★ ' + TRAITS[tr], x0 + cols[2] + 26 + w + 110, y); } ctx.restore(); }
@@ -482,14 +482,14 @@ const App = {
         if (v == null) return;
         ctx.textAlign = 'center'; ctx.fillStyle = col(v); ctx.font = font(15, 'bold'); ctx.fillText(String(v), x0 + cols[3 + i] + 30, y);
       });
-      y += 25;
+      y += 28;
     };
     Rr.lines.forEach((line, L) => {
-      ctx.font = font(15); ctx.textAlign = 'left'; ctx.fillStyle = ACC; ctx.fillText((L + 1) + '. FORMACE', x0, y); y += 24;
+      ctx.font = font(15); ctx.textAlign = 'left'; ctx.fillStyle = ACC; ctx.fillText((L + 1) + '. FORMACE', x0, y); y += 27;
       for (const p of line) { const a = p.at; row(p, [a.SIL, a.RYC, a.PRE, a.STA, Math.round((a.SIL + a.RYC + a.PRE + a.STA * 0.6) / 3.6)]); }
       y += 6;
     });
-    ctx.font = font(15); ctx.textAlign = 'left'; ctx.fillStyle = ACC; ctx.fillText('BRANKÁŘI  (REFLEXY / POHYB / STAMINA)', x0, y); y += 24;
+    ctx.font = font(15); ctx.textAlign = 'left'; ctx.fillStyle = ACC; ctx.fillText('BRANKÁŘI  (REFLEXY / POHYB / STAMINA)', x0, y); y += 27;
     Rr.goalies.forEach((p, k) => row(p, [p.at.REF, p.at.RYC, null, p.at.STA, k === 0 ? p.at.REF : null]));
     ctx.font = font(13, 'bold'); ctx.fillStyle = 'rgba(255,255,255,0.7)'; ctx.textAlign = 'center';
     ctx.fillText(`TÝM: SÍLA ${RT.SIL}  RYCHLOST ${RT.RYC}  PŘESNOST ${RT.PRE}  STAMINA ${RT.STA}  BRANKÁŘ ${RT.REF}   •   ◄► jiný tým   ↑↓ hráč   A karta hráče   B zpět`, R.W / 2, 776);
@@ -647,7 +647,7 @@ const App = {
         { label: 'PRODLOUŽENÍ', val: () => '◄ ' + { '3v3': '3 NA 3', '5v5': '5 NA 5', off: 'BEZ PRODLOUŽENÍ' }[S.ot || '3v3'] + ' ►', set: (d) => { S.ot = cyc(['3v3', '5v5', 'off'], S.ot || '3v3', d); },
           hint: 'Při remíze po 3. třetině: prodloužení na první gól (třetina délky třetiny, 1–5 min).' },
         { label: 'NÁJEZDY', val: () => onoff(S.shootout !== false), set: () => { S.shootout = S.shootout === false; },
-          hint: 'Když nerozhodne ani prodloužení: 3 série nájezdů, pak náhlá smrt. Bráníš-li, řídíš brankáře (páčka, X = vypíchnout).' },
+          hint: 'Když nerozhodne ani prodloužení: 3 série nájezdů, pak náhlá smrt. Bráníš-li, řídíš brankáře (páčka na stranu, kam vystřelí, X = vypíchnout).' },
         { label: 'ZRANĚNÍ', val: () => onoff(S.injuries !== false), set: () => { S.injuries = S.injuries === false; } },
         { label: 'SETRVAČNOST NA LEDĚ (HOKEJ)', val: () => onoff(S.inertia !== false), set: () => { S.inertia = S.inertia === false; },
           hint: 'ZAP = hráč klouže, pozvolněji se rozjíždí a zatáčí. VYP = okamžité ovládání jako dřív.' },
@@ -829,7 +829,7 @@ const App = {
       ['A', 'přepnout na hráče nejblíž puku'], ['RT / LB + RT', 'bodyček (vestoje bokem) / lehnout do střely'], ['B / LB + B', 'šťouchnutí holí / zvednout hokejku'],
       ['drž LB', 'obranný postoj: čelem k puku, couvání (LB jen ťuknout = střídání)'],
       ['PRAVÁ PÁČKA / Y', 'posun brankáře / vypíchnutí puku (zapni v Nastavení → Hra → Brankář)'],
-      ['BULY', 'A/X přesně při dopadu, páčkou k soupeři = vyhrát dopředu'],
+      ['BULY', 'jeden stisk A/X, až puk padá (ne dřív); páčkou k soupeři = vyhrát dopředu'],
       ['LB', 'střídání formace (při ručním střídání)'], ['VIEW (BACK)', 'zoom kamery'], ['MENU / START', 'pauza'],
     ];
     L.forEach(([a, b], i) => {

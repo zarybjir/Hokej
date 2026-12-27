@@ -3,7 +3,8 @@
 const FONT = '"Barlow Condensed","Inter","Segoe UI","Noto Sans","DejaVu Sans",system-ui,sans-serif';
 const ACC = '#2fd4ff';   // zvýrazňující barva menu (ledová modrá)
 // zúžené sportovní písmo je užší, proto o něco větší; načte se předem (plátno si o písmo samo neřekne)
-const font = (sz, st = '800') => `${st} ${Math.round(sz * 1.16)}px ${FONT}`;
+// drobné texty (pod 15) jsou zvětšené, ať se dají přečíst na osmipalcovém handheldu
+const font = (sz, st = '800') => `${st} ${Math.round(sz >= 15 ? sz * 1.16 : 10 + sz * 0.5)}px ${FONT}`;
 try { for (const w of [600, 700, 800]) document.fonts.load(w + ' 20px "Barlow Condensed"', 'Ač'); } catch (e) {}
 
 const R = {
