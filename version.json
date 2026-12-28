@@ -1,10 +1,10 @@
 {
-  "build": 178,
-  "version": "2.78",
+  "build": 179,
+  "version": "2.79",
   "date": "2026-12-28",
   "notes": [
-    "Hráči mají lidské proporce: delší paže a nohy, užší dres a kalhoty, menší hlavu",
-    "S pukem i v běžné jízdě jedou vzpřímeněji a na méně pokrčených nohách, podle videa skutečných hráčů",
-    "Po střele hráč vykročí na přední nohu, zadní zůstane natažená a hůl míří za pukem"
+    "Oprava rukou: pod rukavicí už není vidět druhá, otevřená ruka a rukavice hůl opravdu svírají",
+    "Manžeta rukavice se ohýbá v zápěstí a navazuje na rukáv",
+    "V běžné jízdě a při bodyčeku drží hráč hůl oběma rukama, jednou jen ve sprintu"
   ]
 }

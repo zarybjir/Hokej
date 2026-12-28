@@ -132,7 +132,7 @@ uniform sampler2D uNum;
 uniform sampler2D uFab;
 uniform sampler2D uFace;
 uniform vec3 uFaceC;
-uniform float uHead;
+uniform float uHead, uGrip;
 uniform float uRef, uStyle, uYoke, uHasMap, uKit, uHem;
 varying vec3 vPos;
 varying float vArm;
@@ -160,6 +160,7 @@ const BODY_FRAG = `
   float hemY = uKit > 0.5 ? 0.99 : 0.9;   // hokejový dres splývá přes pas kalhot
   vec3 c;
   float fab = 1.0;
+  if (uGrip > 0.5 && vArm > 0.5 && ax > 0.675) discard;   // otevřenou ruku postavy nahrazuje rukavice sevřená kolem násady (models/glove.bin)
   if (vArm > 0.5 && uRef > 0.5) {
     // rozhodčí: pruhované rukávy, hlavní má oranžové pásky
     c = fract(atan(y - 1.438, vPos.z) / 6.2832 * 8.0) < 0.5 ? uJersey : uStripe;
@@ -296,7 +297,7 @@ function bodyMaterialFinish(T, p, c, ref) {
     uInfl: { value: (p.isGoalie && SPORT === 'hockey' ? 1.55 : 1) * (p.kg && p.cm && !ref ? clamp(1 + ((p.kg / 88) / (p.cm / 184) - 1) * 2.4, 0.55, 1.7) : 1) },   // mohutnost podle váhy vůči výšce uFoot: { value: SPORT !== 'hockey' ? 1 : 0 }, uKit: { value: SPORT === 'football' ? 1 : SPORT === 'polo' ? 2 : 0 },
     uJersey: { value: col(T.jersey) }, uStripe: { value: col(T.stripe) }, uTrim: { value: col(trim) },
     uPants: { value: col(T.pants) }, uGlove: { value: col(ref ? '#d6a184' : SPORT === 'polo' || SPORT === 'curling' ? '#d6a184' : p.isGoalie ? '#f2f2f2' : SPORT === 'football' ? '#d6a184' : (T.helmet === T.jersey ? T.pants : T.helmet)) },
-    uSkin: { value: col(ref ? '#d6a184' : hd ? hd.skin : FACE_SKIN[fh]) }, uHead: { value: hd ? 1 : 0 }, uSock: { value: col(ref ? '#111111' : T.jersey) }, uNum: { value: tex }, uFab: { value: fabricTex() }, uFace: { value: faceTex() }, uFaceC: { value: new THREE.Vector3(fh % 10, Math.floor(fh / 10), ref ? 0 : 1) },
+    uSkin: { value: col(ref ? '#d6a184' : hd ? hd.skin : FACE_SKIN[fh]) }, uHead: { value: hd ? 1 : 0 }, uGrip: { value: 0 }, uSock: { value: col(ref ? '#111111' : T.jersey) }, uNum: { value: tex }, uFab: { value: fabricTex() }, uFace: { value: faceTex() }, uFaceC: { value: new THREE.Vector3(fh % 10, Math.floor(fh / 10), ref ? 0 : 1) },
     uRef: { value: ref ? (p.kind === 'R' ? 2 : 1) : 0 },
     uHasMap: { value: 0 },
     uStyle: { value: ref ? 0 : kit ? kit.style : (idx < 0 ? 0 : idx % 4) }, uYoke: { value: ref ? 0 : kit ? kit.yoke : (idx < 0 ? 1 : (idx * 7 % 3 ? 1 : 0)) }, uHem: { value: !ref && kit && kit.hem ? 1 : 0 },
@@ -461,8 +462,8 @@ class HModel {
       for (const s of [1, -1]) {
         const H = s > 0 ? B.LeftHand : B.RightHand;
         if (G.grip) {   // rukavice sevřená kolem násady: v základní póze leží osa násady podél z v bodě GRIP
-          const w = wpos(H), m = new THREE.Mesh(G.grip[s > 0 ? 0 : 1], [G.kitMat('grip', tm.glove.color), G.gripPalm]); m.position.copy(w).add(_hv1.set(s * GRIP[0], GRIP[1], GRIP[2])); m.castShadow = true;
-          this.root.add(m); m.updateMatrixWorld(true); H.attach(m); continue;
+          const w = wpos(H), m = new THREE.SkinnedMesh(G.grip[s > 0 ? 0 : 1], [G.kitMat('grip', tm.glove.color), G.gripPalm]); m.position.copy(w).add(_hv1.set(s * GRIP[0], GRIP[1], GRIP[2])); m.castShadow = true;
+          m.frustumCulled = false; this.root.add(m); m.updateMatrixWorld(true); this.gsk = this.gsk || new THREE.Skeleton([B.LeftHand, B.LeftForeArm, B.RightHand, B.RightForeArm]); m.bind(this.gsk); this.mat.userData.uniforms.uGrip.value = 1; continue;
         }
         if (G.hgeo.kit_gloveL) {   // rukavice z Meshy (manžeta je její součástí), tmavá dlaň zvlášť
           const gv = [add(H, s > 0 ? G.hgeo.kit_gloveL : G.hgeo.kit_gloveR, G.kitMat('glove', tm.glove.color), s * 0.8, 1.438, -0.045, false),   // drobné díly bez stínu (výkon)
@@ -925,8 +926,8 @@ class HModel {
     const pk1 = !p.carry && !down ? Math.sin(clamp(poke, 0, 1) * Math.PI) : 0;   // vypíchnutí jednou rukou: horní ruka se natáhne daleko před tělo
     // sprint bez puku (silný rozjezd): hokejka jen v horní ruce a obě paže střídavě máchají do stran a nahoru, vždy ta na opačné straně než odrazová noha;
     // jinak obě ruce na holi před tělem (při jízdě v předklonu jsou ruce pod rameny, ne u boků). fa = plynulý přechod mezi obojím
-    const freeArm = !p.carry && !down && spd > 0.3 && cross < 0.25 && back < 0.2 && (pw > 0.75 || (p.turbo && spd > 0.5)) && br < 0.1 && wind === 0 && poke === 0 && ftk === 0 && !ready;
-    this.sFree = (this.sFree || 0) + ((freeArm ? clamp((pw - 0.6) / 0.4, p.turbo ? 0.8 : 0.4, 1) : 0) - (this.sFree || 0)) * K(freeArm ? 4 : 6); const fa = this.sFree;
+    const freeArm = !p.carry && !down && spd > 0.3 && cross < 0.25 && back < 0.2 && p.turbo && spd > 0.5 && br < 0.1 && wind === 0 && poke === 0 && ftk === 0 && !ready && !(p.checkT > 0);
+    this.sFree = (this.sFree || 0) + ((freeArm ? 1 : 0) - (this.sFree || 0)) * K(freeArm ? 4 : p.checkT > 0 || wind > 0 ? 20 : 6); const fa = this.sFree;
     const tA = topSide > 0 ? B.LeftArm : B.RightArm;
     const [bA, bF, bH] = topSide > 0 ? [B.RightArm, B.RightForeArm, B.RightHand] : [B.LeftArm, B.LeftForeArm, B.LeftHand];
     const dn = new THREE.Vector3(0, -1, 0);

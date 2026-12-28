@@ -1713,6 +1713,9 @@ float wH(vec2 p) {
         for (let i = 0; i < n; i++) col.fill(0.35 + 0.65 * ao[i] / 255, i * 3, i * 3 + 3);
         if (s < 0) for (let i = 0; i < I.length; i += 3) { const t = I[i]; I[i] = I[i + 1]; I[i + 1] = t; }
         g.setAttribute('position', new THREE.BufferAttribute(Float32Array.from(pos, (v, i) => v / 32767 * 0.25 * (i % 3 ? 1 : s)), 3)); g.setAttribute('normal', new THREE.BufferAttribute(Float32Array.from(nor, (v, i) => v / 127 * (i % 3 ? 1 : s)), 3)); g.setAttribute('color', new THREE.BufferAttribute(col, 3));
+        const si = new Uint8Array(n * 4), sw = new Float32Array(n * 4);   // ruka a předloktí: manžeta drží na předloktí, v zápěstí se plynule ohne
+        for (let i = 0; i < n; i++) { const w = clamp((-pos[i * 3] / 32767 * 0.25 - 0.08) / 0.045, 0, 1); si[i * 4] = s > 0 ? 0 : 2; si[i * 4 + 1] = si[i * 4] + 1; sw[i * 4 + 1] = w * w * (3 - 2 * w); sw[i * 4] = 1 - sw[i * 4 + 1]; }
+        g.setAttribute('skinIndex', new THREE.BufferAttribute(si, 4)); g.setAttribute('skinWeight', new THREE.BufferAttribute(sw, 4));
         g.setIndex(new THREE.BufferAttribute(I, 1)); g.addGroup(0, a, 0); g.addGroup(a, b, 1); return g; });
       this.gripPalm = new THREE.MeshStandardMaterial({ color: 0x24211e, roughness: 0.9, vertexColors: true }); this.modelGame = null;
     }).catch(() => {});

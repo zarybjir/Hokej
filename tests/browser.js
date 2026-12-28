@@ -104,7 +104,7 @@ try { ({ chromium } = require('playwright')); } catch (e) { console.log('Playwri
       const g = new Game({ home: 0, away: 1, humans: [], silent: true }), A = g.teams[0].skaters[0], pk = g.puck, r = {}; for (let i = 0; i < 300; i++) g.update(1 / 60);
       g.thinkAll = () => {}; g.checkOffside = g.checkIcing = () => {}; g.state = 'play'; g.clock = 600;
       for (const k of ['idle', 'skate', 'carry', 'carryR', 'turn', 'shot', 'stop', 'check']) {
-        A.hand = k === 'carryR' ? -1 : 1; const m = new HModel(G3, A), L = [9, 0], ft = [9, 0], hd = []; let last = null, jump = 0, ax = [], hip = -9, gap = 9, cross = 0, step = 0, lw = null, wj = 0, wb = 0;
+        A.hand = k === 'carryR' ? -1 : 1; const m = new HModel(G3, A), L = [9, 0], ft = [9, 0], hd = []; let last = null, jump = 0, ax = [], hip = -9, gap = 9, cross = 0, step = 0, free = 0, lw = null, wj = 0, wb = 0;
         for (const o of g.all) Object.assign(o, { x: -75, y: 30, vx: 0, vy: 0, inX: 0, inY: 0 }); Object.assign(A, { x: -50, y: 0, dir: 0, vx: k === 'idle' ? 0 : 14, vy: 0, downT: 0, winding: false }); Object.assign(pk, { x: 60, y: 30, vx: 0, vy: 0, held: null, owner: null });
         for (let i = 0; i < 130; i++) {
           const a = k === 'turn' ? i / 60 * 1.6 : 0; A.inX = k === 'idle' ? 0 : k === 'stop' && i > 70 ? -1 : Math.cos(a); A.inY = k === 'idle' ? 0 : Math.sin(a); if (/carry/.test(k) || (k === 'shot' && i < 50)) pk.owner = A;
@@ -123,13 +123,16 @@ try { ({ chromium } = require('playwright')); } catch (e) { console.log('Playwri
           }
           const q = h.clone().sub(new THREE.Vector3(A.x, 0, -A.y)); if (last) jump = Math.max(jump, q.distanceTo(last)); last = q;
           step = Math.max(step, Math.hypot(wpos(m.b.LeftFoot).x - wpos(m.b.RightFoot).x, wpos(m.b.LeftFoot).z - wpos(m.b.RightFoot).z) / m.fsc);
+          if (/skate|check/.test(k) && i === 72) free = m.sFree || 0;
           if (A.braking) cross = Math.max(cross, (m.sStop || 0));
         }
-        hd.sort((x, y) => x - y); ax.sort((x, y) => x - y); r[k] = { step: +step.toFixed(2), arm: +(m.L.upper / m.L.fore).toFixed(2), hip: +hip.toFixed(2), gap: +gap.toFixed(2), grip: Math.round(ax[Math.floor(ax.length * 0.9)] * 57.3), L: L.map((x) => +x.toFixed(2)), ft: ft.map((x) => +x.toFixed(2)), hand: hd.length ? +hd[Math.floor(hd.length * 0.9)].toFixed(2) : 0, jump: +jump.toFixed(2), stop: +cross.toFixed(2), wrist: Math.round(wb * 57.3), hj: +wj.toFixed(2) }; m.dispose();
+        // při běžné jízdě a bodyčeku drží hůl obě ruce (jednou rukou jen ve sprintu) a otevřená ruka postavy pod rukavicí není vidět
+        const both = !/skate|check/.test(k) || free < 0.05, bare = m.mat.userData.uniforms.uGrip.value;
+        hd.sort((x, y) => x - y); ax.sort((x, y) => x - y); r[k] = { both, bare, step: +step.toFixed(2), arm: +(m.L.upper / m.L.fore).toFixed(2), hip: +hip.toFixed(2), gap: +gap.toFixed(2), grip: Math.round(ax[Math.floor(ax.length * 0.9)] * 57.3), L: L.map((x) => +x.toFixed(2)), ft: ft.map((x) => +x.toFixed(2)), hand: hd.length ? +hd[Math.floor(hd.length * 0.9)].toFixed(2) : 0, jump: +jump.toFixed(2), stop: +cross.toFixed(2), wrist: Math.round(wb * 57.3), hj: +wj.toFixed(2) }; m.dispose();
       }
       return r;
     });
-    for (const k in hs) step('hůl a brusle: ' + k, hs[k].L[1] - hs[k].L[0] < 0.8 && hs[k].ft[1] - hs[k].ft[0] < 0.06 && hs[k].hand < 0.3 && hs[k].grip < 35 && hs[k].hip < 1 && hs[k].gap > 0.7 && hs[k].jump < 1.3 && hs[k].wrist < 65 && hs[k].hj < 0.45 && (k !== 'stop' || hs[k].stop > 0.8) && (k !== 'shot' || hs[k].step > 2) && hs[k].arm > 1.1, JSON.stringify(hs[k]));
+    for (const k in hs) step('hůl a brusle: ' + k, hs[k].L[1] - hs[k].L[0] < 0.8 && hs[k].ft[1] - hs[k].ft[0] < 0.06 && hs[k].hand < 0.3 && hs[k].grip < 35 && hs[k].hip < 1 && hs[k].gap > 0.7 && hs[k].jump < 1.3 && hs[k].wrist < 65 && hs[k].hj < 0.45 && (k !== 'stop' || hs[k].stop > 0.8) && (k !== 'shot' || hs[k].step > 2) && hs[k].arm > 1.1 && hs[k].both && hs[k].bare === 1, JSON.stringify(hs[k]));
     // hlava se otáčí za pukem do obou stran
     const lk = await p.evaluate(() => { const g = new Game({ home: 0, away: 1, humans: [], silent: true }), A = g.teams[0].skaters[0], m = new HModel(G3, A), r = []; for (let i = 0; i < 300; i++) g.update(1 / 60);
       for (const y of [15, -15]) { for (let i = 0; i < 60; i++) { Object.assign(A, { x: 0, y: 0, dir: 0, vx: 0, vy: 0, spdN: 0, carry: false, downT: 0 }); G3.pkNow = { x: 5, y, z: 0 }; m.pose(A, g.time + i / 60); } const v = m.hdF.clone().applyQuaternion(m.b.Head.getWorldQuaternion(new THREE.Quaternion())); r.push(+Math.atan2(-v.z, v.x).toFixed(2)); } m.dispose(); return r; });
