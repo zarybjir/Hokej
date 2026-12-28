@@ -49,7 +49,7 @@ const $ = (id) => document.getElementById(id);
 const HRAC = {
   // ---------- scény: co hráč dělá v čase t (s) ----------
   SC: {
-    'v klidu': 'idle', 'jízda': 'skate', 'jízda s pukem': 'carry', 'stojí s pukem': 'idlecarry', 'sprint': 'sprint', 'zatáčka': 'turn', 'střela': 'shot', 'bodyček': 'check', 'brzdění': 'stop', 'vypíchnutí': 'poke', 'buly': 'faceoff', 'pád': 'fall',
+    'v klidu': 'idle', 'hůl přes stehna': 'idlerest', 'opřený o hůl': 'idlebend', 'jízda': 'skate', 'jízda s pukem': 'carry', 'stojí s pukem': 'idlecarry', 'sprint': 'sprint', 'zatáčka': 'turn', 'střela': 'shot', 'bodyček': 'check', 'brzdění': 'stop', 'vypíchnutí': 'poke', 'buly': 'faceoff', 'pád': 'fall',
   },
   S: { scena: 'idle', ruka: -1, f: 75, az: 45, el: 12, d: 16, cil: 'telo', bar: false, kosti: false, play: false, rych: 1 },
   VIEWS: { 'Zepředu': [0, 8, 16, 'telo'], 'Šikmo': [45, 10, 16, 'telo'], 'Zboku': [90, 8, 16, 'telo'], 'Zezadu': [180, 8, 16, 'telo'], 'Shora': [0, 80, 16, 'telo'], 'Ruce': [30, 12, 5.5, 'ruce'], 'Ruce zezadu': [220, 15, 5.5, 'ruce'] },
@@ -62,7 +62,7 @@ const HRAC = {
     g.thinkAll = () => {}; g.checkOffside = g.checkIcing = () => {}; g.clock = 600; g.state = 'play';
     for (const o of g.all) Object.assign(o, { x: -75, y: 30, vx: 0, vy: 0, inX: 0, inY: 0 });
     const v = /idle|faceoff/.test(S.scena) ? 0 : 10; Object.assign(A, { x: v ? -60 : -10, y: 0, dir: 0, vx: v, vy: 0, downT: 0, winding: false, turbo: false }); Object.assign(pk, { x: 80, y: 30, vx: 0, vy: 0, owner: null, held: null });
-    this.m = new HModel(G3, A); this.t = 0; this.f = 0; this.once = 0; this.dress();
+    this.m = new HModel(G3, A); this.m.rest = S.scena === 'idlerest' ? 1 : S.scena === 'idlebend' ? 2 : S.scena === 'idle' ? 0 : null; this.t = 0; this.f = 0; this.once = 0; this.dress();
   },
   drive(t) {
     const A = this.A, g = this.g, pk = g.puck, sc = this.S.scena; A.inX = /idle|faceoff/.test(sc) ? 0 : 1; A.inY = 0;

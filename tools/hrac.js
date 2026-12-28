@@ -1,6 +1,6 @@
 // Snímky hráče z prohlížeče tools/hrac.html (vývojový nástroj): řádky = okamžiky, sloupce = úhly pohledu. Server si spustí sám.
 // Použití: node tools/hrac.js <výstup.png> <scéna> [úhly 0,45,90] [snímky 75,90] [ruce|telo] [další nastavení jako JSON]
-// Scény: idle skate carry idlecarry sprint turn shot check stop poke faceoff fall; snímky jsou po 1/60 s; vypíše i úhly zápěstí a loktů.
+// Scény: idle idlerest idlebend skate carry idlecarry sprint turn shot check stop poke faceoff fall; snímky jsou po 1/60 s; vypíše i úhly zápěstí a loktů.
 // Víc scén najednou: scény oddělené čárkou a místo výstupu předpona bez .png (carry → <předpona>carry.png).
 const fs = require('fs'), os = require('os'), path = require('path'), { spawn } = require('child_process'), { chromium } = require('playwright');
 const [out, scs = 'idle', az = '0,45,90,180', f = '75', cil = 'telo', more = '{}'] = process.argv.slice(2);

@@ -104,7 +104,7 @@ try { ({ chromium } = require('playwright')); } catch (e) { console.log('Playwri
       const g = new Game({ home: 0, away: 1, humans: [], silent: true }), A = g.teams[0].skaters[0], pk = g.puck, r = {}; for (let i = 0; i < 300; i++) g.update(1 / 60);
       g.thinkAll = () => {}; g.checkOffside = g.checkIcing = () => {}; g.state = 'play'; g.clock = 600;
       for (const k of ['idle', 'skate', 'carry', 'carryR', 'turn', 'shot', 'stop', 'check']) {
-        A.hand = k === 'carryR' ? -1 : 1; const m = new HModel(G3, A), L = [9, 0], ft = [9, 0], hd = []; let last = null, jump = 0, ax = [], hip = -9, gap = 9, cross = 0, step = 0, free = 0, lw = null, wj = 0, wb = 0, over = -1, mz = [];
+        A.hand = k === 'carryR' ? -1 : 1; const m = new HModel(G3, A); if (k === 'idle') m.rest = 0; const L = [9, 0], ft = [9, 0], hd = []; let last = null, jump = 0, ax = [], hip = -9, gap = 9, cross = 0, step = 0, free = 0, lw = null, wj = 0, wb = 0, over = -1, mz = [];
         for (const o of g.all) Object.assign(o, { x: -75, y: 30, vx: 0, vy: 0, inX: 0, inY: 0 }); Object.assign(A, { x: -50, y: 0, dir: 0, vx: k === 'idle' ? 0 : 14, vy: 0, downT: 0, winding: false }); Object.assign(pk, { x: 60, y: 30, vx: 0, vy: 0, held: null, owner: null });
         for (let i = 0; i < 130; i++) {
           const a = k === 'turn' ? i / 60 * 1.6 : 0; A.inX = k === 'idle' ? 0 : k === 'stop' && i > 70 ? -1 : Math.cos(a); A.inY = k === 'idle' ? 0 : Math.sin(a); if (/carry/.test(k) || (k === 'shot' && i < 50)) pk.owner = A;
@@ -135,6 +135,30 @@ try { ({ chromium } = require('playwright')); } catch (e) { console.log('Playwri
     });
     // mez = rozestup rukou na holi (stopy): na fotkách asi 28 % výšky postavy; s pukem smí být horní ruka víc do strany (jako na fotce), ale před tělem (gap)
     for (const k in hs) step('hůl a brusle: ' + k, hs[k].L[1] - hs[k].L[0] < 0.8 && hs[k].ft[1] - hs[k].ft[0] < 0.06 && hs[k].hand < 0.15 && hs[k].grip < 35 && hs[k].hip < (/carry/.test(k) ? 1.4 : 1) && hs[k].mez > 1.4 && hs[k].gap > 0.7 && hs[k].jump < 1.3 && hs[k].wrist < (k === 'shot' ? 60 : 45) && hs[k].hj < 0.45 && (k !== 'stop' || hs[k].stop > 0.8) && (k !== 'shot' || hs[k].step > 2) && hs[k].arm > 1.1 && hs[k].both && hs[k].bare === 1 && hs[k].over < -0.4, JSON.stringify(hs[k]));
+    // stojící hráč: narovnaný, čepel nad ledem, spodní paže natažená; občas hůl napříč na stehnech (1) nebo opřená o nohy v předklonu (2); při rozjezdu nic necukne a hůl se vrátí na led
+    const sd = await p.evaluate(() => {
+      const r = [], pk = { x: 90, y: 30, z: 0 };
+      for (const hand of [1, -1]) for (const rest of [0, 1, 2]) {
+        const g = new Game({ home: 0, away: 1, humans: [], silent: true }); for (let i = 0; i < 300; i++) g.update(1 / 60);
+        const A = g.teams[0].skaters[0]; A.hand = hand; const m = new HModel(G3, A); m.rest = rest; let last = null, jump = 0, o = null, t = g.time;
+        for (let i = 0; i < 260; i++) {
+          const v = i < 150 ? 0 : Math.min(16, (i - 150) / 4); Object.assign(A, { x: (A.x0 = i ? A.x0 + v / 60 : 0), y: 0, dir: 0, vx: v, vy: 0, spdN: v, carry: false, downT: 0, braking: false, foReady: false, foTake: false, winding: false, windT: 0, pokeA: 0, shotFT: 0, passFT: 0, checkT: 0, battleT: 0, stagT: 0, scrum: null, foSwipe: 0 }); G3.pkNow = pk; m.pose(A, t += 1 / 60); m.root.updateMatrixWorld(true);
+          const h = new THREE.Vector3(0, 0, 0.13).applyMatrix4(m.full.matrix), c = new THREE.Vector3(A.x, 0, -A.y), Q = [h, wpos(m.b.LeftHand), wpos(m.b.RightHand)].map((x) => x.sub(c)); if (last && i > 100) Q.forEach((q, j) => { jump = Math.max(jump, q.distanceTo(last[j])); }); last = Q;
+          if (i === 149) { const S = hand > 0 ? 'Left' : 'Right', a = wpos(m.b[S + 'Arm']), e = wpos(m.b[S + 'ForeArm']), w = wpos(m.b[S + 'Hand']), n = wpos(m.b.Neck).sub(wpos(m.b.Hips)); o = { hand, rest, loket: Math.round(a.sub(e).angleTo(w.sub(e)) * 57.3), trup: Math.round(n.angleTo(new THREE.Vector3(0, 1, 0)) * 57.3), cepel: +h.y.toFixed(2) }; }
+        }
+        o.jump = +jump.toFixed(2); o.led = +last[0].y.toFixed(2); r.push(o); m.dispose();
+      }
+      return r;
+    });
+    step('stojící hráč', sd.every((o) => (o.rest === 2 ? o.trup > 25 && o.trup < 60 && o.loket > 95 : o.trup < 15 && o.loket > 155) && o.cepel > 0.7 && o.jump < 0.7 && o.led < 0.4), JSON.stringify(sd));
+    // před vhozením stojí obránce narovnaný s holí nad ledem, centr je skloněný; po vhození se sehne i obránce
+    const fo = await p.evaluate(() => {
+      const g = new Game({ home: 0, away: 1, humans: [], silent: true }); for (let i = 0; i < 4000 && g.state !== 'faceoff'; i++) g.update(1 / 60);
+      const o = {}, Q = ['C', 'LD'].map((r) => { const A = g.teams[0].skaters.find((q) => q.role === r), m = new HModel(G3, A); m.rest = 0; return [r, A, m]; }), tr = (m) => Math.round(wpos(m.b.Neck).sub(wpos(m.b.Hips)).angleTo(new THREE.Vector3(0, 1, 0)) * 57.3);
+      const pk = { x: g.puck.x, y: g.puck.y, z: 4.5, drop: false }; for (const [r, A, m] of Q) { A.spdN = 0; pk.drop = false; for (let i = 0; i < 120; i++) { if (i === 60) pk.drop = true; G3.pkNow = pk; m.pose(A, g.time + i / 60); m.root.updateMatrixWorld(true); if (i === 59 || i === 119) (o[r] = o[r] || []).push(tr(m)); } m.dispose(); }
+      return [g.state, o];
+    });
+    step('postoj při čekání na buly', fo[0] === 'faceoff' && fo[1].LD[0] < 15 && fo[1].LD[1] > fo[1].LD[0] + 8 && fo[1].C[0] > 25, JSON.stringify(fo));
     // hlava se otáčí za pukem do obou stran
     const lk = await p.evaluate(() => { const g = new Game({ home: 0, away: 1, humans: [], silent: true }), A = g.teams[0].skaters[0], m = new HModel(G3, A), r = []; for (let i = 0; i < 300; i++) g.update(1 / 60);
       for (const y of [15, -15]) { for (let i = 0; i < 60; i++) { Object.assign(A, { x: 0, y: 0, dir: 0, vx: 0, vy: 0, spdN: 0, carry: false, downT: 0 }); G3.pkNow = { x: 5, y, z: 0 }; m.pose(A, g.time + i / 60); } const v = m.hdF.clone().applyQuaternion(m.b.Head.getWorldQuaternion(new THREE.Quaternion())); r.push(+Math.atan2(-v.z, v.x).toFixed(2)); } m.dispose(); return r; });
