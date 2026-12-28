@@ -1,10 +1,10 @@
 {
-  "build": 179,
-  "version": "2.79",
+  "build": 180,
+  "version": "2.80",
   "date": "2026-12-28",
   "notes": [
-    "Oprava rukou: pod rukavicí už není vidět druhá, otevřená ruka a rukavice hůl opravdu svírají",
-    "Manžeta rukavice se ohýbá v zápěstí a navazuje na rukáv",
-    "V běžné jízdě a při bodyčeku drží hráč hůl oběma rukama, jednou jen ve sprintu"
+    "Obě ruce drží hůl seshora: hřbet rukavice nahoře, prsty kolem násady dolů, jako u skutečných hráčů",
+    "Hůl prochází přesně sevřenými rukavicemi (dřív ležela kousek vedle dlaní)",
+    "Lokty níž u těla při bodyčeku a po střele"
   ]
 }
