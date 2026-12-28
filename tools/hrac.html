@@ -1,0 +1,158 @@
+<!doctype html>
+<html lang="cs">
+<!-- Prohlížeč hráče (vývojový nástroj): jeden hráč na světlé ploše bez hry kolem. Spusť server.py a otevři
+     http://127.0.0.1:47098/tools/hrac.html – tažením otáčíš, kolečkem přibližuješ, fotku přetáhni do okna.
+     Snímky z příkazové řádky dělá tools/hrac.js (volá HRAC.sheet). -->
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<base href="../">
+<title>Hokej '98 – prohlížeč hráče</title>
+<style>
+  html, body { margin: 0; height: 100%; background: #56616c; color: #fff; font: 14px/1.35 system-ui, sans-serif; overflow: hidden; }
+  #gl { position: fixed; right: 0; top: 0; touch-action: none; cursor: grab; }
+  #c { display: none; }
+  #msg { position: fixed; inset: 0; display: flex; align-items: center; justify-content: center; font-size: 20px; }
+  #foto { position: fixed; left: 0; top: 0; width: 50vw; height: 100vh; overflow: hidden; background: #222; display: none; touch-action: none; cursor: grab; }
+  #foto img { position: absolute; left: 50%; top: 50%; transform-origin: 0 0; user-select: none; -webkit-user-drag: none; }
+  #ui { position: fixed; left: 0; right: 0; bottom: 0; background: #1b2128e6; padding: 8px 10px calc(8px + env(safe-area-inset-bottom)); display: flex; flex-wrap: wrap; gap: 6px 14px; align-items: center; }
+  #ui > div { display: flex; flex-wrap: wrap; gap: 4px; align-items: center; }
+  button, select, .btn { font: inherit; color: #fff; background: #39444f; border: 0; border-radius: 6px; padding: 7px 10px; cursor: pointer; }
+  button.on { background: #d0452a; }
+  input[type=range] { width: 170px; }
+  #info { position: fixed; right: 10px; top: 10px; background: #1b2128cc; padding: 8px 10px; border-radius: 6px; white-space: pre; font: 12px/1.45 ui-monospace, monospace; pointer-events: none; }
+</style>
+<script type="importmap">{ "imports": { "three": "./lib/three.module.min.js" } }</script>
+<script>
+  // smyčka hry se vůbec nespustí, snímky si řídí prohlížeč sám
+  const RAF = window.requestAnimationFrame.bind(window); let gameOff = true;
+  window.requestAnimationFrame = (f) => RAF((t) => { if (!gameOff) f(t); });
+</script>
+</head>
+<body>
+<canvas id="gl"></canvas><canvas id="c"></canvas>
+<div id="foto"><img alt=""></div>
+<div id="msg">Načítám…</div>
+<div id="info"></div>
+<div id="ui" hidden>
+  <div><select id="scena"></select><button id="ruka"></button></div>
+  <div><button id="play">▶</button><button id="zpet">−1</button><button id="dal">+1</button><input id="cas" type="range" min="0" max="240" step="1"><span id="casT"></span></div>
+  <div><select id="rych"><option value="1">normálně</option><option value="0.25">4× zpomaleně</option><option value="0.1">10× zpomaleně</option></select></div>
+  <div id="pohledy"></div>
+  <div><button id="bar">Barevné rukavice</button><button id="kosti">Kosti paží</button></div>
+  <div><label class="btn">Fotka<input id="soubor" type="file" accept="image/*" hidden></label><button id="zrc">Zrcadlit fotku</button><button id="pryc">Zavřít fotku</button></div>
+</div>
+<script type="module" src="js/boot.js"></script>
+<script>
+'use strict';
+const $ = (id) => document.getElementById(id);
+const HRAC = {
+  // ---------- scény: co hráč dělá v čase t (s) ----------
+  SC: {
+    'v klidu': 'idle', 'jízda': 'skate', 'jízda s pukem': 'carry', 'stojí s pukem': 'idlecarry', 'sprint': 'sprint', 'zatáčka': 'turn', 'střela': 'shot', 'bodyček': 'check', 'brzdění': 'stop', 'vypíchnutí': 'poke', 'buly': 'faceoff', 'pád': 'fall',
+  },
+  S: { scena: 'idle', ruka: -1, f: 75, az: 45, el: 12, d: 16, cil: 'telo', bar: false, kosti: false, play: false, rych: 1 },
+  VIEWS: { 'Zepředu': [0, 8, 16, 'telo'], 'Šikmo': [45, 10, 16, 'telo'], 'Zboku': [90, 8, 16, 'telo'], 'Zezadu': [180, 8, 16, 'telo'], 'Shora': [0, 80, 16, 'telo'], 'Ruce': [30, 12, 5.5, 'ruce'], 'Ruce zezadu': [220, 15, 5.5, 'ruce'] },
+  reset() {
+    let s = 7; Math.random = () => { s = (s * 16807) % 2147483647; return s / 2147483647; };   // stejný průběh při každém přehrání
+    if (this.m) { this.m.dispose(); this.m = null; }
+    const g = this.g = new Game({ home: 0, away: 7, humans: [], silent: true }), S = this.S;
+    for (let i = 0; i < 300; i++) g.update(1 / 60);
+    const A = this.A = g.teams[0].skaters[0], pk = g.puck; A.hand = S.ruka;
+    g.thinkAll = () => {}; g.checkOffside = g.checkIcing = () => {}; g.clock = 600; g.state = 'play';
+    for (const o of g.all) Object.assign(o, { x: -75, y: 30, vx: 0, vy: 0, inX: 0, inY: 0 });
+    const v = /idle|faceoff/.test(S.scena) ? 0 : 10; Object.assign(A, { x: v ? -60 : -10, y: 0, dir: 0, vx: v, vy: 0, downT: 0, winding: false, turbo: false }); Object.assign(pk, { x: 80, y: 30, vx: 0, vy: 0, owner: null, held: null });
+    this.m = new HModel(G3, A); this.t = 0; this.f = 0; this.once = 0; this.dress();
+  },
+  drive(t) {
+    const A = this.A, g = this.g, pk = g.puck, sc = this.S.scena; A.inX = /idle|faceoff/.test(sc) ? 0 : 1; A.inY = 0;
+    if (/carry/.test(sc)) pk.owner = A;
+    if (sc === 'sprint') { A.turbo = true; A.stamina = 1; }
+    if (sc === 'turn') { A.inX = Math.cos(t * 1.6); A.inY = Math.sin(t * 1.6); }
+    if (sc === 'stop') A.inX = t < 1.2 ? 1 : -1;
+    if (sc === 'check' && t > 0.9) A.checkT = Math.max(0, 0.4 - (t - 0.9));
+    if (sc === 'faceoff') { A.foTake = true; A.foReady = true; }
+    if (sc === 'poke' && t > 0.9 && !this.once) { this.once = 1; A.pokeA = 1; A.pokeDir = A.dir; }
+    if (sc === 'fall' && t > 0.9 && !this.once) { this.once = 1; A.downT = 1.6; A.lie = 0; }
+    if (sc === 'shot') { if (t < 0.9) pk.owner = A; if (t > 0.8 && !this.once) { this.once = 1; A.winding = true; A.windT = 0; } if (A.winding && A.windT > 0.5 && this.once < 2) { this.once = 2; g.releaseShot(A); } }
+  },
+  step() { this.drive(this.t); this.g.update(1 / 60); this.t += 1 / 60; this.f++; G3.pkNow = this.g.puck; this.m.pose(this.A, this.g.time); },
+  goto(f) { if (!this.m || f < this.f) this.reset(); while (this.f < f) this.step(); this.S.f = f; },
+  // barevné rukavice: na černých není vidět, jak je ruka natočená
+  dress() {
+    this.m.root.traverse((o) => { if (o.isMesh && Array.isArray(o.material) && (o.userData.mat || o.material[1] === G3.gripPalm)) { o.userData.mat = o.userData.mat || o.material; o.material = this.S.bar ? this.red || (this.red = [new THREE.MeshStandardMaterial({ color: 0xd0452a, roughness: 0.7, vertexColors: true }), new THREE.MeshStandardMaterial({ color: 0xd8c9a0, roughness: 0.8 })]) : o.userData.mat; } });
+  },
+  // ---------- kreslení ----------
+  stage() {
+    const s = this.sc = new THREE.Scene(), c = document.createElement('canvas'); s.background = new THREE.Color(0x6d7883);
+    c.width = c.height = 64; const x = c.getContext('2d'); x.fillStyle = '#dfe8ee'; x.fillRect(0, 0, 64, 64); x.strokeStyle = '#a9bcc9'; x.strokeRect(0, 0, 64, 64);
+    const tx = new THREE.CanvasTexture(c); tx.wrapS = tx.wrapT = THREE.RepeatWrapping; tx.repeat.set(400, 400);
+    const fl = new THREE.Mesh(new THREE.PlaneGeometry(400, 400).rotateX(-Math.PI / 2), new THREE.MeshStandardMaterial({ map: tx, roughness: 0.9 })); fl.receiveShadow = true; s.add(fl);
+    s.add(new THREE.HemisphereLight(0xffffff, 0xb8c4cc, 2.2)); const k = this.key = new THREE.DirectionalLight(0xffffff, 2.4); k.castShadow = true; k.shadow.mapSize.set(2048, 2048); k.shadow.bias = -0.0006; Object.assign(k.shadow.camera, { left: -8, right: 8, top: 8, bottom: -8, near: 1, far: 60 }); s.add(k, k.target);
+    this.pk = new THREE.Mesh(new THREE.CylinderGeometry(0.125, 0.125, 0.083, 24).scale(1.6, 1.6, 1.6), new THREE.MeshStandardMaterial({ color: 0x111111 })); s.add(this.pk);
+    this.bones = new THREE.LineSegments(new THREE.BufferGeometry(), new THREE.LineBasicMaterial({ color: 0x00e0ff, depthTest: false })); this.bones.renderOrder = 9; this.bones.frustumCulled = false; s.add(this.bones);
+    this.cam = new THREE.PerspectiveCamera(24, 1, 0.3, 300);
+  },
+  target() { const m = this.m, h = wpos(m.b.LeftHand).add(wpos(m.b.RightHand)).multiplyScalar(0.5); return this.S.cil === 'ruce' ? h : new THREE.Vector3(m.root.position.x, 3, m.root.position.z).lerp(h.setY(3), 0.35); },
+  draw(x, y, w, h, az, el, d) {
+    const r = G3.r, m = this.m, A = this.A, s = this.sc, c = this.cam, back = [m.root, m.stick, m.blob].filter(Boolean).map((o) => [o, o.parent]);
+    for (const [o] of back) { o.visible = true; s.add(o); }
+    this.pk.position.set(this.g.puck.x, 0.07, -this.g.puck.y); this.key.target.position.set(A.x, 0, -A.y); this.key.position.set(A.x + 9, 24, -A.y + 9);
+    const q = A.dir + az * Math.PI / 180, e = el * Math.PI / 180, t = this.target(); c.aspect = w / h; c.updateProjectionMatrix();
+    c.position.set(t.x + Math.cos(q) * Math.cos(e) * d, Math.max(0.2, t.y + Math.sin(e) * d), t.z - Math.sin(q) * Math.cos(e) * d); c.lookAt(t);
+    this.bones.visible = this.S.kosti; if (this.S.kosti) { const L = []; for (const S of ['Left', 'Right']) { const P = ['Arm', 'ForeArm', 'Hand', 'HandMiddle1'].map((k) => wpos(m.b[S + k])); for (let i = 0; i < 3; i++) L.push(P[i], P[i + 1]); } this.bones.geometry.setFromPoints(L); }
+    r.setScissorTest(true); r.setViewport(x, y, w, h); r.setScissor(x, y, w, h); r.shadowMap.needsUpdate = true; r.render(s, c);
+    for (const [o, p] of back) p.add(o);
+  },
+  // úhly rukou: jak moc je zápěstí zlomené (0 = rovně s předloktím), sklon předloktí k holi a loket (180 = natažená paže)
+  info() {
+    const m = this.m, out = {}; m.root.updateMatrixWorld(true); const M = m.full.matrix.elements, Y = new THREE.Vector3(M[4], M[5], M[6]).normalize().negate(), D = (v) => Math.round(v * 57.3);
+    for (const s of [1, -1]) { const S = s > 0 ? 'Left' : 'Right', a = wpos(m.b[S + 'Arm']), e = wpos(m.b[S + 'ForeArm']), H = m.b[S + 'Hand'], w = wpos(H), f = w.clone().sub(e).normalize(), q = H.getWorldQuaternion(new THREE.Quaternion()).multiply(m.hq[s].clone().invert()), X = new THREE.Vector3(s, 0, 0).applyQuaternion(q), P = new THREE.Vector3(0, -1, 0).applyQuaternion(q);
+      // ohyb = dlaň/hřbet, stranou = k palci (+) nebo malíku (−)
+      const k = f.dot(Y), T = new THREE.Vector3(0, 0, 1).applyQuaternion(q), n = new THREE.Vector3().crossVectors(X, T).multiplyScalar(s), fx = f.dot(X), ft = f.dot(T), fn = f.dot(n);
+      out[s === this.A.hand ? 'spodni' : 'horni'] = { zapesti: D(X.angleTo(f)), ohyb: D(Math.atan2(fn, fx)), stranou: D(Math.atan2(ft, fx)), predloktiKHoli: D(Math.acos(clamp(k, -1, 1))), loket: D(a.clone().sub(e).angleTo(w.clone().sub(e))), predloktiDolu: D(Math.asin(clamp(-f.y, -1, 1))), prstyDolu: D(Math.asin(clamp(-X.y, -1, 1))) }; }
+    out.mezera = +(wpos(m.b.LeftHand).distanceTo(wpos(m.b.RightHand)) / m.fsc).toFixed(2); return out;
+  },
+  // arch snímků: řádky = časy (snímky po 1/60 s), sloupce = úhly pohledu; vrací PNG
+  sheet(o) {
+    Object.assign(this.S, { play: false, bar: false, kosti: false, cil: 'telo', ruka: -1 }, o); const W = o.w || 480, H = o.h || 480, az = o.azs, fs = o.fs, r = G3.r, inf = [];
+    r.setPixelRatio(1); r.setSize(W * az.length, H * fs.length, false); this.reset();
+    fs.forEach((f, j) => { this.goto(f); az.forEach((a, i) => this.draw(i * W, (fs.length - 1 - j) * H, W, H, a, this.S.el, this.S.d)); inf.push(this.info()); });
+    const url = r.domElement.toDataURL('image/png'); this.size(); return { url, inf };
+  },
+  size() { const ph = $('foto').style.display === 'block', w = ph ? innerWidth / 2 : innerWidth; this.w = w; G3.r.setPixelRatio(Math.min(2, devicePixelRatio)); G3.r.setSize(w, innerHeight, true); G3.r.domElement.style.left = ph ? '50vw' : '0'; },
+  // ---------- ovládání ----------
+  ui() {
+    const S = this.S, sync = () => { $('ruka').textContent = S.ruka < 0 ? 'Pravák' : 'Levák'; $('play').textContent = S.play ? '❚❚' : '▶'; $('bar').classList.toggle('on', S.bar); $('kosti').classList.toggle('on', S.kosti); $('scena').value = S.scena; }, on = (id, f) => { $(id).onclick = () => { f(); sync(); }; };
+    for (const k in this.SC) $('scena').add(new Option(k, this.SC[k])); $('scena').onchange = () => { S.scena = $('scena').value; this.reset(); this.goto(Math.min(S.f, 240)); };
+    on('ruka', () => { S.ruka *= -1; const f = S.f; this.reset(); this.goto(f); }); on('play', () => { S.play = !S.play; }); on('dal', () => { S.play = false; this.goto(S.f + 1); }); on('zpet', () => { S.play = false; this.goto(Math.max(1, S.f - 1)); });
+    on('bar', () => { S.bar = !S.bar; this.dress(); }); on('kosti', () => { S.kosti = !S.kosti; }); $('cas').oninput = () => { S.play = false; sync(); this.goto(Math.max(1, +$('cas').value)); }; $('rych').onchange = () => { S.rych = +$('rych').value; };
+    for (const k in this.VIEWS) { const b = document.createElement('button'); b.textContent = k; b.onclick = () => { [S.az, S.el, S.d, S.cil] = this.VIEWS[k]; }; $('pohledy').append(b); }
+    const cv = $('gl'), P = new Map(); let pin = 0;
+    cv.onpointerdown = (e) => { cv.setPointerCapture(e.pointerId); P.set(e.pointerId, [e.clientX, e.clientY]); pin = 0; }; cv.onpointerup = cv.onpointercancel = (e) => { P.delete(e.pointerId); pin = 0; };
+    cv.onpointermove = (e) => { const o = P.get(e.pointerId); if (!o) return; if (P.size === 1) { S.az -= (e.clientX - o[0]) * 0.4; S.el = clamp(S.el + (e.clientY - o[1]) * 0.3, -10, 89); } P.set(e.pointerId, [e.clientX, e.clientY]);
+      if (P.size === 2) { const [a, b] = [...P.values()], d = Math.hypot(a[0] - b[0], a[1] - b[1]); if (pin) S.d = clamp(S.d * pin / d, 2.5, 40); pin = d; } };
+    cv.onwheel = (e) => { e.preventDefault(); S.d = clamp(S.d * Math.exp(e.deltaY * 0.001), 2.5, 40); };
+    // fotka vedle hráče: posun tažením, zvětšení kolečkem
+    const fo = $('foto'), im = fo.querySelector('img'); let F = { x: 0, y: 0, z: 1, m: 1 }, dr = null; const place = () => { im.style.transform = `translate(${F.x}px,${F.y}px) scale(${F.z * F.m},${F.z}) translate(-50%,-50%)`; };
+    const load = (u) => { im.onload = () => { fo.style.display = 'block'; F = { x: 0, y: 0, z: Math.min(innerWidth / 2 / im.naturalWidth, innerHeight / im.naturalHeight), m: 1 }; place(); this.size(); }; im.src = u; };
+    $('soubor').onchange = () => { const f = $('soubor').files[0]; if (f) load(URL.createObjectURL(f)); }; ondragover = (e) => e.preventDefault(); ondrop = (e) => { e.preventDefault(); const f = e.dataTransfer.files[0]; if (f && /^image/.test(f.type)) load(URL.createObjectURL(f)); };
+    on('zrc', () => { F.m *= -1; place(); }); on('pryc', () => { fo.style.display = 'none'; this.size(); });
+    fo.onpointerdown = (e) => { fo.setPointerCapture(e.pointerId); dr = [e.clientX, e.clientY]; }; fo.onpointerup = () => { dr = null; }; fo.onpointermove = (e) => { if (dr) { F.x += e.clientX - dr[0]; F.y += e.clientY - dr[1]; dr = [e.clientX, e.clientY]; place(); } }; fo.onwheel = (e) => { e.preventDefault(); F.z *= Math.exp(-e.deltaY * 0.001); place(); };
+    onresize = () => this.size(); sync(); $('ui').hidden = false;
+  },
+  loop() {
+    let last = 0, acc = 0; const S = this.S, tick = (ts) => { const dt = Math.min(0.05, (ts - last) / 1000); last = ts; RAF(tick); if (this.busy) return;
+      if (S.play) { acc += dt * S.rych * 60; while (acc >= 1) { acc--; if (S.f >= 240) { this.reset(); S.f = 0; } this.goto(S.f + 1); } }
+      this.draw(0, 0, this.w, innerHeight, S.az, S.el, S.d); $('cas').value = S.f; $('casT').textContent = (S.f / 60).toFixed(2) + ' s';
+      const i = this.info(), l = (n, o) => `${n}  zápěstí ${o.zapesti}°  (ohyb ${o.ohyb}°, stranou ${o.stranou}°)  loket ${o.loket}°`; $('info').textContent = l('horní ', i.horni) + '\n' + l('spodní', i.spodni); }; RAF(tick);
+  },
+  async start() {
+    while (!(window.__app && G3.r && G3.base && G3.grip && G3.skcap && G3.falls && G3.moves && G3.pheads && G3.hgeo.kit_helmet && G3.hgeo.kit_pstick)) await new Promise((r) => setTimeout(r, 100));
+    this.stage(); this.reset(); this.goto(this.S.f); this.size(); this.ui(); this.ready = true; if (!/list/.test(location.hash)) this.loop();
+  },
+};
+window.HRAC = HRAC; HRAC.start().catch((e) => { document.body.append('Chyba: ' + e.message); console.error(e); });
+</script>
+</body>
+</html>

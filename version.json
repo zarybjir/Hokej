@@ -1,10 +1,10 @@
 {
-  "build": 180,
-  "version": "2.80",
+  "build": 181,
+  "version": "2.81",
   "date": "2026-12-28",
   "notes": [
-    "Obě ruce drží hůl seshora: hřbet rukavice nahoře, prsty kolem násady dolů, jako u skutečných hráčů",
-    "Hůl prochází přesně sevřenými rukavicemi (dřív ležela kousek vedle dlaní)",
-    "Lokty níž u těla při bodyčeku a po střele"
+    "Zápěstí hráčů už nejsou zalomená: rukavice pokračuje za předloktím jako na fotkách skutečných hráčů",
+    "Horní loket je od těla a předloktí klesá k holi (dřív byl přitisknutý k boku)",
+    "Rukavice jsou objemnější, svírají hůl těsně a mají širokou manžetu přes rukáv"
   ]
 }

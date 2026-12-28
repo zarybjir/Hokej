@@ -668,29 +668,28 @@ class HModel {
   }
   // ruka sd (1 levá, −1 pravá) sevře násadu v bodě grip: palec k čepeli, zápěstí o šířku dlaně od hole směrem k lokti; k = váha úchopu
   // Loket se kolem spojnice rameno–zápěstí natočí tak, aby předloktí šlo do rukavice rovně (zápěstí člověka uhne nejvýš asi o 30°) a loket nebyl v těle.
-  holdStick(sd, grip, sdir, pole, ac = 1, low = false) {   // ac 0 = loket drží u těla (jízda, vedení puku), 1 = volně podle zápěstí (střela, bodyček); low = spodní ruka
+  holdStick(sd, grip, sdir, pole, ac = 1, low = 0) {   // ac 0 = loket venku a mírně vzadu, předloktí klesá k holi (jízda, vedení puku), 1 = volně podle zápěstí (střela, bodyček); low 1 = spodní ruka: předloktí jde k holi strmě shora
     const B = this.b, S = sd > 0 ? 'Left' : 'Right', A = B[S + 'Arm'], E = B[S + 'ForeArm'], H = B[S + 'Hand'], u = this.root.scale.x, la = this.L.upper, lb = this.L.fore;
     const X = new THREE.Vector3(), Y = new THREE.Vector3(), q = new THREE.Quaternion(), m = new THREE.Matrix4(), a = wpos(A), W = grip.clone(), D = new THREE.Vector3(), P = new THREE.Vector3(), Q = new THREE.Vector3(), e = new THREE.Vector3(), f = new THREE.Vector3(), c = wpos(B.Spine1), up = wpos(B.Neck).sub(c).normalize();
     const elbow = (v) => { D.subVectors(W, a); let d = D.length(); D.divideScalar(d || 1); d = clamp(d, Math.abs(la - lb) + 1e-3, la + lb - 1e-3); const x = (la * la - lb * lb + d * d) / (2 * d), h = Math.sqrt(Math.max(0, la * la - x * x)); P.copy(pole).addScaledVector(D, -pole.dot(D)).normalize(); Q.crossVectors(D, P); return e.copy(a).addScaledVector(D, x).addScaledVector(P, h * Math.cos(v)).addScaledVector(Q, h * Math.sin(v)); };
     const SX = this.sx || (this.sx = {}), xo = SX[sd] && SX[sd].clone().applyQuaternion(this.root.quaternion);
-    // hůl se drží seshora: hřbet ruky nahoře a venku, spodní ruka ji obemyká prsty dolů, horní má dlaň na konci hole (T = směr prstů kolmo na násadu); u svislé hole rozhoduje předloktí
-    const T = new THREE.Vector3(0, -1, 0).addScaledVector(sdir, sdir.y), tl0 = T.length(), tk = clamp((tl0 - 0.2) / 0.3, 0, 1); T.divideScalar(tl0 || 1); T.applyAxisAngle(sdir, sd * (low ? 0.3 : 1.6));
-    let bend = 0;
-    // ruka pro daný loket: prsty kolmo na násadu, šikmo do dlaně nejvýš o 23°; vrátí zbylé zalomení zápěstí
-    const hand = () => { f.subVectors(W, e).normalize(); const k = f.dot(sdir); X.copy(f).addScaledVector(sdir, -k); if (xo) X.addScaledVector(xo, 0.6).addScaledVector(sdir, -xo.dot(sdir) * 0.6); if (X.lengthSq() < 1e-6) X.set(1, 0, 0); X.normalize();
-      if (tk > 0) { const an = Math.atan2(Q.crossVectors(X, T).dot(sdir), X.dot(T)); const b = Math.abs(an); bend = b * tk; X.applyAxisAngle(sdir, (low ? Math.sign(an) * Math.min(b, 1.3, (Math.PI - b) * 3) : an) * tk); }   // spodní zápěstí nejvýš asi o 75°
-      const dv = Math.asin(clamp(k, -1, 1)), tl = clamp(dv * 0.6, -0.4, 0.4); X.multiplyScalar(Math.cos(tl)).addScaledVector(sdir, Math.sin(tl)).multiplyScalar(sd); Y.crossVectors(sdir, X).normalize(); Q.crossVectors(X, Y); q.setFromRotationMatrix(m.makeBasis(X, Y, Q)); return Math.abs(dv - tl); };
+    const T = new THREE.Vector3(0, -1, 0).addScaledVector(sdir, sdir.y); T.divideScalar(Math.max(0.2, T.length())).applyAxisAngle(sdir, sd * 1.6);   // horní ruka: klouby dopředu napříč holí, hřbet nahoře; rozhoduje, když jde předloktí skoro podél hole
+    // ruka pro daný loket pokračuje rovně za předloktím (podle fotek hráčů): prsty kolmo na násadu, ta leží šikmo v dlani nejvýš o 29°; vrátí zbylé zalomení zápěstí
+    // předloktí jde k holi shora, takže ji shora drží i ruka; dlaň se nesmí natáčet jinam než předloktí, jinak se zápěstí zlomí
+    const hand = () => { f.subVectors(W, e).normalize(); const k = f.dot(sdir); X.copy(f).addScaledVector(sdir, -k); if (!low) X.addScaledVector(T, 0.4 * k * k * (1 - ac)); if (xo) { const o6 = (low ? 0.6 : 0.3) * k * k; X.addScaledVector(xo, o6).addScaledVector(sdir, -xo.dot(sdir) * o6); } if (X.lengthSq() < 1e-6) X.set(1, 0, 0); X.normalize();
+      const dv = Math.asin(clamp(k, -1, 1)), tl = clamp(dv * 0.7, -0.5, 0.5); X.multiplyScalar(Math.cos(tl)).addScaledVector(sdir, Math.sin(tl)).multiplyScalar(sd); Y.crossVectors(sdir, X).normalize(); Q.crossVectors(X, Y); q.setFromRotationMatrix(m.makeBasis(X, Y, Q)); return Math.abs(dv - tl); };
     const wrist = () => W.set(sd * GRIP[0], GRIP[1], GRIP[2]).multiplyScalar(-u).applyQuaternion(q).add(grip);
     const SW = this.sw || (this.sw = {}), o = SW[sd];   // předloktí rovnoběžné s násadou: směr dlaně je nejednoznačný, drží se podle minulého snímku (sx, vůči tělu)
     let v = o == null ? 0 : o; elbow(v); hand(); wrist(); elbow(v); hand(); wrist();
     let best = 1e9, bv = 0; const W0 = W.clone();
     for (let i = -11; i <= 11; i++) {
-      const w = i * 0.17; W.copy(W0); elbow(w); const r = hand(), hi = Math.max(0, e.y - a.y + lerp(0.4, 0.2, ac) * u); e.sub(c); const ins = Math.max(0, 0.95 * u / FT - e.addScaledVector(up, -e.dot(up)).length()), C = r * r * 5 + bend * bend * (low ? 1.5 : 2) + w * w * 0.05 + ins * ins * 4 + hi * hi * 8 + (o == null ? 0 : (w - o) ** 2 * 0.6);
+      const w = i * 0.17; if (!low && w * sd > lerp(0.4, 2, ac)) continue;   // horní loket při jízdě ne nad ruku: předloktí by šlo podél hole a zápěstí by se zlomilo
+      W.copy(W0); elbow(w); const r0 = hand(), r = low ? r0 : Math.acos(clamp(X.dot(f) * sd, -1, 1)), hi = Math.max(0, e.y - a.y + lerp(0.4, 0.2, ac) * u / FT); e.sub(c); const ins = Math.max(0, 0.95 * u / FT - e.addScaledVector(up, -e.dot(up)).length()), C = (low ? r : Math.max(0, r - 0.3)) ** 2 * 5 + low * Math.max(0, f.y + 0.75) ** 2 * 3 + w * w * (low ? 0.05 : lerp(0.4, 0.05, ac)) + ins * ins * 4 + hi * hi * 8 + (low ? 0 : Math.max(0, f.y + 0.55) ** 2 * 2) + (o == null ? 0 : (w - o) ** 2 * 0.6);
       if (C < best) { best = C; bv = w; }
     }
     v = SW[sd] = o == null ? bv : o + (bv - o) * Math.min(1, (this.dtp || 0) * 12); W.copy(W0);
     // dlaň se natáčí plynule (úchop na násadě zůstává přesně na místě)
-    const soft = () => { if (!xo) return; X.multiplyScalar(sd).lerp(xo, 1 - Math.min(1, (this.dtp || 0) * 14)).normalize().multiplyScalar(sd); Y.crossVectors(sdir, X).normalize(); X.crossVectors(Y, Q.crossVectors(X, Y).normalize()); q.setFromRotationMatrix(m.makeBasis(X, Y, Q)); };
+    const soft = () => { if (!xo) return; X.multiplyScalar(sd).lerp(xo, 1 - Math.min(1, (this.dtp || 0) * 22)).normalize().multiplyScalar(sd); Y.crossVectors(sdir, X).normalize(); X.crossVectors(Y, Q.crossVectors(X, Y).normalize()); q.setFromRotationMatrix(m.makeBasis(X, Y, Q)); };
     for (let i = 0; i < 2; i++) { elbow(v); hand(); soft(); wrist(); }
     (SX[sd] || (SX[sd] = new THREE.Vector3())).copy(X).multiplyScalar(sd).applyQuaternion(_hq1.copy(this.root.quaternion).invert());
     ik2(A, E, H, W, elbow(v).clone().sub(a), la, lb);
@@ -945,14 +944,14 @@ class HModel {
     const hF = (heel.x - O.x) * F.x + (heel.z - O.z) * F.z, hL = (heel.x - O.x) * Lv.x + (heel.z - O.z) * Lv.z, soT = Math.max(0, Math.sin(ph) * topSide) * fa, snT = Math.sin(ph) * topSide * fa;
     // Horní ruka je před tělem s mezerou od břicha (ne venku u boku) a hůl jde šikmo přes tělo k čepeli na straně spodní ruky; při vedení na bekhend jde ruka před tělem na druhou stranu
     const cL = (H.x - O.x) * Lv.x + (H.z - O.z) * Lv.z, cF = (H.x - O.x) * F.x + (H.z - O.z) * F.z, bL = clamp((hL - cL) * p.hand / u, -2, 2);
-    let gL = cL + topSide * (0.45 + 0.2 * Math.max(0, 0.6 - bL) + 0.5 * soT) * u, gF = Math.max(cF + (1.5 - 0.4 * fa) * u, sF + (0.7 - 0.4 * fa + 0.35 * snT) * u) + 0.8 * pk1 * u, gY = Math.min(H.y + (0.4 + 0.08 * soT) * u, S1.y - 1.1 * u);
+    let gL = cL + topSide * ((p.carry ? 0.85 : 1) + 0.2 * Math.max(0, 0.6 - bL) + 0.5 * soT) * u, gF = Math.max(cF + (1.5 - 0.4 * fa) * u, sF + ((p.carry ? 0.85 : 1) - 0.4 * fa + 0.35 * snT) * u) + 0.8 * pk1 * u, gY = Math.min(H.y + (0.4 + 0.08 * soT) * u, S1.y - 1.2 * u);
     if (act > 0) {   // nápřah, dohmat, bodyček: ruka u pasu před tělem (po střele níž u boku, předloktí napříč k holi)
       gF = lerp(gF, sF + (0.25 - wind * 0.35) * u, act); gL = lerp(gL, sL - topSide * (0.25 + 0.8 * wind) * u, act); gY = lerp(gY, S1.y - (0.95 - 0.25 * wind) * u, act);
     }
     if (chk > 0) { gF = lerp(gF, sF + 0.95 * u, chk); gL = lerp(gL, sL + topSide * 0.35 * u, chk); gY = lerp(gY, S1.y - 1.1 * u, chk); }   // bodyček: hůl napříč před hrudí, ruce od těla
-    if (ftk > 0) { gF = lerp(gF, sF + 0.75 * u, sfw); gL = lerp(gL, cL + topSide * 0.2 * u, sfw); gY = lerp(gY, S1.y - 1.3 * u, sfw); }   // dohmat: obě ruce natažené dopředu, hůl míří za pukem
+    if (ftk > 0) { gF = lerp(gF, sF + 0.75 * u, sfw); gL = lerp(gL, cL + topSide * 0.65 * u, sfw); gY = lerp(gY, S1.y - 1.3 * u, sfw); }   // dohmat: obě ruce natažené dopředu, hůl míří za pukem
     const gs = this.gs, kg = gs ? K(22) : 1, GT = this.gs = [gs ? lerp(gs[0], gF, kg) : gF, gs ? lerp(gs[1], gL, kg) : gL, gs ? lerp(gs[2], gY, kg) : gY];
-    const g1 = O.clone().addScaledVector(F, GT[0]).addScaledVector(Lv, GT[1]).setY(GT[2]), pT = new THREE.Vector3(0, lerp(-0.4, -0.1, this.eA || 0), 0).addScaledVector(Lv, topSide * lerp(2, 2.5, this.eA || 0)).addScaledVector(F, lerp(-1.2, -1, this.eA || 0) + 1.6 * Math.min(1, wind * 2));   // loket horní ruky ven od těla
+    const g1 = O.clone().addScaledVector(F, GT[0]).addScaledVector(Lv, GT[1]).setY(GT[2]), pT = new THREE.Vector3(0, lerp(0.1, -0.1, this.eA || 0), 0).addScaledVector(Lv, topSide * lerp(2, 2.5, this.eA || 0)).addScaledVector(F, lerp(-2.5, -1, this.eA || 0) + 1.6 * Math.min(1, wind * 2 + ftk * 2.5));   // loket horní ruky ven od těla (po střele ne za tělem, jinak by předloktí šlo souběžně s holí)
     // čepel leží ve směru násady, jen mírně přivřená; puk je u jejího středu na straně, kam hráč jede
     const hx = heel.x - g1.x, hz = heel.z - g1.z, ha = Math.atan2(-hz, hx), ta = ha + p.hand * (p.carry && !wind ? 0.3 : 0.1), toe = new THREE.Vector3(Math.cos(ta), 0, -Math.sin(ta));
     if (p.carry && !wind && !poke) { const rel = angDiff(p.dir, ta), sd = clamp(rel / 0.35, -1, 1), na = ta - Math.PI / 2; heel.x -= toe.x * 0.5 + Math.cos(na) * 0.34 * sd; heel.z -= toe.z * 0.5 - Math.sin(na) * 0.34 * sd; }
@@ -967,7 +966,7 @@ class HModel {
       const c = wpos(B.Spine), s = wpos(bA).sub(c), d = g1.clone().addScaledVector(sdir, 1.15 * u).sub(c).sub(s), n = d.length(), a = clamp((n - (this.L.upper + this.L.fore) * 0.95 - 0.25 * u) / s.length(), 0, lerp(0.5, 0.4, Math.min(1, ftk * 3))) * (1 - fa) * (1 - pk1);
       if (a > 0.005) { const ax = s.cross(d).normalize(); [[B.Spine, 0.35], [B.Spine1, 0.35], [B.Spine2, 0.3], [B.Neck, -0.6]].forEach(([b, k]) => rotAxis(b, ax, a * k)); }
     }
-    const top = this.holdStick(topSide, g1, sdir, pT, this.eA = (this.eA || 0) + (Math.min(1, act * 3) - (this.eA || 0)) * K(14)); if (free) { heel.add(top).sub(g1); heel.y = Math.max(0.1, heel.y); } sdir.subVectors(heel, top).normalize();   // volná hůl jde s rukou, i když ruka na cíl nedosáhne
+    const top = this.holdStick(topSide, g1, sdir, pT, this.eA = (this.eA || 0) + (Math.min(1, act * 3 + ftk * 3) - (this.eA || 0)) * K(act + ftk > 0 ? 22 : 5)); if (free) { heel.add(top).sub(g1); heel.y = Math.max(0.1, heel.y); } sdir.subVectors(heel, top).normalize();   // volná hůl jde s rukou, i když ruka na cíl nedosáhne
     const sh = wpos(bA);
     if (p.scrum && !down) {
       // strkanice: spodní ruka drží soupeře za dres na hrudi a škube, hůl zůstává v horní ruce
@@ -979,7 +978,7 @@ class HModel {
       let td = clamp(clamp(1.15 * u, t0 - hw, t0 + hw), 0.75 * u, 2.1 * u); const nr = (1.1 * u) ** 2 - pd * pd; if (nr > 0 && Math.abs(td - t0) < Math.sqrt(nr)) td = clamp(t0 + Math.sqrt(nr), 0.85 * u, 2.4 * u);   // hůl u ramene (nápřah): ruka dál po násadě
       if (this.td) td = this.td + clamp(td - this.td, -6 * u * (this.dtp || 0), 6 * u * (this.dtp || 0)); this.td = td;   // ruka po násadě klouže, neskočí
       const arm = [bA, bF, bH], cap = arm.map((b) => b.quaternion.clone());
-      this.holdStick(-topSide, top.clone().addScaledVector(sdir, td), sdir, new THREE.Vector3(0, -0.4, 0).addScaledVector(Lv, -topSide * 1.6).addScaledVector(F, -0.2), 1, true);
+      this.holdStick(-topSide, top.clone().addScaledVector(sdir, td), sdir, new THREE.Vector3(0, -0.4, 0).addScaledVector(Lv, -topSide * 1.6).addScaledVector(F, -0.2), 1, 1);
       if (pk1 > 0.01) {   // vypíchnutí: spodní ruka plynule pustí hůl a jde dozadu do strany pro rovnováhu
         const hold = arm.map((b) => b.quaternion.clone()), k = clamp(pk1 * 1.5, 0, 1), w = k * k * (3 - 2 * k); bH.quaternion.copy(cap[2]);
         ik2(bA, bF, bH, sh.clone().addScaledVector(Lv, -topSide * 0.9).addScaledVector(F, -0.7).add(new THREE.Vector3(0, -1.3, 0)), dn.clone().addScaledVector(F, -0.6).addScaledVector(Lv, -topSide * 0.7), this.L.upper, this.L.fore);

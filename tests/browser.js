@@ -133,7 +133,7 @@ try { ({ chromium } = require('playwright')); } catch (e) { console.log('Playwri
       }
       return r;
     });
-    for (const k in hs) step('hůl a brusle: ' + k, hs[k].L[1] - hs[k].L[0] < 0.8 && hs[k].ft[1] - hs[k].ft[0] < 0.06 && hs[k].hand < 0.15 && hs[k].grip < 35 && hs[k].hip < 1 && hs[k].gap > 0.7 && hs[k].jump < 1.3 && hs[k].wrist < (k === 'shot' ? 110 : 95) && hs[k].hj < 0.45 && (k !== 'stop' || hs[k].stop > 0.8) && (k !== 'shot' || hs[k].step > 2) && hs[k].arm > 1.1 && hs[k].both && hs[k].bare === 1 && hs[k].over < -0.4, JSON.stringify(hs[k]));
+    for (const k in hs) step('hůl a brusle: ' + k, hs[k].L[1] - hs[k].L[0] < 0.8 && hs[k].ft[1] - hs[k].ft[0] < 0.06 && hs[k].hand < 0.15 && hs[k].grip < 35 && hs[k].hip < 1 && hs[k].gap > 0.7 && hs[k].jump < 1.3 && hs[k].wrist < (k === 'shot' ? 60 : 45) && hs[k].hj < 0.45 && (k !== 'stop' || hs[k].stop > 0.8) && (k !== 'shot' || hs[k].step > 2) && hs[k].arm > 1.1 && hs[k].both && hs[k].bare === 1 && hs[k].over < -0.4, JSON.stringify(hs[k]));
     // hlava se otáčí za pukem do obou stran
     const lk = await p.evaluate(() => { const g = new Game({ home: 0, away: 1, humans: [], silent: true }), A = g.teams[0].skaters[0], m = new HModel(G3, A), r = []; for (let i = 0; i < 300; i++) g.update(1 / 60);
       for (const y of [15, -15]) { for (let i = 0; i < 60; i++) { Object.assign(A, { x: 0, y: 0, dir: 0, vx: 0, vy: 0, spdN: 0, carry: false, downT: 0 }); G3.pkNow = { x: 5, y, z: 0 }; m.pose(A, g.time + i / 60); } const v = m.hdF.clone().applyQuaternion(m.b.Head.getWorldQuaternion(new THREE.Quaternion())); r.push(+Math.atan2(-v.z, v.x).toFixed(2)); } m.dispose(); return r; });
