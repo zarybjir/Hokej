@@ -380,7 +380,7 @@ function prepBase(scene) {
   });
 }
 
-const STICK = 4.85, BODY_BACK = 0.9, ARM = 1.12, UARM = 1.32, THIGH = 1.09, SHIN = 1.05;   // délka hole od paty po horní ruku (stopy); o kolik je tělo za bodem hry; prodloužení předloktí, nadloktí, stehen a holení na lidské proporce
+const STICK = 4.85, HOLD = 1.7, BODY_BACK = 0.9, ARM = 1.12, UARM = 1.32, THIGH = 1.09, SHIN = 1.05;   // délka hole od paty po horní ruku a rozestup rukou na holi (stopy, podle fotek asi 28 % výšky postavy); o kolik je tělo za bodem hry; prodloužení předloktí, nadloktí, stehen a holení na lidské proporce
 // úchop: osa násady v dlani (metry od zápěstí v základní póze)
 const GRIP = [0.105, -0.035, 0.0];
 class HModel {
@@ -938,13 +938,14 @@ class HModel {
     const [bA, bF, bH] = topSide > 0 ? [B.RightArm, B.RightForeArm, B.RightHand] : [B.LeftArm, B.LeftForeArm, B.LeftHand];
     const dn = new THREE.Vector3(0, -1, 0);
     if (cs && cs.w > 0.5) { const pm = cs.clip === 'pump'; this.placeStick(J(0.5, pm ? 1.1 : p.hand * 1.1, 0.1), wpos(pm ? B.LeftHand : bH), F.clone(), F); return; }   // (při pumpování drží hůl levá ruka, pravá pumpuje)   // oslava: ruce podle klipu, hůl opřená o led u ruky (jinak by zůstala ležet tam, kde byla naposled)
-    // Úchop: hokejka má stálou délku Ls. Horní ruka drží konec hole před břichem, spodní asi o třetinu metru níž; obě ruce hůl opravdu svírají.
+    // Úchop: hokejka má stálou délku Ls. Horní ruka drží konec hole před břichem, spodní asi o půl metru níž (HOLD); obě ruce hůl opravdu svírají.
     const u = this.root.scale.x / FT, Ls = STICK * u, S1 = wpos(tA), hvy = heel.y, free = wind > (wDn ? 0 : 0.12) || ftk > 0 || (!p.carry && !poke && !take && !(swipe > 0) && !(p.passFT > 0));   // free: čepel smí jinam, než počítá hra (jen vzhled)
     const sF = (S1.x - O.x) * F.x + (S1.z - O.z) * F.z, sL = (S1.x - O.x) * Lv.x + (S1.z - O.z) * Lv.z, sfw = clamp((1 - ftk) / (p.shotSlap ? 0.32 : 0.4), 0, 1) * Math.min(1, ftk * 2.5), act = Math.max(clamp(wind * 3, 0, 1), chk, p.scrum || down ? 1 : 0);
     const hF = (heel.x - O.x) * F.x + (heel.z - O.z) * F.z, hL = (heel.x - O.x) * Lv.x + (heel.z - O.z) * Lv.z, soT = Math.max(0, Math.sin(ph) * topSide) * fa, snT = Math.sin(ph) * topSide * fa;
     // Horní ruka je před tělem s mezerou od břicha (ne venku u boku) a hůl jde šikmo přes tělo k čepeli na straně spodní ruky; při vedení na bekhend jde ruka před tělem na druhou stranu
     const cL = (H.x - O.x) * Lv.x + (H.z - O.z) * Lv.z, cF = (H.x - O.x) * F.x + (H.z - O.z) * F.z, bL = clamp((hL - cL) * p.hand / u, -2, 2);
-    let gL = cL + topSide * ((p.carry ? 0.85 : 1) + 0.2 * Math.max(0, 0.6 - bL) + 0.5 * soT) * u, gF = Math.max(cF + (1.5 - 0.4 * fa) * u, sF + ((p.carry ? 0.85 : 1) - 0.4 * fa + 0.35 * snT) * u) + 0.8 * pk1 * u, gY = Math.min(H.y + (0.4 + 0.08 * soT) * u, S1.y - 1.2 * u);
+    const cr = this.cr = (this.cr || 0) + ((p.carry ? 1 : 0) - (this.cr || 0)) * K(8);   // s pukem (plynule): hůl dál před tělem a trup níž za spodní rukou
+    let gL = cL + topSide * (lerp(1, 1.1, cr) + 0.2 * Math.max(0, 0.6 - bL) + 0.5 * soT) * u, gF = Math.max(cF + (lerp(1.2, 1.5, cr) - 0.4 * fa) * u, sF + (lerp(0.7, 0.85, cr) - 0.4 * fa + 0.35 * snT) * u) + 0.8 * pk1 * u, gY = Math.min(H.y + (0.4 + 0.08 * soT) * u, S1.y - 1.2 * u);
     if (act > 0) {   // nápřah, dohmat, bodyček: ruka u pasu před tělem (po střele níž u boku, předloktí napříč k holi)
       gF = lerp(gF, sF + (0.25 - wind * 0.35) * u, act); gL = lerp(gL, sL - topSide * (0.25 + 0.8 * wind) * u, act); gY = lerp(gY, S1.y - (0.95 - 0.25 * wind) * u, act);
     }
@@ -963,7 +964,7 @@ class HModel {
     const sdir = new THREE.Vector3().subVectors(heel, g1), sl0 = sdir.length(); sdir.divideScalar(sl0);
     if (sl0 < Ls || free) { /* ruka na konci hole, případně o kousek níž */ } else g1.addScaledVector(sdir, Math.min(sl0 - Ls, 0.5 * u));   // čepel dál, než paže dosáhne: tělo se natáhne za ní
     if (!down && !p.scrum && !cs && fa < 0.95 && pk1 < 0.99) {   // spodní ruka na hůl nedosáhne: rameno se za ní natočí celou páteří (sehnutí k čepeli), paže zůstane mírně ohnutá
-      const c = wpos(B.Spine), s = wpos(bA).sub(c), d = g1.clone().addScaledVector(sdir, 1.15 * u).sub(c).sub(s), n = d.length(), a = clamp((n - (this.L.upper + this.L.fore) * 0.95 - 0.25 * u) / s.length(), 0, lerp(0.5, 0.4, Math.min(1, ftk * 3))) * (1 - fa) * (1 - pk1);
+      const c = wpos(B.Spine), s = wpos(bA).sub(c), d = g1.clone().addScaledVector(sdir, HOLD * u).sub(c).sub(s), n = d.length(), a = clamp((n - (this.L.upper + this.L.fore) * 0.95 + Math.max(0.15 * cr, 0.4 * (1 - mvk)) * u) / s.length(), 0, 1.1) * (1 - fa) * (1 - pk1);
       if (a > 0.005) { const ax = s.cross(d).normalize(); [[B.Spine, 0.35], [B.Spine1, 0.35], [B.Spine2, 0.3], [B.Neck, -0.6]].forEach(([b, k]) => rotAxis(b, ax, a * k)); }
     }
     const top = this.holdStick(topSide, g1, sdir, pT, this.eA = (this.eA || 0) + (Math.min(1, act * 3 + ftk * 3) - (this.eA || 0)) * K(act + ftk > 0 ? 22 : 5)); if (free) { heel.add(top).sub(g1); heel.y = Math.max(0.1, heel.y); } sdir.subVectors(heel, top).normalize();   // volná hůl jde s rukou, i když ruka na cíl nedosáhne
@@ -973,9 +974,9 @@ class HModel {
       const tg = new THREE.Vector3(p.scrum.x, (4.25 + 0.25 * p.scrum.k) * this.fsc, -p.scrum.y).addScaledVector(F, -0.55).addScaledVector(Lv, -topSide * 0.35);
       ik2(bA, bF, bH, tg, dn.clone().addScaledVector(Lv, -topSide * 0.9), this.L.upper, this.L.fore);
     } else {
-      // spodní ruka: co nejblíž 1,5 stopy pod horní, kam paže s mírně ohnutým loktem dosáhne; při sprintu hůl pustí a máchá (váha fa)
+      // spodní ruka: co nejblíž HOLD pod horní, kam paže s mírně ohnutým loktem dosáhne; při sprintu hůl pustí a máchá (váha fa)
       const rch = (this.L.upper + this.L.fore) * 0.96, w = sh.clone().setY(sh.y - 0.3 * u).sub(top), t0 = w.dot(sdir), pd = Math.sqrt(Math.max(0, w.lengthSq() - t0 * t0)), hw = Math.sqrt(Math.max(0, rch * rch - pd * pd));
-      let td = clamp(clamp(1.15 * u, t0 - hw, t0 + hw), 0.75 * u, 2.1 * u); const nr = (1.1 * u) ** 2 - pd * pd; if (nr > 0 && Math.abs(td - t0) < Math.sqrt(nr)) td = clamp(t0 + Math.sqrt(nr), 0.85 * u, 2.4 * u);   // hůl u ramene (nápřah): ruka dál po násadě
+      let td = clamp(clamp(HOLD * u, t0 - hw, t0 + hw), 0.75 * u, 2.3 * u); const nr = (1.1 * u) ** 2 - pd * pd; if (nr > 0 && Math.abs(td - t0) < Math.sqrt(nr)) td = clamp(t0 + Math.sqrt(nr), 0.85 * u, 2.4 * u);   // hůl u ramene (nápřah): ruka dál po násadě
       if (this.td) td = this.td + clamp(td - this.td, -6 * u * (this.dtp || 0), 6 * u * (this.dtp || 0)); this.td = td;   // ruka po násadě klouže, neskočí
       const arm = [bA, bF, bH], cap = arm.map((b) => b.quaternion.clone());
       this.holdStick(-topSide, top.clone().addScaledVector(sdir, td), sdir, new THREE.Vector3(0, -0.4, 0).addScaledVector(Lv, -topSide * 1.6).addScaledVector(F, -0.2), 1, 1);
