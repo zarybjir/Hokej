@@ -144,7 +144,8 @@ try { ({ chromium } = require('playwright')); } catch (e) { console.log('Playwri
     step('kamera drží hráče i puk, šipka na hráče mimo obraz', '' + cam.near === 'true,true,false' && '' + cam.side === 'true,true,false' && '' + cam.far === 'false,true,true' && '' + cam.solo === '0,0,1', JSON.stringify(cam));
     // výkon: postavy mimo záběr se nekreslí, v záběru ano (i s tělem) a kosti prstů po vykreslení sedí na ruce
     const cul = await p.evaluate(() => {
-      const g = new Game({ home: 0, away: 1, humans: [], silent: true }), sk = g.teams[0].skaters, pk = g.puck; for (let i = 0; i < 400; i++) g.update(1 / 60); g.state = 'play';
+      const g = new Game({ home: 0, away: 1, humans: [], silent: true }), pk = g.puck; for (let i = 0; i < 400; i++) g.update(1 / 60); g.state = 'play';
+      const sk = g.teams[0].skaters;   // až po rozehrání: mezitím se mohlo střídat
       for (const q of g.all) { q.x = -80; q.y = 20; } Object.assign(sk[0], { x: 60, y: 0, vx: 0, vy: 0 }); Object.assign(pk, { x: 62, y: 0, vx: 0, vy: 0, owner: null, held: null }); g.camSnap = true;
       for (let i = 0; i < 4; i++) R.drawGame(g, i / 60, 1 / 60);
       const a = G3.modelFor(sk[0]), b = G3.modelFor(sk[1]); let body = 0; a.root.traverse((o) => { if (o.isSkinnedMesh && o.visible) body++; });
