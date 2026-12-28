@@ -1,10 +1,10 @@
 {
-  "build": 177,
-  "version": "2.77",
-  "date": "2026-12-27",
+  "build": 178,
+  "version": "2.78",
+  "date": "2026-12-28",
   "notes": [
-    "Držení hole podle videa skutečných hokejistek: horní ruka je před břichem, hůl jde šikmo přes tělo a čepel leží na straně spodní ruky",
-    "Hráč s pukem se už nehrbí, lokty má u těla a ruce u pasu",
-    "Při bodyčeku drží hráč hůl napříč před tělem"
+    "Hráči mají lidské proporce: delší paže a nohy, užší dres a kalhoty, menší hlavu",
+    "S pukem i v běžné jízdě jedou vzpřímeněji a na méně pokrčených nohách, podle videa skutečných hráčů",
+    "Po střele hráč vykročí na přední nohu, zadní zůstane natažená a hůl míří za pukem"
   ]
 }
