@@ -101,6 +101,12 @@ nebo o puk nepřijdeš. Těsně po střele nebo přihrávce se X nepočítá jak
 šanci na zisk puku — nejvíc na Dětské a Lehké, na Normální znatelně, na Legendu vůbec. Počítač tuhle
 pomoc nemá.
 
+**Jak překonat obranu:** obránce couvá s odstupem, u modré čáry proti tobě vystoupí a jde do souboje; za ním drží
+prostor před brankou poslední obránce. Připravený brankář má střelu z jízdy většinou jistou. Rozhodí ho přihrávka napříč,
+střela z první, klička a dorážka spoluhráče. Povedená klička obránce nachytá a chvíli mu trvá, než se rozjede; nejde ale
+mačkat pořád dokola (další až po 1,5 s). Čistě vypíchnutý puk obvykle zůstane na holi toho, kdo ho sebral.
+Brankář puk přikryje jen pod tlakem, jinak ho hned rozehraje.
+
 **Odezva a cit v ovládání:** tvrdý hit, tyčka a těžký zákrok na okamžik zastaví hru a trhnou kamerou
 (vypneš s otřesy obrazu), gól padá zpomaleně, za rychlým pukem je stopa. Nad hráčem, který napřahuje,
 je ukazatel síly střely. Střela se míří páčkou plynule (do stran, k brance nahoru, od branky po ledě).
@@ -327,7 +333,7 @@ nenačte JavaScriptové moduly.) Funguje gamepad i klávesnice:
 
 - **Střídání:** LB pošle formaci na střídačku, nastoupí nejodpočatější. Energii formací ukazuje
   panel hráče vlevo dole (F1–F3). Počítač střídá vždy sám.
-- **Golfák z první:** zmáčkni X, zatímco k tobě letí přihrávka.
+- **Golfák z první:** zmáčkni X, zatímco k tobě letí přihrávka. Funguje i po vlastní přihrávce: přihraj (A), hned zmáčkni střelu (RT nebo X) a spoluhráč střílí z první tam, kam míříš páčkou.
 - **Volný puk:** stisk střely (v útočné polovině od modré) nebo přihrávky těsně před sebráním puku se provede hned, jakmile ho máš na holi.
 - **Přepínání** vybírá hráče, který bude u puku nejdřív, ne toho, kdo je zrovna nejblíž.
 - **Míření:** páčka do strany při vystřelení = levá/pravá tyč (bez míření střílí hráč sám k volnější tyči).

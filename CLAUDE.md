@@ -33,7 +33,7 @@ Cíl: Steam Deck / Legion Go S (SteamOS, Chromium v kiosku), funguje i na mobilu
   - `game-rules.js` – fauly a vyloučení, zranění, rozhodčí, buly, icing, ofsajd
   - `game-actions.js` – přihrávky, střely, hůl (šťouchnutí, zvednutí), bodyčeky
   - `game-physics.js` – bruslení a srážky, brankáři, puk
-  - `game-ai.js` – AI (`teamThink`, `aiSkater`, `aiCarrier`), tlak v pásmu, souboje u mantinelu
+  - `game-ai.js` – AI (`teamThink`, `aiSkater`, `aiCarrier`), tlak v pásmu, souboje u mantinelu; obrana: `t.presser` couvá a u modré vystoupí proti nosiči (`eng`), `t.safety` drží prostor před brankou
   - `game-flow.js` – přerušení, góly, třetiny, rolba, trestné střílení, nájezdy, stav ledu
   Nová metoda `Game` patří do souboru podle oblasti, ne do `game.js`.
 - Fotbal a vodní pólo byly ze hry odstraněny (`football.js`, `waterpolo.js`, jejich testy a obrázky). V `game.js`, `render3d.js` a `players3d.js`
@@ -67,6 +67,7 @@ Cíl: Steam Deck / Legion Go S (SteamOS, Chromium v kiosku), funguje i na mobilu
   v `Football.grass`; sekání o poločase je rolba (`updateZamboni`) s traktůrkem `G3.buildMower`.
 - `tools/hrac.html` – prohlížeč hráče mimo hru (otáčení, přiblížení, scény, krokování, barevné rukavice, úhly zápěstí, fotka vedle modelu; `http://127.0.0.1:47098/tools/hrac.html`).
   `node tools/hrac.js <výstup.png> <scéna> [úhly] [snímky] [ruce|telo]` z něj udělá arch snímků a vypíše úhly. **Držení hole a postoj kontroluj tady vedle fotky skutečného hráče**, ne ze hry.
+- `tools/styly.js` – vyváženost hry: bot hraje za člověka jedním stylem (`node tools/styly.js straight|dodge|klicka|combo|cpu [obtížnost] [seed] [zápasů]`). Po zásahu do obrany, brankáře nebo přihrávek ověř, že jízda rovně (`straight`) není lepší než kombinace (`combo`); měř aspoň 5 zápasů a víc seedů, výsledky dost kolísají.
 - `tools/video.js` – krátké MP4 video animace ke kontrole pohybu (`node tools/video.js fall|check|scrum|shot|skate <výstup.mp4> [s]`,
   běží server, potřebuje ffmpeg); vedle uloží i kontaktní arch `-arch.png`.
 - `tools/gear.py` – brusle pro hru v Blenderu (`blender -b -P tools/gear.py -- models/gear.glb [náhled] -- tools/src/skate-trellis.glb`):

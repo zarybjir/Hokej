@@ -1,11 +1,11 @@
 {
-  "build": 183,
-  "version": "2.83",
-  "date": "2026-12-28",
+  "build": 184,
+  "version": "2.84",
+  "date": "2026-12-31",
   "notes": [
-    "Stojící hráči jsou narovnaní: hůl drží nad ledem a spodní ruku mají nataženou",
-    "Občas si hůl položí napříč přes stehna nebo se o ni v předklonu opřou nad koleny",
-    "Na buly čekají obránci a křídla vzpřímeně a sehnou se až těsně před hrou",
-    "Kolem krku už není skrz dres vidět led"
+    "Vyplatí se kombinovat: přihraj a hned zmáčkni střelu, spoluhráč vystřelí z první. Samotnou střelu z jízdy brankář většinou chytí",
+    "Obránce u modré vystoupí proti tobě a jde do souboje; povedená klička ho nachytá",
+    "Méně pískání: brankář přikryje puk jen pod tlakem, jinak ho rozehraje",
+    "Přesnější přihrávky a vypíchnutý puk zůstane na holi, neodletí náhodně"
   ]
 }

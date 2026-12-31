@@ -1038,6 +1038,69 @@ test('bruslení počítače: cíl za zády objede obloukem, nebrzdí a nezastavu
   const r = stop / (n / 3600); between(r, 0.5, 12, 'brzdění hráče za minutu');   // dřív asi 24
 });
 
+test('kombinace: přihrál jsem a X = příjemce střílí z první tam, kam míří páčka', (G) => {
+  const { g, dev, h } = humanGame(G), p = h.player, t = p.team, s = t.dir, pk = g.puck, q = t.skaters.find((o) => o !== p); g.thinkAll = () => {}; g.checkOffside = () => {};
+  for (const o of g.all) if (o !== p && o !== q && !o.isGoalie) { o.x = -s * 60; o.y = 0; o.vx = o.vy = 0; }
+  Object.assign(p, { x: s * 65, y: 16, vx: 0, vy: 0 }); Object.assign(q, { x: s * 72, y: -12, vx: 0, vy: 0, downT: 0 }); pk.owner = p; pk.x = p.x; pk.y = p.y;
+  let shot = null; const sh = g.shoot.bind(g); g.shoot = (a, pw, sl, aim, ot, opt) => { const r = sh(a, pw, sl, aim, ot, opt); shot = { by: a, ot, aim, pre: g.puck.shot && g.puck.shot.pre }; return r; };
+  g.pass(p, q, false); const press = dev.pressed; let once = true; dev.pressed = (k) => k === 'x' && once && !(once = false); dev.st.lx = 0.8;
+  for (let i = 0; i < 60 && !shot; i++) g.update(1 / 60); dev.pressed = press;
+  ok(shot && shot.by === q && shot.ot, 'příjemce nevystřelil z první'); ok(shot.aim != null, 'střela z první nejde mířit páčkou'); ok(shot.pre > 0.4, 'přihrávka napříč brankáře nerozhodila: ' + shot.pre);
+});
+
+test('brankář: samotnou střelu z jízdy většinou má, přihrávku napříč hůř', (G) => {
+  const run = (cross) => {
+    const g = new G.Game({ home: 0, away: 1, humans: [], silent: true }); while (g.state !== 'play') g.update(1 / 60);
+    const t = g.teams[0], s = t.dir, p = t.skaters[0], q = t.skaters[1], pk = g.puck; let goals = 0; const real = g.goal; g.goal = (sN) => { goals++; pk.inNet = 0; pk.x = 0; pk.vx = 0; pk.shot = null; };
+    g.thinkAll = () => {}; g.aiSkater = () => {}; g.whistle = () => {};
+    for (let n = 0; n < 150; n++) {
+      for (const o of g.all) if (!o.isGoalie) Object.assign(o, { x: -s * 50, y: 0, vx: 0, vy: 0, downT: 0 });
+      Object.assign(p, { x: s * 66, y: 9, dir: s > 0 ? 0 : Math.PI, pickCD: 0 }); Object.assign(pk, { owner: null, held: null, x: p.x, y: p.y, z: 0, vx: 0, vy: 0, shot: null, reboundT: 0, deflT: 0, wasPass: cross, lastTouch: cross ? q : null, history: cross ? [q] : [], from: cross ? [s * 66, -16] : null });
+      for (let i = 0; i < 60; i++) for (const e of g.teams) g.goalieMove(e.goalie, 1 / 60); pk.ignore.clear(); const k = goals; pk.snapT = 0; Object.assign(pk, { owner: p }); pk.gotT = g.time; if (!cross) pk.from = null; g.shoot(p, 0, false, null, false);
+      for (let i = 0; i < 50 && goals === k; i++) { g.updatePuck(1 / 60); if (pk.held || pk.reboundT > 0) break; } pk.held = null;
+    }
+    return goals / 150;
+  };
+  const a = run(false), b = run(true); ok(a < 0.15, 'samotná střela z 23 stop padá moc často: ' + a.toFixed(2)); ok(b > a + 0.05, 'přihrávka napříč se nevyplatí: ' + a.toFixed(2) + ' → ' + b.toFixed(2));
+});
+
+test('obrana: kdo jede rovně na branku, narazí na obránce, ne na doprovod', (G) => {
+  const { g, dev, h } = humanGame(G), t = h.player.team, o = g.other(t), s = t.dir, pk = g.puck; g.checkOffside = () => {}; g.whistle = () => {}; g.foul = () => {}; let free = 0; const N = 24;
+  for (let n = 0; n < N; n++) {
+    const p = h.player; for (const q of g.all) if (!q.isGoalie) Object.assign(q, { x: -s * 60, y: 20, vx: 0, vy: 0, downT: 0, stamina: 1, pokeCD: 0, recoverT: 0 });
+    Object.assign(p, { x: -s * 10, y: 0, vx: s * 20, vy: 0, boost: 1, boostLock: false }); o.skaters.forEach((q, i) => Object.assign(q, { x: s * [25, 30, -5, -5, 0][i % 5], y: [6, -6, 14, -14, 4][i % 5], vx: s * 10 })); Object.assign(pk, { owner: p, held: null, passTarget: null, shot: null, x: p.x + s * 2, y: 0 }); g.battle = null; g.state = 'play';
+    for (let i = 0; i < 60 * 6 && pk.owner === p && g.state === 'play'; i++) { const a = Math.atan2(-p.y, s * 89 - p.x); dev.st.lx = -Math.sin(a); dev.st.ly = -Math.cos(a); dev.st.rt = true; g.update(1 / 60); if (Math.hypot(s * 89 - p.x, p.y) < 25) { free++; break; } }
+  }
+  ok(free / N < 0.6, 'přímá jízda projde až k brance v ' + free + ' z ' + N + ' případů');
+});
+
+test('brankář: bez tlaku puk rozehraje, soupeři u brankoviště na hůl nenahraje', (G) => {
+  const run = (near) => {
+    const g = new G.Game({ home: 0, away: 1, humans: [], silent: true }); while (g.state !== 'play') g.update(1 / 60);
+    let wh = 0; g.whistle = () => { wh++; g.puck.held = null; }; const t = g.teams[0], gk = t.goalie, o = g.other(t); g.thinkAll = () => {};
+    for (let n = 0; n < 20; n++) {
+      for (const q of g.all) if (!q.isGoalie) Object.assign(q, { x: t.dir * 40, y: rnd(n) * 30, vx: 0, vy: 0, downT: 0 }); t.skaters[0].x = gk.x + t.dir * 25; t.skaters[0].y = 25; t.skaters[1].x = gk.x + t.dir * 25; t.skaters[1].y = -25;
+      if (near) Object.assign(o.skaters[0], { x: gk.x + t.dir * 4, y: gk.y }); g.goalieCover(gk);
+      for (let i = 0; i < 150 && g.puck.held === gk; i++) g.goalieMove(gk, 1 / 60);
+    }
+    return wh;
+  }, rnd = (n) => ((n * 7919) % 100) / 50 - 1;
+  const a = run(false), b = run(true); ok(a <= 2, 'brankář bez tlaku přikryl puk ' + a + '× z 20'); ok(b >= 18, 'brankář pod tlakem rozehrál soupeři na hůl: přikryl jen ' + b + '× z 20');
+});
+
+test('klička: nejde mačkat pořád dokola a obránce po ní chvíli dohání', (G) => {
+  const { g, h } = humanGame(G), p = h.player, o = g.other(p.team).skaters[0], pk = g.puck; g.deke(p); const at = p.dekeAt; p.dekeT = 0; g.time += 0.6; g.deke(p); ok(p.dekeAt === at, 'klička šla hned znovu'); g.time += 1.2; g.deke(p); ok(p.dekeAt > at, 'další klička po chvíli nejde');
+  let beat = 0; for (let i = 0; i < 40; i++) { Object.assign(p, { x: 0, y: 0, vx: 0, vy: 0, dir: 0, dekeT: 0.4 }); Object.assign(o, { x: 5, y: 0, dir: Math.PI, pokeCD: 0, downT: 0, recoverT: 0, noStick: 0 }); Object.assign(pk, { owner: p, x: 2.5, y: 0, z: 0 }); o.pokeDir = Math.PI; o.pokeLift = false; g.pokeResolve(o); if (pk.owner === p && o.recoverT > 0) beat++; }
+  ok(beat > 20, 'klička obránce nenachytá: ' + beat + '/40');
+});
+
+test('hůl: puk těsně před tělem jde vypíchnout, čistý zákrok ho nechá na holi', (G) => {
+  const g = new G.Game({ home: 0, away: 1, humans: [], silent: true }); while (g.state !== 'play') g.update(1 / 60);
+  const o = g.teams[0].skaters[0], p = g.teams[1].skaters[0], pk = g.puck; let won = 0, clean = 0;
+  for (let i = 0; i < 100; i++) { Object.assign(o, { x: 0, y: 0, vx: 0, vy: 0, dir: 0, dekeT: 0, downT: 0 }); Object.assign(p, { x: 2.6, y: 0, dir: Math.PI, downT: 0, noStick: 0, pickCD: 0 }); Object.assign(pk, { owner: o, held: null, x: 1.6, y: 0.4, z: 0 }); p.pokeDir = Math.PI; p.pokeLift = false; g.pokeResolve(p); if (pk.owner !== o) won++; if (pk.owner === p) clean++; }
+  ok(won > 25, 'v kontaktu hůl puk nezasáhne: ' + won + '/100'); ok(clean > won * 0.35, 'vypíchnutý puk skoro vždy odletí: ' + clean + '/' + won);
+});
+
 // ---------- spuštění ----------
 const filter = process.argv[2];
 let fail = 0; const t0 = Date.now();

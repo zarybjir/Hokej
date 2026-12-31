@@ -824,7 +824,7 @@ const App = {
       ['', ''], ['S PUKEM', ''],
       ['A / LB + A', 'přihrávka (ve směru páčky) / o mantinel'], ['A s páčkou dozadu', 'nechat puk spoluhráči za sebou'],
       ['RT / LB + RT', 'střela (RB nebo X také; ťuk = zápěstí, drž = příklep) / švihovka nahoru'],
-      ['X nebo A během přihrávky k tobě', 'golfák z první / přihrávka z první'], ['B', 'klička'], ['Y', 'lobovaná přihrávka / nahození'],
+      ['RT nebo A během přihrávky k tobě', 'golfák / přihrávka z první; přihraj a hned RT = spoluhráč pálí z první'], ['B', 'klička'], ['Y', 'lobovaná přihrávka / nahození'],
       ['páčka při střele', 'míření plynule: do stran, k brance nahoru, od branky po ledě'],
       ['PRAVÁ PÁČKA', 'vést puk do strany, před sebe nebo k tělu (krytí puku)'],
       ['BEZ PUKU', ''],

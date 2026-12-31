@@ -385,6 +385,7 @@ class Game {
       if (shP) {
         const q = h.player;
         if (pk.owner === q) { q.winding = true; q.windT = 0; q.snapQ = lt; }
+        else if (!pk.owner && pk.passTarget && pk.lastTouch === q && pk.passTarget.team === q.team && pk.passTarget.ctrl < 0) { pk.passTarget.oneTimerQ = true; pk.passTarget.otAt = this.time; }   // přihrál jsem a X: příjemce střílí z první
         else if (!pk.owner && (pk.passTarget === q || (q.x * q.team.dir > RINK.BLUE_X && this.nearPuck(q)))) { q.oneTimerQ = true; q.otAt = this.time; }
         else if (this.time - (q.relT || -9) < 0.6) {}   // těsně po střele nebo přihrávce se X nepočítá jako bodyček
         else if (lt) this.dive(q);

@@ -47,7 +47,7 @@ gameMixin(class {
     const ax = pk.x + L * dP / (dP + dT / e), a = Math.atan2(wy - pk.y, ax - pk.x) + gauss() * (1.15 - p.pas) * 0.05;
     const speed = clamp(Math.hypot(L, dP + dT) * 0.6 + 45, 55, 85);
     pk.owner = null; pk.vx = Math.cos(a) * speed; pk.vy = Math.sin(a) * speed; pk.vz = 0; pk.z = 0;
-    pk.passTarget = m; pk.passT = 2.5; pk.wasPass = true; pk.shot = null; pk.oneTimer = false; pk.lastTouch = p;
+    pk.passTarget = m; pk.passT = 2.5; pk.wasPass = true; pk.from = [pk.x, pk.y]; pk.shot = null; pk.oneTimer = false; pk.lastTouch = p;
     p.pickCD = 0.3; p.winding = false; p.windT = 0; p.relT = this.time; p.passFT = 0.22;
     this.pop('O MANTINEL', p.x, p.y, '#cfd8ea'); this.sfx('stick', 0.7);
   }
@@ -55,7 +55,7 @@ gameMixin(class {
     const pk = this.puck;
     if (pk.owner !== p && pk.held !== p) return;
     let dist = Math.hypot(tx - pk.x, ty - pk.y);
-    let speed = saucer ? clamp(dist * 0.8 + 22, 30, m ? 62 : 84) : clamp(dist * 0.7 + 40, 46, 84);
+    let speed = saucer ? clamp(dist * 0.8 + 22, 30, m ? 62 : 84) : this.fb ? clamp(dist * 0.7 + 40, 46, 84) : clamp(dist * 0.7 + 46, 54, 88);   // svižná přihrávka: soupeř ji cestou hůř zachytí
     // přehled (PŘE): lepší hráč líp nahraje do běhu, naslepo za záda i na dlouhou vzdálenost
     const vis = p.isGoalie ? 0.5 : clamp((p.pas - 0.9) / 0.18, 0, 1);
     if (m) for (let i = 0; i < 2; i++) {
@@ -73,7 +73,7 @@ gameMixin(class {
     pk.vx = Math.cos(ang) * speed; pk.vy = Math.sin(ang) * speed;
     if (saucer) { const t = Math.min(1, dist / speed);   // nejvýš 1 s letu (4 stopy vysoko), zbytek dlouhého výhozu puk doklouže po ledě
       pk.vz = PH.G * t * 0.5; pk.z = 0.3; } else { pk.vz = 0; pk.z = 0; }
-    pk.passTarget = m || null; pk.passT = dist / speed + 0.6; pk.wasPass = true; pk.shot = null; pk.oneTimer = false;
+    pk.passTarget = m || null; pk.passT = dist / speed + 0.6; pk.wasPass = true; pk.from = m ? [pk.x, pk.y] : null; pk.shot = null; pk.oneTimer = false;
     pk.lastTouch = p; p.pickCD = 0.3; p.winding = false; p.windT = 0; p.relT = this.time; p.passFT = saucer ? 0.3 : 0.22; p.actDir = ang;
     if (p.isGoalie) { p.holdT = 0; pk.ignore.set(p, this.time + 0.8); }
     this.sfx('stick', 0.7);
@@ -138,9 +138,11 @@ gameMixin(class {
     const ang = Math.atan2(dy, dx) + gauss() * err;
     // tvrdý příklep může zlomit hůl: puk jen odskočí a hráč je pár vteřin bez hole
     if (slap && this.state === 'play' && Math.random() < (0.008 + 0.03 * power * power) * (this.cfg.sticks === false ? 0 : 1)) return this.breakStick(p, ang, speed);
+    // pre 0–1: o kolik se musel brankář kvůli přihrávce těsně před střelou přesunout (úhel od branky mezi přihrávajícím a střelcem)
+    const pre = pk.from && !empty ? this.crossK(s, pk.from[0], pk.from[1], pk.x, pk.y) * clamp(1.25 - (this.time - (pk.gotT || -9)) / 0.8, 0, 1) : 0;
     const t = d / speed, vz = (tz + 0.5 * PH.G * SHOT_G * t * t) / t;
     pk.owner = null; pk.vx = Math.cos(ang) * speed; pk.vy = Math.sin(ang) * speed; pk.vz = vz; pk.z = 0.1;
-    pk.shot = { by: p, team: p.team, t: this.time, counted: false, dist: d, flat: true, deke: this.time - (p.dekeAt || -9) < 0.7, sx: pk.x, sy: pk.y, bh, high: opt.z === 'high', snap: !!opt.snap };
+    pk.shot = { by: p, team: p.team, t: this.time, counted: false, dist: d, flat: true, deke: this.time - (p.dekeAt || -9) < 0.7, sx: pk.x, sy: pk.y, pre, bh, high: opt.z === 'high', snap: !!opt.snap };
     if (this.state === 'play') { pk.shot.log = { team: p.team, u: s * pk.x, v: s * pk.y, res: 'miss', by: p, t: this.time }; this.shotLog.push(pk.shot.log); }
     if (bh) this.pop('BEKHEND', p.x, p.y, '#cfd8ea'); else if (opt.snap) this.pop('ŠVIHOVKA', p.x, p.y, '#cfd8ea');
     p.team.crashT = this.time + 1.6; p.team.crashBy = p; pk.shot.human = p.ctrl >= 0;
@@ -151,6 +153,8 @@ gameMixin(class {
     else if (slap && Math.abs(pk.x - nx) > 45) this.say('Dělovka od modré!', false, 0.35);
     else this.say([pick(['Střela!', 'Pálí!']), Math.random() < 0.4 ? p.name : null], false, 0.18);
   }
+  // jak moc přihrávka z místa A do B mění úhel k brance týmu se směrem s (0–1): tolik se musí brankář přesouvat
+  crossK(s, ax, ay, bx, by) { const gx = s * RINK.GOAL_X; return clamp(Math.abs(angDiff(Math.atan2(ay, gx - ax), Math.atan2(by, gx - bx))) / 0.9, 0, 1); }
   breakStick(p, ang, speed) {
     const pk = this.puck, a = ang + rand(-0.5, 0.5), v = speed * rand(0.15, 0.3);
     pk.owner = null; pk.vx = Math.cos(a) * v; pk.vy = Math.sin(a) * v; pk.vz = 0; pk.z = 0; pk.shot = null; pk.passTarget = null; pk.lastTouch = p;
@@ -207,7 +211,7 @@ gameMixin(class {
     // zásah puku: čepelí (do 2 stop), nebo dolní polovinou hole těsně u puku
     const sdx = bx - p.x, sdy = by - p.y, along = ((pk.x - p.x) * sdx + (pk.y - p.y) * sdy) / (sdx * sdx + sdy * sdy);
     const te = this.takeEdge(p);
-    const onPuck = pk.z < 1.5 && (Math.hypot(pk.x - bx, pk.y - by) < 2.0 + 0.9 * te || (along > 0.5 - 0.15 * te && segDist(pk.x, pk.y, p.x, p.y, bx, by) < 1.1 + 0.5 * te));
+    const onPuck = pk.z < 1.5 && (Math.hypot(pk.x - bx, pk.y - by) < 2.0 + 0.9 * te || (along > 0.5 - 0.15 * te && segDist(pk.x, pk.y, p.x, p.y, bx, by) < 1.1 + 0.5 * te) || (along > 0 && Math.hypot(pk.x - p.x, pk.y - p.y) < 3));   // i puk těsně před tělem (v kontaktu s nosičem)
     const touches = (q) => Math.hypot(q.x - p.x, q.y - p.y) > 2 && segDist(q.x, q.y, p.x, p.y, bx, by) < PH.PLR + 0.2;   // hůl o tělo / brusle
     if (o && o.team !== p.team) {
       const behind = Math.cos(o.dir) * (o.x - p.x) + Math.sin(o.dir) * (o.y - p.y) > 1.5; // útočí zezadu
@@ -232,13 +236,17 @@ gameMixin(class {
         if ((p.x - o.x) * (pk.x - o.x) + (p.y - o.y) * (pk.y - o.y) < 0) ch -= 0.08 + 0.25 * (o.chk - 1);   // puk krytý tělem
         if (o.winding) ch += 0.2;
         if (p.stance != null) ch += 0.1;   // obranný postoj: jistější hůl
-        ch += 0.15 * te;
+        ch += 0.06 * te;
         if (Math.random() < ch) {
           const a = p.pokeDir + rand(-0.9, 0.9), v = rand(9, 17);
           this.loosePuck(o, Math.cos(a) * v + o.vx * 0.3, Math.sin(a) * v + o.vy * 0.3);
           p.pickCD = 0.1; this.sfx('stick', 0.8);
+          if (this.state === 'play' && Math.random() < 0.6) { o.pickCD = 0.6; if (o.ctrl >= 0 || p.ctrl >= 0) this.pop('SEBRAL PUK', p.x, p.y, '#cfd8ea'); this.gain(p); }   // čistý zákrok: puk rovnou zůstane na holi, neodletí náhodně
           if (body && behind && Math.random() < 0.015) this.foul(p, o, 'hook');
-        } else if (body && behind && Math.random() < 0.025) this.foul(p, o, 'hook');
+        } else {
+          if (o.dekeT > 0 && p.ctrl < 0) { p.recoverT = 0.6; if (o.ctrl >= 0) this.pop('OBEŠEL HO!', p.x, p.y, '#7dff8a'); }   // klička obránce nachytala: chvíli mu trvá, než se rozjede
+          if (body && behind && Math.random() < 0.025) this.foul(p, o, 'hook');
+        }
       } else if (body) {
         // hůl minula puk a trefila hráče: zezadu hákování, do bruslí podražení
         if (behind && Math.random() < 0.04) this.foul(p, o, 'hook');
@@ -261,7 +269,7 @@ gameMixin(class {
     }
   }
   deke(p) {
-    if (p.dekeT > 0) return;
+    if (p.dekeT > 0 || (!this.fb && this.time - (p.dekeAt || -9) < 1.5)) return;   // mačkat kličku pořád dokola nejde: musí přijít ve správnou chvíli
     p.dekeT = 0.45; p.dekeAt = this.time;
     const lx = -Math.sin(p.dir), ly = Math.cos(p.dir);
     let side = Math.random() < 0.5 ? -1 : 1;

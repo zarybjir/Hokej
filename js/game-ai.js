@@ -122,7 +122,7 @@ gameMixin(class {
       }
     }
     const was = t.chaser || t.presser, oldM = t.marks || new Map();   // kdo roli měl, má přednost 3 stopy (role mezi dvěma stejně blízkými hráči neskáče)
-    t.chaser = null; t.presser = null; t.marks = new Map(); t.support = null;
+    t.chaser = null; t.presser = null; t.marks = new Map(); t.support = null; const wasS = t.safety; t.safety = null;
     const near = (list, x, y) => { let b = null, bd = 1e9; for (const p of list) { const d = Math.hypot(p.x - x, p.y - y) - (p === was ? 3 : 0); if (d < bd) { bd = d; b = p; } } return [b, bd]; };
     if (!owner) {
       const px = pk.x + pk.vx * 0.35, py = pk.y + pk.vy * 0.35;
@@ -134,7 +134,10 @@ gameMixin(class {
       const pp = this.predictPuck(1.1);
       if (t.dir * pp[0] < -62 && Math.hypot(pk.vx, pk.vy) > 12) { const [b2] = near(ais.filter((q) => q !== t.chaser), pp[0], pp[1]); t.support = b2 || null; }
     } else if (owner.team !== t && !owner.isGoalie) {
-      const [a, ad] = near(ais, owner.x, owner.y), [, hd] = near(hum, owner.x, owner.y);
+      const gx0 = -t.dir * RINK.GOAL_X, gl0 = Math.hypot(gx0 - owner.x, owner.y) || 1, gu = (gx0 - owner.x) / gl0, gv = -owner.y / gl0;
+      let a = null, ad = 1e9; const [, hd] = near(hum, owner.x, owner.y);
+      // na nosiče jde nejbližší hráč, který stojí mezi ním a brankou; kdo je už za ním, má 14 stop k horšímu
+      for (const p of ais) { const d = Math.hypot(p.x - owner.x, p.y - owner.y) - (p === was ? 3 : 0) + ((p.x - owner.x) * gu + (p.y - owner.y) * gv < 0 ? 14 : 0); if (d < ad) { ad = d; a = p; } }
       // obranná taktika nenapadá hluboko v pásmu soupeře, útočná napadá ve dvou
       const deep = t.dir * owner.x;
       if (a && !(hd < ad - 6) && !(this.tacOf(t) === 0 && deep > 32)) t.presser = a;
@@ -143,7 +146,9 @@ gameMixin(class {
       const gx = -t.dir * RINK.GOAL_X;
       const held = new Set(oldM.values()), gd = (o) => Math.hypot(o.x - gx, o.y) - (held.has(o) ? 6 : 0);
       const attackers = opp.skaters.filter((o) => o !== owner).sort((a, b) => gd(a) - gd(b));
-      const free = ais.filter((p) => p !== t.presser && p !== t.presser2);
+      // poslední obránce: drží prostor mezi pukem a brankou, ať za tím, kdo vystoupil proti nosiči, není prázdno
+      if (!this.fb && t.dir * owner.x < 45) { let bs = 1e9; for (const p of ais) { if (p === t.presser || p === t.presser2 || p.downT > 0) continue; const q = Math.hypot(p.x - gx, p.y) - (p.role[1] === 'D' ? 15 : 0) - (p === wasS ? 6 : 0); if (q < bs) { bs = q; t.safety = p; } } }
+      const free = ais.filter((p) => p !== t.presser && p !== t.presser2 && p !== t.safety);
       for (const o of attackers.slice(0, 3)) {
         if (!free.length) break;
         let bi = 0, bd = 1e9;
@@ -168,7 +173,7 @@ gameMixin(class {
       return;
     }
     if (pk.owner === p) return this.aiCarrier(p, h);
-    let tx, ty, urg = false, turbo = false, brake = false;
+    let tx, ty, urg = false, turbo = false, brake = false, eng = false;
     p.faceDir = null; p.stance = null;
     if (!pk.owner && !pk.held && pk.passTarget === p) {
       // příjemce přihrávky jede puku naproti: na první místo jeho dráhy, kam stihne dojet
@@ -189,8 +194,11 @@ gameMixin(class {
       if (along < 1.5) {
         const back = 5 + osp * 0.25;                      // projetý: dobruslit si postavení
         tx = os.x + os.vx * lead + ux * back; ty = os.y + os.vy * lead + uy * back;
+      } else if (!this.fb && dl < 68 && d < 13) {
+        // u modré vystoupí proti nosiči a jde do souboje čelem k němu (dřív ho jen doprovázel až k brance)
+        const lt = clamp((d - 4) / 30, 0, 0.35), th = d < 5 ? 2 : 0; tx = os.x + os.vx * lt - ux * th; ty = os.y + os.vy * lt - uy * th; eng = true;
       } else {
-        const gap = clamp(2.5 + osp * 0.1, 2.5, 5);
+        const gap = this.fb ? clamp(2.5 + osp * 0.1, 2.5, 5) : clamp(4 + osp * 0.25, 4, 10);   // na hřišti couvá s odstupem, ať má čas reagovat
         tx = os.x + os.vx * lead + ux * gap; ty = os.y + os.vy * lead + uy * gap;
       }
       // nosič stojí (typicky zády u mantinelu): objet ho k puku, který kryje tělem; kdo ho takhle zavře, po chvíli mu puk vyrazí
@@ -213,9 +221,12 @@ gameMixin(class {
           const wall = rinkContact(o.x, o.y, 7) ? 1.7 : 1;   // u mantinelu se soupeř dohrává tělem
           if (fa < 0.8 && p.spdN > 9 && (!rear || Math.random() < 0.12 * ag) && Math.random() < 0.26 * ag * hitM * wall) this.startCheck(p);
           else if (sideOn && d < 4.5 && Math.random() < 0.12) this.liftStick(p);
-          else if (Math.random() < 0.55 * ag) this.poke(p);
+          else if (Math.random() < (eng ? 0.75 : 0.55) * ag) this.poke(p);
         }
       }
+    } else if (t.safety === p && pk.owner) {
+      const o = this.seen(pk.owner, t), gx = -s * RINK.GOAL_X, L = Math.hypot(o.x - gx, o.y) || 1, r = clamp(L * 0.5, 9, 45);
+      tx = gx + (o.x - gx) / L * r; ty = o.y / L * r; const dd = Math.hypot(tx - p.x, ty - p.y); urg = L < 80 || dd > 10; turbo = dd > 14 && p.stamina > 0.3;
     } else if (t.presser2 === p && pk.owner) {
       // druhý napadající: zavírá přihrávku do středu
       const o = this.seen(pk.owner, t);
@@ -280,12 +291,13 @@ gameMixin(class {
     // ruka na páčce: směr se mění plynule (asi 0,1 s), ne skokem mezi snímky
     const ka = Math.min(1, h * 14), ai = p.ai; p.inX = ai.ix = (ai.ix || 0) + (p.inX - (ai.ix || 0)) * ka; p.inY = ai.iy = (ai.iy || 0) + (p.inY - (ai.iy || 0)) * ka;
     if (this.backpedal(p, d)) { const o = pk.owner || pk; p.stance = Math.atan2(o.y - p.y, o.x - p.x); p.turbo = false; return; }
+    if (eng) { p.stance = Math.atan2(pk.owner.y - p.y, pk.owner.x - p.x); p.turbo = false; return; }
     if (d < 4 && !urg) p.faceDir = Math.atan2(pk.y - p.y, pk.x - p.x);
     p.turbo = turbo;
   }
   // hrozí, že přihrávku někdo vypíchne? 0 = volno, 1 = skoro jistě; počítá, kam obránci dojedou, než k nim puk doletí
   laneRisk(p, q) {
-    const d0 = Math.hypot(q.x - p.x, q.y - p.y), v = clamp(d0 * 0.7 + 40, 46, 84), T = d0 / v, qx = q.x + q.vx * T * 0.8, qy = q.y + q.vy * T * 0.8, dx = qx - p.x, dy = qy - p.y, L = Math.hypot(dx, dy) || 1; let r = 0;
+    const d0 = Math.hypot(q.x - p.x, q.y - p.y), v = this.fb ? clamp(d0 * 0.7 + 40, 46, 84) : clamp(d0 * 0.7 + 46, 54, 88), T = d0 / v, qx = q.x + q.vx * T * 0.8, qy = q.y + q.vy * T * 0.8, dx = qx - p.x, dy = qy - p.y, L = Math.hypot(dx, dy) || 1; let r = 0;
     for (const o of this.other(p.team).skaters) {
       if (o.downT > 0) continue;
       const k = clamp(((o.x - p.x) * dx + (o.y - p.y) * dy) / (L * L), 0.02, 1), t = k * L / v, m = Math.hypot(p.x + dx * k - o.x - o.vx * t, p.y + dy * k - o.y - o.vy * t) - 2.6 - 5 * t;
@@ -498,6 +510,7 @@ gameMixin(class {
       if (adv < -6) sc -= 8;
       const d = Math.hypot(q.x - from.x, q.y - from.y);
       if (d > 75) sc -= 15; if (d < 10) sc -= 10;
+      if (!this.fb && !from.isGoalie && s * from.x > 40 && u > 50 && u < 86 && Math.abs(v) < 22) sc += 16 * this.crossK(s, from.x, from.y, q.x, q.y);   // napříč před bránou: brankář se musí přesunout
     }
     return sc;
   }
